@@ -20,7 +20,12 @@
  * program (it keeps the folder of the earlier install) and starts it again;
  * the launcher quits at once so the installer can replace its files. On
  * Linux the new AppImage replaces the old one, on macOS the app is copied
- * out of the DMG over the old one; then the new one is started. */
+ * out of the DMG over the old one; then the new one is started.
+ *
+ * Android has no curl and an app may not replace itself: the release's
+ * description comes through Java's HTTPS (android_fetch), and the update
+ * button opens the APK's link in the browser, whose download the system's
+ * installer puts over the app (the same key signs every build). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +44,8 @@
 
 #if defined(_WIN32)
 #define ASSET_SUFFIX "-windows-x86_64-setup.exe"
+#elif defined(__ANDROID__)
+#define ASSET_SUFFIX "-android.apk"
 #elif defined(__APPLE__) && defined(__x86_64__)
 #define ASSET_SUFFIX "-macos-x86_64.dmg"
 #elif defined(__APPLE__)
@@ -71,6 +78,8 @@ bool update_possible(void)
     char path[1200];
     snprintf(path, sizeof path, "%sunins000.exe", SDL_GetBasePath());
     return SDL_GetPathInfo(path, NULL);
+#elif defined(__ANDROID__)
+    return true;                /* every APK comes from the CI */
 #elif defined(__APPLE__)
     return strstr(SDL_GetBasePath(), ".app/Contents/Resources") != NULL;
 #else
@@ -102,6 +111,12 @@ static bool fetch(const char *from, const char *out, bool json)
     snprintf(errfile, sizeof errfile, "%scurl.err", dir);
     SDL_RemovePath(out);
     SDL_RemovePath(errfile);
+#ifdef __ANDROID__
+    const char *e = android_fetch(from, out, json ? "application/vnd.github+json" : "*/*");
+    if (e)
+        fail("%s", e);
+    return !e;
+#endif
     const char *args[] = {"curl", "-fsSL", "--connect-timeout", "15", "-A", "ReSettlered2",
                           "-H", json ? "Accept: application/vnd.github+json" : "Accept: */*",
                           "-o", out, "--stderr", errfile, from, NULL};
@@ -317,6 +332,14 @@ void update_start(void)
 {
     if (update_state() != UPD_AVAILABLE)
         return;
+#ifdef __ANDROID__
+    /* an app may not replace itself: the browser downloads the APK, and
+     * the system's installer puts it over this one when it is tapped (the
+     * same key signs every build) */
+    if (!SDL_OpenURL(url))
+        fail("cannot open the download: %s", SDL_GetError());
+    return;
+#endif
 #if !defined(_WIN32) && !defined(__APPLE__)
     /* next to the AppImage, so the finished file can be renamed over it */
     const char *a = SDL_getenv("APPIMAGE");

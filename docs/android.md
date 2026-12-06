@@ -115,12 +115,19 @@ is a debug build, and Android lets those go back.
 - **The launcher's layout** fills the screen: its design is 400 pixels
   high and as wide as the screen (`ui_compact` in `runtime/ui.c`), with
   buttons about 9 mm high, the main menu on stone left of the game's
-  picture and two columns of buttons on the pages below. Fullscreen,
-  updates and opening folders or the log are left out.
+  picture and two columns of buttons on the pages below. Fullscreen and
+  opening folders or the log are left out.
 - **Background.** When the app leaves the screen the game thread stops
   (`rt_pause`) and runs on when it comes back, so no time passes in the
   game meanwhile.
-- No updates, no Discord.
+- Updates: the launcher looks on GitHub like the desktop one (channel
+  stable, nightly or off in Settings, "Check for updates" in Tools), but
+  through Java's HTTPS (`fetch` in `ResettleredActivity`, called by
+  `android_fetch`), since an app has no curl. The update button opens the
+  APK's link in the browser; tapping the download installs it over the
+  app, as every build has the same key. The app needs the INTERNET
+  permission for this, nothing else.
+- No Discord.
 
 ## Testing with adb
 

@@ -153,6 +153,8 @@ const char *const launcher_de[T_COUNT] = {
         "fehlgeschlagen. Einzelheiten stehen im Log.",
     [T_UPDATE_SELF_BUILT] = "Diese Kopie ist selbst gebaut und aktualisiert sich nicht. "
         "Die neue Version holen Sie mit git pull.",
+    [T_UPDATE_BROWSER] = "Der Browser lädt die neue Version. Tippen Sie die "
+        "heruntergeladene Datei an, dann installiert Android sie über diese.",
     [T_LANGUAGE_TITLE] = "Sprache",
     [T_HUD_SPEED] = "Tempo",
     [T_HUD_PAUSE] = "Pause",

@@ -162,7 +162,7 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      9 mm), the main page has its buttons on stone left of the whole
      main menu picture, the pages below have two columns and Back in the
      top left corner, and the buttons that do nothing there (fullscreen,
-     updates, opening folders and the log) are left out. On the phone
+     opening folders and the log) are left out. On the phone
      the first start puts its texts left and the two ticks right, split
      where both fit above the buttons (the small font on a 16:9 screen),
      the three buttons share the row, the main menu picture moves right of
@@ -362,6 +362,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      renamed over the old one, then started.
    - macOS: the DMG is mounted with `hdiutil`, the app copied with
      `ditto` next to the old one and swapped in, then opened.
+   - Android: the check goes through Java's HTTPS instead of curl, and
+     the update button opens the APK in the browser; the system's
+     installer puts the download over the app (docs/android.md).
    - A program built from the source never looks (its Tools button says
      git updates it). Test scripts look only with `S2R_UPDATE_URL`,
      which points the launcher at a stand-in, a folder with

@@ -1269,7 +1269,15 @@ static void page_main(bool *quit)
         if (ui_button(sx, sy + 30, SDL_min(COL_W, sw), COL_H, tr(T_UPDATE_BUTTON), BUTTON_GREEN) && !b) {
             status[0] = 0;
             update_start();
+#ifdef __ANDROID__
+            /* the browser downloads it; there is no progress to show */
+            if (update_state() == UPD_AVAILABLE)
+                say("%s", tr(T_UPDATE_BROWSER));
+            else
+                show_error(tr(T_UPDATE_FAILED), update_error());
+#else
             page = PAGE_UPDATE;
+#endif
         }
         sy += 30 + COL_H + 14;
     }
@@ -1410,8 +1418,6 @@ static void page_settings(void)
     snprintf(label, sizeof label, tr(T_SET_LOG), tr(logs[log]));
     if (sub_button(label))
         settings_set(SET_LOG, (log + 1) % 3);
-#ifndef __ANDROID__
-    /* the APK updates through the system's installer, not by itself */
     static const Text channels[] = {T_OFF, T_UPD_STABLE, T_UPD_NIGHTLY};
     int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
     if (ch < UPDATE_OFF || ch > UPDATE_NIGHTLY)
@@ -1424,7 +1430,6 @@ static void page_settings(void)
         if (update_possible())
             update_check(ch, data_dir);
     }
-#endif
     sub_back();
 }
 
@@ -1542,6 +1547,7 @@ static void page_tools(void)
         open_path(data_dir);
     if (sub_button(tr(T_OPEN_LOG)))
         open_path(rt_log_path());
+#endif
     if (sub_button(tr(T_CHECK_UPDATES))) {
         if (update_possible()) {
             int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
@@ -1552,7 +1558,6 @@ static void page_tools(void)
             say("%s", tr(T_UPDATE_SELF_BUILT));
         }
     }
-#endif
     sub_back();
 }
 

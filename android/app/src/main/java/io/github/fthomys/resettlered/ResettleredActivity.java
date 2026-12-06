@@ -12,12 +12,15 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 import org.libsdl.app.SDLActivity;
 
 /* SDL runs the launcher window and the game. This class hands over a
  * command line, which an app does not have, and picks the game folder,
- * which SDL's dialogs cannot do on Android. Test runs pass a command line:
+ * which SDL's dialogs cannot do on Android, and fetches the update check's
+ * answer from GitHub. Test runs pass a command line:
  *   adb shell am start -n io.github.fthomys.resettlered/.ResettleredActivity \
  *       --esa args --install,/data/user/0/io.github.fthomys.resettlered/files/import
  */
@@ -99,6 +102,36 @@ public class ResettleredActivity extends SDLActivity {
                         out.write(buf, 0, n);
                 }
             }
+        }
+    }
+
+    /* Called by runtime/update.c on its own thread: an app has no curl, so
+     * the release's description comes through Android's own HTTPS. Writes
+     * what url answers into path; null when that worked, else what went
+     * wrong. */
+    public static String fetch(String url, String path, String accept) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setRequestProperty("User-Agent", "ReSettlered2");
+            c.setRequestProperty("Accept", accept);
+            int code = c.getResponseCode();
+            if (code / 100 != 2)
+                return "HTTP " + code + " " + c.getResponseMessage();
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(path)) {
+                byte[] buf = new byte[1 << 16];
+                for (int n; (n = in.read(buf)) > 0; )
+                    out.write(buf, 0, n);
+            }
+            return null;
+        } catch (Exception e) {
+            Log.w(TAG, "cannot fetch " + url, e);
+            return e.toString();
+        } finally {
+            if (c != null)
+                c.disconnect();
         }
     }
 

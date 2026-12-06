@@ -152,6 +152,36 @@ void android_pick_folder(android_pick_cb answer, void *data)
     (*env)->DeleteLocalRef(env, activity);
 }
 
+const char *android_fetch(const char *url, const char *path, const char *accept)
+{
+    static char err[600];
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jobject activity = (jobject)SDL_GetAndroidActivity();
+    if (!env || !activity)
+        return "no Java";
+    jclass cls = (*env)->GetObjectClass(env, activity);
+    jmethodID fetch = (*env)->GetStaticMethodID(
+        env, cls, "fetch", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+    jstring u = (*env)->NewStringUTF(env, url), p = (*env)->NewStringUTF(env, path),
+            a = (*env)->NewStringUTF(env, accept);
+    jstring r = (jstring)(*env)->CallStaticObjectMethod(env, cls, fetch, u, p, a);
+    const char *result = NULL;
+    if (r) {
+        const char *s = (*env)->GetStringUTFChars(env, r, NULL);
+        snprintf(err, sizeof err, "%s", s ? s : "?");
+        if (s)
+            (*env)->ReleaseStringUTFChars(env, r, s);
+        (*env)->DeleteLocalRef(env, r);
+        result = err;
+    }
+    (*env)->DeleteLocalRef(env, u);
+    (*env)->DeleteLocalRef(env, p);
+    (*env)->DeleteLocalRef(env, a);
+    (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteLocalRef(env, activity);
+    return result;
+}
+
 JNIEXPORT void JNICALL Java_io_github_fthomys_resettlered_ResettleredActivity_folderChosen(
     JNIEnv *env, jclass cls, jstring path)
 {

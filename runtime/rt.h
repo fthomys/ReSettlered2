@@ -322,6 +322,10 @@ void android_window_flags(uint64_t *flags);
  * comes copied into the app's cache, to the callback of SDL's dialogs */
 typedef void (*android_pick_cb)(void *data, const char *const *files, int filter);
 void android_pick_folder(android_pick_cb answer, void *data);
+/* url into the file path, by Android's HTTPS (the update check; an app has
+ * no curl); NULL when that worked, else what went wrong, in a buffer that
+ * stays until the next call */
+const char *android_fetch(const char *url, const char *path, const char *accept);
 /* the window icon, also for the launcher window */
 struct SDL_Window;
 void platform_set_icon(struct SDL_Window *w);

@@ -151,6 +151,8 @@ const char *const launcher_en[T_COUNT] = {
         "in the log.",
     [T_UPDATE_SELF_BUILT] = "This copy was built from source and does not update "
         "itself. Use git pull to get the new version.",
+    [T_UPDATE_BROWSER] = "The browser is downloading the new version. Tap the "
+        "downloaded file and Android installs it over this one.",
     [T_LANGUAGE_TITLE] = "Language",
     /* the phone's buttons over the game (hud.c), 84 design pixels wide */
     [T_HUD_SPEED] = "Speed",

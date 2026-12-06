@@ -162,6 +162,7 @@ typedef enum {
     T_UPDATE_NONE,
     T_UPDATE_CHECK_FAILED,
     T_UPDATE_SELF_BUILT,
+    T_UPDATE_BROWSER,       /* Android: the APK is downloading in the browser */
     T_LANGUAGE_TITLE,
     T_HUD_SPEED,
     T_HUD_PAUSE,
