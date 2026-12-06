@@ -204,6 +204,9 @@ MOD_REPLACE(FN_TEXT)
         }
     }
     MOD_ORIGINAL(FN_TEXT);
+    for (MenuHook *h = hooks; h; h = h->next)
+        if (h->filter)
+            EAX = h->filter(id, EAX);
 }
 
 /* Loads the background picture that goes with the page number in EAX */

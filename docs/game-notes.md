@@ -140,6 +140,16 @@ their boxes 0x3b80 up and names 0x3ba0 up, 32 each; scroll buttons 0x3b09/0x3b0a
 overview, 14 Patches, 15 Einstellungen)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
+The text lookup 0x4508a8 (`FN_TEXT`) takes the ID's high word as the
+file: 0 `DATA\TXT\ONGAME` (menus, help lines, window titles, table at
+`[0x601276]`), 1 `NAMES` (jobs, players; `[0x60127a]`), 2 the loaded
+campaign's letters (`MISS_*`, `[0x60127e]`); the low word is the index,
+read by 0x4795fd, and an unknown one gives the empty string at
+0x5fc6cc. The German files call the geologist "Gelehrter" (job 0x1xxxx,
+"Gelehrten rufen", "Briefe der Gelehrten"); the letters use the word
+for scholars too ("Unsere Gelehrten haben bereits einen Bauplan
+entworfen", MISS_002).
+
 The main menu's nine buttons (descriptors at 0x5fd6f0) are 200 by 20
 from x 60; only the first has its y (140), the game places the others 30
 apart. Their texts are 0x155 to 0x15b, the last one, red (style 1), is

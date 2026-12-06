@@ -46,3 +46,5 @@ original and switch each piece.
 **How to apply:** new gameplay changes (like the seafaring fixes the owner
 asked for after a Reddit thread) are added as patches in this list, off by
 default. See [[ts2ge-architecture]].
+
+- 2026-12-07 (1.1.2): comfort patch "Geologe statt Gelehrter" (geologist.c, on by default, offered on phones): ONGAME and NAMES texts only, not the campaign letters. Owner put the rest of the 1.1.2 ideas on the roadmap: crash fix for EN/GOG configs, launcher first-start overlap, seafaring route leaks.

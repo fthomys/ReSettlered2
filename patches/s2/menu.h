@@ -37,6 +37,9 @@ typedef struct MenuHook {
     /* Text for an ID as a guest string, 0 if the ID is not this hook's.
      * `ret` is the lookup's return address, to tell callers apart. */
     uint32_t (*text)(uint32_t id, uint32_t ret);
+    /* The game's own text s for an ID, as a guest string: return another
+     * to show instead, or s. Asked after `text` found nothing. */
+    uint32_t (*filter)(uint32_t id, uint32_t s);
     struct MenuHook *next;
 } MenuHook;
 

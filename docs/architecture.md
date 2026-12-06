@@ -346,6 +346,7 @@ The patches:
 | `frame.c` | The map frame at any size |
 | `present.c` | Tells the runtime where a frame ends (the return of the window loop 0x486b80), so banked modes present whole frames |
 | `zoom.c` | Wheel zoom of the map view |
+| `geologist.c` | "Geologe" for "Gelehrter" in the German texts of the jobs and the game's buttons (comfort patch "Geologe statt Gelehrter"), through the text filter of `menu.c` (`MenuHook.filter`, after `FN_TEXT`) |
 | `motion.c` | Figures between simulation steps: draws each walking figure with its "still to go" byte set between its value a step ago and now, then restores it (comfort patch "Figuren laufen flüssig", off by default) |
 | `shipfix.c` | Fixes of the ship transport, sub-patches of "Seefahrt-Fehler beheben": the load share rounded up and reckoned in full (`FN_WARE_SHARE` replaced), requests deleted while counted at a harbour taken off there (`FN_REQUEST_DELETE`), ships bound for a destroyed harbour's anchorage reset (`FN_SHIPS_HARBOUR_GONE`) |
 | `unlock.c` | The cheat "Römische Kampagne: alle Kapitel frei": keeps the menu window's copy of `SAVEMISSION.DAT` (read by `FN_MENU_INIT`) and sets all ten chapters open before each page is built (called from `menu.c`), or puts the real flags back; and "Welt-Kampagne: alle Länder frei": `FN_WORLD_OPEN` answers yes for every land |

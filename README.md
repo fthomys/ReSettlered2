@@ -349,6 +349,7 @@ started without it may run into errors. The list is in
 | | At most / Höchstens | as the display | the display's rate, or at most 60, 120, 144 or 240 frames a second (a phone's battery) |
 | | Game speed up to 4x (V) / Spieltempo bis 4x (V) | on | V steps through 1x, 2x and 4x, and the speed is kept for the next start; off, V switches between 1x and 2x as in the original |
 | | Speed at start / Tempo beim Start | 1x | 1x, 2x, 4x |
+| | German texts: Geologe for Gelehrter / Geologe statt Gelehrter | on | the German game calls the geologist "Gelehrter"; the job and the buttons and help lines read "Geologe" instead (the campaign's letters keep their wording) |
 | Game / Spiel | Seafaring in free games / Seefahrt im freien Spiel | off | the shipyard builds ships on maps with harbour sites; see below |
 | | Generate harbour sites / Hafenplätze erzeugen | on | a new free game on a map without harbour sites gets them |
 | Fixes / Fehlerbehebungen | Fix the ship transport / Seefahrt-Fehler beheben | off | faults of the game's ship transport (docs/game-notes.md, "Ship transport"), each a sub-patch, on while this is |
