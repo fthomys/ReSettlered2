@@ -509,22 +509,8 @@ static int soundfont_take(const char *name, bool license, char *err, size_t errs
 {
     char dir[1200], from[1300], to[1600];
     snprintf(dir, sizeof dir, "%s" USER_SOUNDFONTS, data_dir);
-    int n = 0;
-    char **old = SDL_GlobDirectory(dir, "*", 0, &n);
-    for (int i = 0; i < n; i++) {
-        size_t len = strlen(old[i]);
-        if (len < 5 || strcmp(old[i] + len - 5, ".part")) {
-            snprintf(to, sizeof to, "%s/%s", dir, old[i]);
-            SDL_RemovePath(to);
-        }
-    }
-    SDL_free(old);
-    if (license) {
-        soundfont_part(from, sizeof from, "license.part");
-        soundfont_part(to, sizeof to, GUGS_LICENSE);
-        if (!SDL_RenamePath(from, to))
-            WARN("soundfont: cannot keep the license text: %s", SDL_GetError());
-    }
+    /* The new one takes its name before the others go, so a failed rename
+     * leaves the player the SoundFont they had. */
     soundfont_part(from, sizeof from, "new.part");
     soundfont_part(to, sizeof to, name);
     if (!SDL_RenamePath(from, to)) {
@@ -533,6 +519,26 @@ static int soundfont_take(const char *name, bool license, char *err, size_t errs
         return LAUNCH_COPY_FAILED;
     }
     INFO("soundfont: now %s", to);
+    if (license) {
+        soundfont_part(from, sizeof from, "license.part");
+        soundfont_part(to, sizeof to, GUGS_LICENSE);
+        if (!SDL_RenamePath(from, to))
+            WARN("soundfont: cannot keep the license text: %s", SDL_GetError());
+    }
+    int n = 0;
+    char **old = SDL_GlobDirectory(dir, "*", 0, &n);
+    for (int i = 0; i < n; i++) {
+        size_t len = strlen(old[i]);
+        /* in any case: Windows and macOS see Name.sf2 and name.SF2 as one
+         * file, which the rename has just replaced */
+        if (!SDL_strcasecmp(old[i], name) || (license && !SDL_strcasecmp(old[i], GUGS_LICENSE)))
+            continue;
+        if (len < 5 || strcmp(old[i] + len - 5, ".part")) {
+            snprintf(to, sizeof to, "%s/%s", dir, old[i]);
+            SDL_RemovePath(to);
+        }
+    }
+    SDL_free(old);
     return 0;
 }
 
