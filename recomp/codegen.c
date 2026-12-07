@@ -1298,8 +1298,17 @@ H(xadd)
     if (need & FA)
         put(&s, "cpu.af = ((_a ^ _b ^ _r) >> 4) & 1;");
     szp(&s, "_r", size * 8, need);
-    put(&s, wr(e, src, ins, "_a", 0));
-    put(&s, af("%s }", wr(e, dst, ins, "_r", 0)));
+    /* A memory destination is written first, while the registers of its
+     * address still hold their old values (xadd [eax], eax). Between
+     * registers the destination goes last, so xadd eax, eax leaves the
+     * sum, as the CPU does. */
+    if (dst->kind == OP_MEM) {
+        put(&s, wr(e, dst, ins, "_r", 0));
+        put(&s, af("%s }", wr(e, src, ins, "_a", 0)));
+    } else {
+        put(&s, wr(e, src, ins, "_a", 0));
+        put(&s, af("%s }", wr(e, dst, ins, "_r", 0)));
+    }
     emit(e, joined(&s));
 }
 
