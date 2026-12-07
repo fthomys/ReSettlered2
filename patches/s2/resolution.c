@@ -168,6 +168,13 @@ static bool event(uint32_t page, uint16_t *item)
         save_size();
         *item = ITEM_CUSTOM;
     }
+#ifdef __ANDROID__
+    /* The game's own buttons need the file too: without it FN_RES_MAX
+     * takes every start for the first and goes back to the screen-wide
+     * size. */
+    else if (*item >= ITEM_CUSTOM - 3 && *item < ITEM_CUSTOM)
+        save_size();
+#endif
     return false;
 }
 
