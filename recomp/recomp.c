@@ -48,7 +48,8 @@ static void write_always(const char *dir, const char *name, const void *data, si
     FILE *f = fopen(p, "wb");
     if (!f || fwrite(data, 1, n, f) != n)
         rc_fatal("cannot write %s", p);
-    fclose(f);
+    if (fclose(f))
+        rc_fatal("cannot write %s", p);
     free(p);
 }
 

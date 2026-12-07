@@ -361,7 +361,10 @@ bool write_if_changed(const char *path, const char *text, size_t len)
     FILE *f = fopen(path, "wb");
     if (!f || fwrite(text, 1, len, f) != len)
         rc_fatal("cannot write %s", path);
-    fclose(f);
+    /* the last buffered part is written here; on a full disk this is
+     * where the error shows, and a cut file would only fail later */
+    if (fclose(f))
+        rc_fatal("cannot write %s", path);
     return true;
 }
 
