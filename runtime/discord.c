@@ -199,7 +199,10 @@ static bool conn_read(Conn fd, void *p, size_t n)
 static int conn_wait(Conn fd, int timeout_ms)
 {
     struct pollfd p = {fd, POLLIN, 0};
-    int r = poll(&p, 1, timeout_ms);
+    int r;
+    /* a signal is no lost connection */
+    while ((r = poll(&p, 1, timeout_ms)) < 0 && errno == EINTR)
+        ;
     return r < 0 ? -1 : r > 0;
 }
 
@@ -222,6 +225,10 @@ static bool send_frame(Conn fd, uint32_t op, const char *json, size_t len)
     return conn_write(fd, buf, len + 8);
 }
 
+/* Discord's frames are a few KB; a length beyond this comes from
+ * something else on the socket and is not read through */
+#define FRAME_MAX 65536
+
 /* One frame within timeout_ms: 1 read, 0 nothing came, -1 connection gone.
  * Payloads longer than the buffer are cut. */
 static int read_frame(Conn fd, int timeout_ms, uint32_t *op, char *json, size_t size)
@@ -233,6 +240,8 @@ static int read_frame(Conn fd, int timeout_ms, uint32_t *op, char *json, size_t 
     if (r < 0 || !conn_read(fd, head, sizeof head))
         return -1;
     *op = head[0];
+    if (head[1] > FRAME_MAX)
+        return -1;
     size_t len = head[1], keep = len < size - 1 ? len : size - 1;
     if (!conn_read(fd, json, keep))
         return -1;
