@@ -289,7 +289,13 @@ static bool install(void)
     bool copied = run(copy);
     run(detach);
     SDL_PathInfo info;
-    if (!copied || !SDL_GetPathInfo(fresh, &info) || rename(bundle, old) || rename(fresh, bundle)) {
+    if (!copied || !SDL_GetPathInfo(fresh, &info) || rename(bundle, old)) {
+        fail("cannot replace %s", bundle);
+        return false;
+    }
+    if (rename(fresh, bundle)) {
+        /* the old app steps back in, or the player is left without one */
+        rename(old, bundle);
         fail("cannot replace %s", bundle);
         return false;
     }

@@ -396,7 +396,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    - Linux: the AppImage (`$APPIMAGE`) is downloaded next to itself and
      renamed over the old one, then started.
    - macOS: the DMG is mounted with `hdiutil`, the app copied with
-     `ditto` next to the old one and swapped in, then opened.
+     `ditto` next to the old one and swapped in, then opened. When the
+     new one cannot take the old one's name, the old one goes back.
    - Android: the check goes through Java's HTTPS instead of curl, and
      the update button opens the APK in the browser; the system's
      installer puts the download over the app (docs/android.md).
