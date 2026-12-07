@@ -1369,7 +1369,13 @@ static float welcome_ticks_height(float w)
 static void page_welcome(bool *quit)
 {
     header();
-    float top = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_WELCOME_TITLE));
+    /* On the desktop this page holds the most text, and the note under the
+     * game patches ran into the buttons; its window reaches further down
+     * than the others, and the buttons with it. A phone has its own
+     * layout below. */
+    float wh = L.phone ? L.win_h : L.win_h + 20;
+    float by = L.win_y + wh - 30 - L.btn;
+    float top = ui_frame(L.win_x, L.win_y, L.win_w, wh, tr(T_WELCOME_TITLE));
     /* A phone is too low for everything in one column: the texts go left,
      * the ticks with their notes right, split where the taller of the two
      * comes out lowest, and in the small font when the body font does not
@@ -1409,12 +1415,12 @@ static void page_welcome(bool *quit)
     bool b = busy();
     /* a phone shares the row between three buttons */
     float bw = L.phone ? (IN_W - 2 * 16) / 3 : 0;
-    if (ui_button(IN_X, BTN_Y, L.phone ? bw : 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
+    if (ui_button(IN_X, by, L.phone ? bw : 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
         *quit = true;
     if (L.phone)
-        language_button(IN_X + bw + 16, BTN_Y, bw, L.btn);
+        language_button(IN_X + bw + 16, by, bw, L.btn);
     float fw = L.phone ? bw : 260;
-    if ((ui_button(IN_X + IN_W - fw, BTN_Y, fw, L.btn, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
+    if ((ui_button(IN_X + IN_W - fw, by, fw, L.btn, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_INSTALL);
 }

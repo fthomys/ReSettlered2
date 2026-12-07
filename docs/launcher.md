@@ -169,7 +169,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      the name "ReSettlered II" where that is wider than the button column,
      and a tick takes taps from 10 design pixels above and below. The
      first start, in a framed window on a dark stone
-     backdrop, asks for the game folder, has two ticks: "Komfort-Patches
+     backdrop (on the desktop 20 design pixels taller than the other
+     pages' windows, so the note under the second tick stays clear of the
+     buttons), asks for the game folder, has two ticks: "Komfort-Patches
      einschalten" (on by default: keyboard camera, grabbing the map with
      the middle and the right button, wheel zoom, speed up to 4x) and
      "Spiel-Patches einschalten" (off by default: seafaring). Each switches
