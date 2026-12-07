@@ -154,7 +154,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
 | `framestats.c` | Frame times: game frames (work, colour conversion) from `video.c`, presents (new or repeated, upload, gaps) from the presenting side; once a second a summary, drawn in the window with SDL's debug font when `show_fps` or `--fps` is on, and logged at debug level |
-| `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches |
+| `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches. The window thread queues events for the guest thread; motion with unchanged buttons is merged into the motion still waiting, so a busy guest cannot lose a key or button release behind a full queue |
 | `irq.c` | Timer chip (PIT), interrupt controller (PIC), IRQ delivery |
 | `sound.c` | Miles AIL `int 66h` drivers: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
 | `music.c` | General MIDI synthesis with TinySoundFont |

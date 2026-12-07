@@ -49,13 +49,30 @@ void input_init(void)
         fatal("cannot create the input queue lock: %s", SDL_GetError());
 }
 
+/* Motion with the same buttons as the event still waiting before it is
+ * merged into that one: the guest thread drains the queue only between
+ * interrupts, and while it is busy (loading, a long ISR) a fast mouse
+ * filled all 256 slots, so a key or button release that came next was
+ * dropped and stayed down in the game. The game gets the same movement,
+ * since it measures from the last position it took in. */
 static void qpush(Event e)
 {
     SDL_LockMutex(qlock);
+    int last = (qtail + QSIZE - 1) % QSIZE;
     int n = (qtail + 1) % QSIZE;
-    if (n != qhead) {
+    if (qtail != qhead && e.kind != 0 && queue[last].kind == e.kind && queue[last].c == e.c) {
+        if (e.kind == 1) {
+            queue[last].a = e.a;
+            queue[last].b = e.b;
+        } else {
+            queue[last].a += e.a;
+            queue[last].b += e.b;
+        }
+    } else if (n != qhead) {
         queue[qtail] = e;
         qtail = n;
+    } else {
+        WARN("input queue full, an event was dropped");
     }
     SDL_UnlockMutex(qlock);
     rt_irq_pending = 1;
