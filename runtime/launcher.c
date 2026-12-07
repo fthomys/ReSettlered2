@@ -1061,6 +1061,10 @@ static void start_game(void)
 static void game_ended(int code)
 {
     INFO("the game ended with code %d", code);
+    /* The game process wrote its own changes to settings.ini (zoom,
+     * speed, the Patches page, fullscreen); without reading them back,
+     * the next switch in this window would write the old copy over them. */
+    settings_load();
     /* An exit right after the start would only repeat. */
     bool ran = host_time_us() - child.started > 3000000;
     if ((code == 2 || code == 3) && ran && !child.fatal_msg[0]) {
