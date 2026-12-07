@@ -582,6 +582,11 @@ void ui_block(bool on)
     blocked = on;
 }
 
+void ui_drop_keys(void)
+{
+    nkeys = 0;
+}
+
 void ui_disabled(bool on)
 {
     disabled = on;

@@ -68,6 +68,9 @@ void ui_begin(void);
 bool ui_end(void);
 /* k was pressed since the last frame, and no focused button took it */
 bool ui_key(SDL_Keycode k);
+/* Forgets the keys of this frame, for a window that opens in answer to one:
+ * the Enter that pressed Play would otherwise also press its OK. */
+void ui_drop_keys(void);
 /* for test scripts: a click at x, y (design pixels), a key, and a
  * screenshot of the next frame as a PNG file */
 void ui_click(float x, float y);

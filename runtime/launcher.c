@@ -119,6 +119,7 @@ static void show_error(const char *text, const char *detail)
     snprintf(modal.text, sizeof modal.text, "%s", text);
     snprintf(modal.detail, sizeof modal.detail, "%.1150s", detail ? detail : "");
     status[0] = 0;
+    ui_drop_keys();
 }
 
 /* The build's commit time, in minutes so that it fits settings.ini's
