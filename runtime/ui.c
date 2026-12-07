@@ -65,6 +65,10 @@ static float mouse_x = -1, mouse_y = -1;
 static bool held;                 /* left button down */
 static float down_x, down_y;      /* where it went down */
 static bool released;
+/* A widget took this frame's click. A window the click opens (languages,
+ * a question) is drawn in the same frame above the page, and its button
+ * under the pointer took the same click: it closed before it was seen. */
+static bool click_taken;
 static float wheel_steps;         /* mouse wheel since the last frame, away from the player > 0 */
 static bool drag_claimed;         /* a drag scrolled a list: its release clicks nothing */
 /* ui_scroll_begin's area in design pixels: widgets outside take no clicks */
@@ -927,9 +931,12 @@ bool ui_button(float x, float y, float w, float h, const char *label, UiButtonSt
     int id = dead ? -1 : nbuttons++;
     bool hover = !dead && IN(mouse_x, mouse_y) && IN_CLIP(mouse_x, mouse_y);
     bool pressed = hover && held && IN(down_x, down_y) && !drag_claimed;
-    bool hit = !dead && ((released && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) && IN_CLIP(up_x, up_y)) ||
+    bool hit = !dead && ((released && !click_taken && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) &&
+                          IN_CLIP(up_x, up_y)) ||
                          activated == id);
 #undef IN
+    if (hit)
+        click_taken = true;
     if (hover)
         over_button = true;
 
@@ -982,9 +989,12 @@ bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
     bool dead = blocked || disabled;
     int id = dead ? -1 : nbuttons++;
     bool hover = !dead && IN(mouse_x, mouse_y) && IN_CLIP(mouse_x, mouse_y);
-    bool hit = !dead && ((released && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) && IN_CLIP(up_x, up_y)) ||
+    bool hit = !dead && ((released && !click_taken && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) &&
+                          IN_CLIP(up_x, up_y)) ||
                          activated == id);
 #undef IN
+    if (hit)
+        click_taken = true;
     if (hover)
         over_button = true;
     if (hit)
@@ -1068,6 +1078,7 @@ bool ui_end(void)
         focus = -1;               /* another page */
     last_nbuttons = nbuttons;
     released = false;
+    click_taken = false;
     activated = -1;
     nkeys = 0;
     wheel_steps = 0;

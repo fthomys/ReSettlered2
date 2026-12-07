@@ -215,7 +215,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      or confirms, Escape goes back or quits. The window draws only when
      something happens; a frame that handled a click or a key is followed
      by another at once, since the click may have changed a setting or
-     the page after part of the frame was drawn. On Windows it draws with
+     the page after part of the frame was drawn. A click presses one
+     button only (`click_taken` in `ui.c`): a window it opens, such as the
+     languages or a question, is drawn in the same frame above the page,
+     and before that rule the window's button under the pointer took the
+     same click, so the language window closed as soon as it opened. On Windows it draws with
      SDL's software renderer: G-Sync's windowed mode runs the whole screen
      at the frame rate of a window with a Direct3D swap chain, so frames
      only on input made the screen flicker and an even sixty took a 240 Hz
