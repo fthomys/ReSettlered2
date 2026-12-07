@@ -599,6 +599,18 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
         if (*c == '\\')
             *c = '/';
 #endif
+    /* The same sources by name alone, for the TinyCC build: it translates
+     * into the player's data folder, whose path may hold spaces
+     * ("C:/Users/Max Mustermann/..."), and GEN_SRCS cannot be split there. */
+    buf_add(&b, "GEN_FILES :=");
+    for (size_t i = 0; i < nfiles; i++)
+        buf_addf(&b, " code_%03zu.c", i);
+    for (size_t i = 0; i <= ndrv; i++) {
+        const char *slash = strrchr(drv_srcs[i], '/'), *back = strrchr(drv_srcs[i], '\\');
+        const char *name = back && (!slash || back > slash) ? back + 1 : slash ? slash + 1 : drv_srcs[i];
+        buf_addf(&b, " %s", name);
+    }
+    buf_add(&b, " functable.c image.c\n");
     buf_addf(&b, "PATCH_DIR := %s\nPATCH_ADDR := %s\n", jstr(cfg, "patches", ""), jstr(cfg, "patch_addresses", ""));
     write_always(out_dir, "files.mk", b.s, b.len);
     buf_free(&b);
