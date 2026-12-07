@@ -20,6 +20,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
@@ -78,12 +81,14 @@ jobs:
       - name: Build
         run: PKG_CONFIG_PATH="$HOME/sdl/lib/pkgconfig" make -j"$(nproc)" tcc
       - name: Package
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           curl -fsSL -o appimagetool \
             https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
           chmod +x appimagetool
           PKG_CONFIG_PATH="$HOME/sdl/lib/pkgconfig" APPIMAGETOOL="$PWD/appimagetool" \
-            tools/package.sh "${{ needs.version.outputs.version }}" dist
+            tools/package.sh "$VERSION" dist
       - uses: actions/upload-artifact@v7
         with:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-linux-x86_64.AppImage
@@ -133,7 +138,9 @@ jobs:
       - name: Build
         run: PKG_CONFIG_PATH="$HOME/sdl/lib/pkgconfig" make -j"$(sysctl -n hw.ncpu)" tcc
       - name: Package
-        run: PKG_CONFIG_PATH="$HOME/sdl/lib/pkgconfig" tools/package.sh "${{ needs.version.outputs.version }}" dist
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: PKG_CONFIG_PATH="$HOME/sdl/lib/pkgconfig" tools/package.sh "$VERSION" dist
       - uses: actions/upload-artifact@v7
         with:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-macos-${{ matrix.arch }}.dmg
@@ -169,15 +176,19 @@ jobs:
           git config --global --add safe.directory "$(pwd)"
           make -j"$(nproc)" tcc
       - name: Package
-        run: tools/package.sh "${{ needs.version.outputs.version }}" dist
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: tools/package.sh "$VERSION" dist
       - name: Installer
         shell: pwsh
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress
           }
-          & $iscc "/DVersion=${{ needs.version.outputs.version }}" "/DSource=$pwd\dist\ReSettlered2" `
+          & $iscc "/DVersion=$env:VERSION" "/DSource=$pwd\dist\ReSettlered2" `
             "/DOutput=$pwd\dist" packaging\windows\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v7
