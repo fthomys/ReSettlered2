@@ -361,8 +361,10 @@ void video_frame_tick(void)
     uint64_t now = host_time_us();
     if (now - last_present < 16000)
         return;
-    /* banked games present at their own frame boundaries */
-    if (now - last_banked_frame < 100000)
+    /* banked games present at their own frame boundaries; the last one
+     * may lie ahead (banked_frame_done sets the next deadline and serves
+     * the timer while it waits), and the unsigned difference would wrap */
+    if (now < last_banked_frame || now - last_banked_frame < 100000)
         return;
     last_present = now;
     if (!graphics)

@@ -255,7 +255,7 @@ const GameModule *module_load(const char *gen_dir)
     if (!read_file(mk_path, &mk, &mk_size))
         fatal("cannot read %s", mk_path);
     static char srcs[16384], patch_dir[512], patch_addr[512];
-    mk_value((const char *)mk, "GEN_SRCS", srcs, sizeof srcs);
+    mk_value((const char *)mk, "GEN_FILES", srcs, sizeof srcs);
     mk_value((const char *)mk, "PATCH_DIR", patch_dir, sizeof patch_dir);
     mk_value((const char *)mk, "PATCH_ADDR", patch_addr, sizeof patch_addr);
     free(mk);
@@ -283,10 +283,12 @@ const GameModule *module_load(const char *gen_dir)
     tcc_define_symbol(s, "__ANDROID__", "1");
 #endif
 
-    /* generated sources: files.mk names them with the path make used */
+    /* generated sources by name; GEN_SRCS holds the full paths for make,
+     * which split wrongly where the data folder's path has a space */
+    if (!srcs[0])
+        fatal("%s names no generated sources", mk_path);
     for (char *tok = strtok(srcs, " "); tok; tok = strtok(NULL, " ")) {
-        const char *name = strrchr(tok, '/') ? strrchr(tok, '/') + 1 : tok;
-        snprintf(path, sizeof path, "%s/%s", gen_dir, name);
+        snprintf(path, sizeof path, "%s/%s", gen_dir, tok);
         add_file(s, path);
     }
     if (patch_dir[0]) {

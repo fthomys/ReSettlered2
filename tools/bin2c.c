@@ -5,6 +5,7 @@
  *   bin2c NAME FILE [NAME FILE ...] > out.c
  *
  * gives for each pair "const unsigned char NAME[]" and "NAME_size". */
+#include <stdbool.h>
 #include <stdio.h>
 
 int main(int argc, char **argv)
@@ -25,8 +26,15 @@ int main(int argc, char **argv)
         int c;
         while ((c = getc(f)) != EOF)
             printf("%s%d,", n++ % 24 ? "" : "\n", c);
+        bool bad = ferror(f);
         fclose(f);
+        if (bad) {
+            perror(argv[i + 1]);
+            return 1;
+        }
         printf("\n};\nconst unsigned long %s_size = %lu;\n", argv[i], n);
     }
-    return 0;
+    /* the Makefile moves the output into place only on success; a full
+     * disk must not leave a cut fonts.c behind (as in tools/pngtoc.c) */
+    return fflush(stdout) || ferror(stdout) ? 1 : 0;
 }

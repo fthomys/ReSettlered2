@@ -632,7 +632,11 @@ bytes before the recompile.
 
 AIL reads `DRIVERS\DIG.INI` and `DRIVERS\MDI.INI`, loads the named driver
 into DOS memory and calls it with `int 66h` through DPMI 0300h. AX is the
-function, BX the driver number.
+function, BX the driver number. With `--nosound`, or when no audio device
+opens, the runtime hides both files (`hidden_file` in `runtime/dos.c`) and
+the game runs as without a sound card. A driver loaded without the
+runtime's tables behind it fails in AIL ("Could not allocate build
+buffer").
 
 Driver header (`AIL3DIG` / `AIL3MDI`): +0x2E service rate, +0x32 driver
 number, +0x34 this ISR, +0x36 previous ISR (the `int 66h` chain), +0xBA

@@ -44,6 +44,8 @@ typedef struct {
 
 typedef struct {
     FILE *f;
+    uint64_t size;              /* of the image file */
+    uint8_t visited[0x1000 / 8];    /* directories rom_walk has entered */
     uint8_t *fnt;
     uint32_t fnt_len;
     uint8_t *fat;
@@ -67,8 +69,12 @@ static uint32_t le32(const uint8_t *p)
     return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
 }
 
+/* Lengths come from the image itself; one that reaches past its end
+ * would otherwise ask malloc for up to 4 GiB first */
 static uint8_t *rom_read(Rom *r, uint32_t off, uint32_t len)
 {
+    if ((uint64_t)off + len > r->size)
+        return NULL;
     uint8_t *buf = malloc(len ? len : 1);
     if (!buf || fseek(r->f, (long)off, SEEK_SET) || fread(buf, 1, len, r->f) != len) {
         free(buf);
@@ -97,6 +103,13 @@ static bool rom_walk(Rom *r, uint16_t dir_id, const char *path, int depth)
     uint32_t entry = 8u * (dir_id & 0xFFFu);
     if (depth > 16 || entry + 8 > r->fnt_len)
         return false;
+    /* The directories form a tree, so each is entered once. A damaged
+     * image whose entries point back up would otherwise be walked again
+     * and again, about 1000^16 times within the depth limit. */
+    uint8_t bit = (uint8_t)(1u << (dir_id & 7u));
+    if (r->visited[(dir_id & 0xFFFu) >> 3] & bit)
+        return false;
+    r->visited[(dir_id & 0xFFFu) >> 3] |= bit;
     uint32_t p = le32(r->fnt + entry);
     uint32_t fid = le16(r->fnt + entry + 4);
     while (p < r->fnt_len && r->fnt[p]) {
@@ -257,7 +270,13 @@ static void import_music(Rom *r, const char *out_dir)
 {
     char dir[1300];
     snprintf(dir, sizeof dir, "%s", out_dir);
+    /* the data folder from SDL ends in a backslash on Windows; with only
+     * '/' looked for, dsmusic/ landed in the current directory and the
+     * game never found the music */
     char *slash = strrchr(dir, '/');
+    char *back = strrchr(dir, '\\');
+    if (back && (!slash || back > slash))
+        slash = back;
     snprintf(slash ? slash + 1 : dir, sizeof dir - (size_t)(slash ? slash + 1 - dir : 0), "dsmusic");
     if (!r->music_found[0] || !r->music_found[1]) {
         say("no music in this cartridge image");
@@ -315,6 +334,13 @@ int dsmaps_import(const char *nds, const char *out_dir, char *err, size_t errsz)
     char title[13], code[5];
     snprintf(title, sizeof title, "%.12s", (const char *)head);
     snprintf(code, sizeof code, "%.4s", (const char *)head + 12);
+    /* another file is turned away before anything its header claims is read */
+    if (strcmp(title, "THE SETTLERS")) {
+        snprintf(err, errsz, "%s: not a cartridge image of Die Siedler DS", nds);
+        goto out;
+    }
+    long end = fseek(r.f, 0, SEEK_END) ? -1 : ftell(r.f);
+    r.size = end > 0 ? (uint64_t)end : 0;
     r.fnt_len = le32(head + 0x44);
     uint32_t fat_len = le32(head + 0x4C);
     r.fnt = rom_read(&r, le32(head + 0x40), r.fnt_len);

@@ -46,6 +46,7 @@ typedef struct {
     double ox, oy;              /* top left of the shown part, buffer pixels */
     double fx, fy;              /* camera_fraction at the last render, map pixels */
     double sub_x, sub_y;        /* what enlarge left of it, in buffer pixels */
+    uint64_t drawn_us;          /* when FN_MAP_DRAW last drew it */
 } View;
 
 static View views[2];
@@ -233,7 +234,10 @@ static void apply_wheel(View *v, int steps)
 static bool has_pointer(const View *v)
 {
     int x0, y0, px, py;
-    if (!v->window || pointer_on_other() || !input_game_pointer(&px, &py))
+    /* a view not drawn lately belongs to a closed window or an earlier
+     * game, whose memory the game may have freed and used again */
+    if (!v->window || host_time_us() - v->drawn_us >= 200000 || pointer_on_other()
+        || !input_game_pointer(&px, &py))
         return false;
     origin(v, &x0, &y0);
     return px >= x0 && py >= y0 && px < x0 + v->w && py < y0 + v->h;
@@ -253,6 +257,7 @@ MOD_REPLACE(FN_MAP_DRAW)
     seafaring_frame();
     discord_frame();
     View *v = find(EAX, true);
+    v->drawn_us = host_time_us();
     update_geometry(v);
     if (v->w > 0)
         camera_frame(v->window, percent(v), has_pointer(v));

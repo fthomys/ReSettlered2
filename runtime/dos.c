@@ -326,7 +326,7 @@ static bool match83(const char *pat, const char *name)
     memcpy(pn, pat, pl);
     if (pd)
         snprintf(pe, sizeof pe, "%s", pd + 1);
-    else if (pn[pl - 1] == '*')
+    else if (pl && pn[pl - 1] == '*')
         strcpy(pe, "*");
     for (int part = 0; part < 2; part++) {
         const char *p = part ? pe : pn, *s = part ? ne : nn;
@@ -423,6 +423,12 @@ static void find_first(Regs *r)
     snprintf(s->pattern, sizeof s->pattern, "%s", pat);
     s->d = opendir(host);
     if (!s->d || !search_next(s)) {
+        /* free the slot as find_next does at the end of a search;
+         * otherwise up to eight directories stayed open */
+        if (s->d)
+            closedir(s->d);
+        s->d = NULL;
+        s->used = false;
         set_error(r, 0x12);
         return;
     }
@@ -831,6 +837,8 @@ void dos_int21(Regs *r)
         int nfd = dup(fd);
         int h = nfd >= 0 ? new_handle(nfd) : -1;
         if (h < 0) {
+            if (nfd >= 0)
+                close(nfd);
             set_error(r, 4);
             break;
         }
@@ -889,7 +897,10 @@ void dos_int21(Regs *r)
         }
         if (R_AL(r) == 0) {
             struct stat st;
-            fstat(fd, &st);
+            if (fstat(fd, &st) != 0) {
+                set_error(r, errno_to_dos(errno));
+                break;
+            }
             uint16_t t, d;
             dos_time(st.st_mtime, &t, &d);
             set_cx(r, t);

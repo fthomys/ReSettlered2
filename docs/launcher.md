@@ -169,7 +169,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      the name "ReSettlered II" where that is wider than the button column,
      and a tick takes taps from 10 design pixels above and below. The
      first start, in a framed window on a dark stone
-     backdrop, asks for the game folder, has two ticks: "Komfort-Patches
+     backdrop (on the desktop 20 design pixels taller than the other
+     pages' windows, so the note under the second tick stays clear of the
+     buttons), asks for the game folder, has two ticks: "Komfort-Patches
      einschalten" (on by default: keyboard camera, grabbing the map with
      the middle and the right button, wheel zoom, speed up to 4x) and
      "Spiel-Patches einschalten" (off by default: seafaring). Each switches
@@ -221,8 +223,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      `soundfont-generaluser-gs-2.0.3` (a pre-release, not latest, so the
      update check never sees it; the tag starts no CI run).
      `S2R_SOUNDFONT_URL` points the download at a stand-in folder for
-     tests (`file://` works with curl). While no SoundFont is found, a
-     line above Zurück says that General MIDI needs one and FM none. With
+     tests (curl takes `file://` while it or `S2R_UPDATE_URL` is set).
+     While no SoundFont is found, a line above Zurück says that General
+     MIDI needs one and FM none. With
      eight buttons the page starts them one row higher, so a message of
      two lines fits above Zurück. No package carries a SoundFont.
      Whatever goes wrong (copying, maps, translating, the game's end)
@@ -354,7 +357,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      installs over one), and when it uninstalls it asks
      whether to delete the data folder too (No by default; a silent
      uninstall keeps it). The program has the logo as its icon
-     (`packaging/windows/resettlered.rc`). Installing and the launcher
+     (`packaging/windows/resettlered.rc`, which also carries the
+     manifest that makes the process code page UTF-8). Installing and the launcher
      work on Windows 11; linking the game code did not (see step 2). The
      runner's git checked out with CRLF, which MSYS2's git took for
      changes, so the program carried a `+` in its revision and
@@ -381,7 +385,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      so the program has no TLS code. It runs as a background process,
      which gives no console window on Windows and no exit code, so curl
      writes its result and its error message into files in
-     `<data folder>/update/`.
+     `<data folder>/update/`; any error message counts as a failure, also
+     when part of the file came. curl speaks only HTTPS, redirects
+     included (`file://` too while `S2R_UPDATE_URL` or `S2R_SOUNDFONT_URL`
+     is set), gives up when less than 1 KB/s arrives for 30 seconds, and
+     an asset name with `/`, `\` or `..` counts as no asset.
    - Windows: the installer runs with `/SILENT /RELAUNCH=1` over the
      installed program, which it finds by its AppId, and starts it again
      (`installer.iss`, the `Relaunch` check). Only a program the
@@ -390,7 +398,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
    - Linux: the AppImage (`$APPIMAGE`) is downloaded next to itself and
      renamed over the old one, then started.
    - macOS: the DMG is mounted with `hdiutil`, the app copied with
-     `ditto` next to the old one and swapped in, then opened.
+     `ditto` next to the old one and swapped in, then opened. When the
+     new one cannot take the old one's name, the old one goes back.
    - Android: the check goes through Java's HTTPS instead of curl, and
      the update button opens the APK in the browser; the system's
      installer puts the download over the app (docs/android.md).

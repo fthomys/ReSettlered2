@@ -582,6 +582,11 @@ void ui_block(bool on)
     blocked = on;
 }
 
+void ui_drop_keys(void)
+{
+    nkeys = 0;
+}
+
 void ui_disabled(bool on)
 {
     disabled = on;
@@ -632,7 +637,11 @@ static void textured(SDL_Texture *t, SDL_FRect r, float sx, float sy, float tw, 
         return;
     }
     float px = UI_GAME * scale;
-    SDL_FRect src = {fmodf(sx, tw - r.w / px), fmodf(sy, th - r.h / px), r.w / px, r.h / px};
+    /* where r is exactly as wide or high as the texture, there is no room
+     * to move the start, and fmodf(x, 0) is NaN: SDL got a NaN rectangle
+     * and drew nothing */
+    float rx = tw - r.w / px, ry = th - r.h / px;
+    SDL_FRect src = {rx != 0 ? fmodf(sx, rx) : 0, ry != 0 ? fmodf(sy, ry) : 0, r.w / px, r.h / px};
     if (src.x < 0)
         src.x = 0;
     if (src.y < 0)

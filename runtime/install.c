@@ -121,8 +121,11 @@ static SDL_EnumerationResult copy_entry(void *data, const char *dir, const char 
     snprintf(from, sizeof from, "%s%s", dir, name);
     snprintf(to, sizeof to, "%s/%s", lv->to, name);
     SDL_PathInfo info;
-    if (!SDL_GetPathInfo(from, &info))
-        return SDL_ENUM_CONTINUE;
+    if (!SDL_GetPathInfo(from, &info)) {
+        snprintf(c->err, sizeof c->err, "cannot read %s: %s", from, SDL_GetError());
+        c->failed = true;
+        return SDL_ENUM_FAILURE;
+    }
     if (info.type == SDL_PATHTYPE_DIRECTORY) {
         copy_tree(c, from, to);
     } else if (info.type == SDL_PATHTYPE_FILE) {
@@ -139,7 +142,12 @@ static void copy_tree(Copy *c, const char *from, const char *to)
         return;
     }
     Level lv = {c, to};
-    SDL_EnumerateDirectory(from, copy_entry, &lv);
+    /* An unreadable folder would otherwise leave an incomplete copy that
+     * counts as done, and the old game folder gets deleted after it. */
+    if (!SDL_EnumerateDirectory(from, copy_entry, &lv) && !c->failed) {
+        snprintf(c->err, sizeof c->err, "cannot read %s: %s", from, SDL_GetError());
+        c->failed = true;
+    }
 }
 
 static SDL_EnumerationResult remove_entry(void *data, const char *dir, const char *name)

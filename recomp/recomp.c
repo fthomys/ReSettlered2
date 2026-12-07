@@ -48,7 +48,8 @@ static void write_always(const char *dir, const char *name, const void *data, si
     FILE *f = fopen(p, "wb");
     if (!f || fwrite(data, 1, n, f) != n)
         rc_fatal("cannot write %s", p);
-    fclose(f);
+    if (fclose(f))
+        rc_fatal("cannot write %s", p);
     free(p);
 }
 
@@ -125,13 +126,18 @@ static void c_list(Buf *b, const char *name, const Json *items)
 
 /* A Miles real-mode driver (an .MDI file in DRIVERS) to C. Entry points come from
  * its header: the int 66h dispatcher and the two function tables after
- * the header (functions 300h-306h and 500h-506h). */
-static void recompile_driver(const char *path, const char *out_dir, char *ident, size_t identsz, char **src)
+ * the header (functions 300h-306h and 500h-506h). False for a file that
+ * cannot be read or is no AIL 3 driver: the music drivers are optional,
+ * the runtime plays General MIDI for a driver it has no translation of,
+ * and the game has to start without them, as when the file is missing. */
+static bool recompile_driver(const char *path, const char *out_dir, char *ident, size_t identsz, char **src)
 {
     uint8_t *data;
     size_t size;
-    if (!read_file(path, &data, &size))
-        rc_fatal("cannot read %s", path);
+    if (!read_file(path, &data, &size)) {
+        fprintf(stderr, "warning: cannot read %s, its music is left out\n", path);
+        return false;
+    }
     const char *base = strrchr(path, '/') ? strrchr(path, '/') + 1 : path;
     char name[64];
     size_t nl = 0;
@@ -139,8 +145,11 @@ static void recompile_driver(const char *path, const char *out_dir, char *ident,
         if (isalnum((unsigned char)*c))
             name[nl++] = (char)tolower((unsigned char)*c);
     name[nl] = 0;
-    if (size < 0x10A + 28 || (memcmp(data, "AIL3MDI", 7) && memcmp(data, "AIL3DIG", 7)))
-        rc_fatal("%s is not a Miles AIL 3 driver", path);
+    if (size < 0x10A + 28 || (memcmp(data, "AIL3MDI", 7) && memcmp(data, "AIL3DIG", 7))) {
+        fprintf(stderr, "warning: %s is not a Miles AIL 3 driver, its music is left out\n", path);
+        free(data);
+        return false;
+    }
     uint32_t isr = (uint32_t)(data[0x34] | data[0x35] << 8);
     uint32_t seeds[15];
     size_t ns = 0;
@@ -195,6 +204,7 @@ static void recompile_driver(const char *path, const char *out_dir, char *ident,
            base, an.insns.n, prog.nentries, unimpl, an.nlog);
     snprintf(ident, identsz, "drv_%s", name);
     *src = path_join(out_dir, fname);
+    return true;
 }
 
 void recomp_run(const char *game_dir, const char *out_dir, const char *config_dir)
@@ -473,7 +483,10 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
             continue;
         char ident[96];
         char *src;
-        recompile_driver(path, out_dir, ident, sizeof ident, &src);
+        if (!recompile_driver(path, out_dir, ident, sizeof ident, &src)) {
+            free(path);
+            continue;
+        }
         drv_ids = xrealloc(drv_ids, (ndrv + 1) * sizeof *drv_ids);
         drv_srcs = xrealloc(drv_srcs, (ndrv + 2) * sizeof *drv_srcs);
         drv_ids[ndrv] = xstrdup(ident);
@@ -586,6 +599,18 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
         if (*c == '\\')
             *c = '/';
 #endif
+    /* The same sources by name alone, for the TinyCC build: it translates
+     * into the player's data folder, whose path may hold spaces
+     * ("C:/Users/Max Mustermann/..."), and GEN_SRCS cannot be split there. */
+    buf_add(&b, "GEN_FILES :=");
+    for (size_t i = 0; i < nfiles; i++)
+        buf_addf(&b, " code_%03zu.c", i);
+    for (size_t i = 0; i <= ndrv; i++) {
+        const char *slash = strrchr(drv_srcs[i], '/'), *back = strrchr(drv_srcs[i], '\\');
+        const char *name = back && (!slash || back > slash) ? back + 1 : slash ? slash + 1 : drv_srcs[i];
+        buf_addf(&b, " %s", name);
+    }
+    buf_add(&b, " functable.c image.c\n");
     buf_addf(&b, "PATCH_DIR := %s\nPATCH_ADDR := %s\n", jstr(cfg, "patches", ""), jstr(cfg, "patch_addresses", ""));
     write_always(out_dir, "files.mk", b.s, b.len);
     buf_free(&b);

@@ -217,7 +217,7 @@ $(ICON_OBJ): $(BUILD)/icon.c
 	$(CC) $(CFLAGS) $(WARN) -c -o $@ $<
 
 ifneq ($(RC_OBJ),)
-$(RC_OBJ): packaging/windows/resettlered.rc assets/icon.ico
+$(RC_OBJ): packaging/windows/resettlered.rc packaging/windows/resettlered.manifest assets/icon.ico
 	@mkdir -p $(BUILD)
 	$(WINDRES) -O coff -o $@ $<
 endif

@@ -142,7 +142,10 @@ real-mode programs. `recompile_driver` runs the same analysis with
 the stack is SS:SP, and indirect transfers go through a per-driver
 `d_<name>_dispatch(offset)`. The output is `gen/drv_<name>.c` with the
 original file embedded, registered in `gen/drivers.c`. Helpers are in
-`runtime/rm.h`.
+`runtime/rm.h`. A driver file that is missing, unreadable or no AIL 3
+driver is left out with a warning; the runtime plays General MIDI for a
+loaded driver it has no translation of (`fm_driver` in `runtime/sound.c`),
+so the game starts without it.
 
 ## The runtime (runtime/)
 
@@ -154,7 +157,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
 | `framestats.c` | Frame times: game frames (work, colour conversion) from `video.c`, presents (new or repeated, upload, gaps) from the presenting side; once a second a summary, drawn in the window with SDL's debug font when `show_fps` or `--fps` is on, and logged at debug level |
-| `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches |
+| `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches. The window thread queues events for the guest thread; motion with unchanged buttons is merged into the motion still waiting, so a busy guest cannot lose a key or button release behind a full queue |
 | `irq.c` | Timer chip (PIT), interrupt controller (PIC), IRQ delivery |
 | `sound.c` | Miles AIL `int 66h` drivers: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
 | `music.c` | General MIDI synthesis with TinySoundFont |
@@ -164,13 +167,13 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `discord.c` | Discord's Rich Presence over the Discord client's local socket (a named pipe on Windows), on a thread of its own; the patches say what to show (`discord_show`) |
 | `icon.h` | The window icon in several sizes, from `build/icon.c`; `platform_sdl.c` sets it |
 | `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new save directory from the game's |
-| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered II pages, the launcher and the patches read and write them, from any thread |
+| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered II pages, the launcher and the patches read and write them, from any thread. The game runs as its own process on the desktop, so the launcher reads the file again when the game ends; `settings_set` writes the whole file from memory and would otherwise put back the values from before the game |
 | `patchlist.h` | The patches a player can switch: key in `settings.ini`, group (comfort or game), parent, default, values, whether a phone offers it; shared by the game's Patches page and the launcher, header only so TinyCC needs no export |
 | `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
 | `png.c` | Screenshots |
-| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice, and its music into `dsmusic/` |
+| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice, and its music into `dsmusic/`. A file whose title is not THE SETTLERS is turned away before its tables are read, lengths past the end of the file are refused, and each directory of the name table is entered once, so a damaged image cannot make the walk run for ever |
 | `host.h`, `host_posix.c`, `host_win32.c` | Operating system services: address space, threads, faults, time; POSIX for Linux and macOS, Win32 for Windows |
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |

@@ -119,6 +119,7 @@ static void show_error(const char *text, const char *detail)
     snprintf(modal.text, sizeof modal.text, "%s", text);
     snprintf(modal.detail, sizeof modal.detail, "%.1150s", detail ? detail : "");
     status[0] = 0;
+    ui_drop_keys();
 }
 
 /* The build's commit time, in minutes so that it fits settings.ini's
@@ -509,22 +510,8 @@ static int soundfont_take(const char *name, bool license, char *err, size_t errs
 {
     char dir[1200], from[1300], to[1600];
     snprintf(dir, sizeof dir, "%s" USER_SOUNDFONTS, data_dir);
-    int n = 0;
-    char **old = SDL_GlobDirectory(dir, "*", 0, &n);
-    for (int i = 0; i < n; i++) {
-        size_t len = strlen(old[i]);
-        if (len < 5 || strcmp(old[i] + len - 5, ".part")) {
-            snprintf(to, sizeof to, "%s/%s", dir, old[i]);
-            SDL_RemovePath(to);
-        }
-    }
-    SDL_free(old);
-    if (license) {
-        soundfont_part(from, sizeof from, "license.part");
-        soundfont_part(to, sizeof to, GUGS_LICENSE);
-        if (!SDL_RenamePath(from, to))
-            WARN("soundfont: cannot keep the license text: %s", SDL_GetError());
-    }
+    /* The new one takes its name before the others go, so a failed rename
+     * leaves the player the SoundFont they had. */
     soundfont_part(from, sizeof from, "new.part");
     soundfont_part(to, sizeof to, name);
     if (!SDL_RenamePath(from, to)) {
@@ -533,6 +520,26 @@ static int soundfont_take(const char *name, bool license, char *err, size_t errs
         return LAUNCH_COPY_FAILED;
     }
     INFO("soundfont: now %s", to);
+    if (license) {
+        soundfont_part(from, sizeof from, "license.part");
+        soundfont_part(to, sizeof to, GUGS_LICENSE);
+        if (!SDL_RenamePath(from, to))
+            WARN("soundfont: cannot keep the license text: %s", SDL_GetError());
+    }
+    int n = 0;
+    char **old = SDL_GlobDirectory(dir, "*", 0, &n);
+    for (int i = 0; i < n; i++) {
+        size_t len = strlen(old[i]);
+        /* in any case: Windows and macOS see Name.sf2 and name.SF2 as one
+         * file, which the rename has just replaced */
+        if (!SDL_strcasecmp(old[i], name) || (license && !SDL_strcasecmp(old[i], GUGS_LICENSE)))
+            continue;
+        if (len < 5 || strcmp(old[i] + len - 5, ".part")) {
+            snprintf(to, sizeof to, "%s/%s", dir, old[i]);
+            SDL_RemovePath(to);
+        }
+    }
+    SDL_free(old);
     return 0;
 }
 
@@ -1061,6 +1068,10 @@ static void start_game(void)
 static void game_ended(int code)
 {
     INFO("the game ended with code %d", code);
+    /* The game process wrote its own changes to settings.ini (zoom,
+     * speed, the Patches page, fullscreen); without reading them back,
+     * the next switch in this window would write the old copy over them. */
+    settings_load();
     /* An exit right after the start would only repeat. */
     bool ran = host_time_us() - child.started > 3000000;
     if ((code == 2 || code == 3) && ran && !child.fatal_msg[0]) {
@@ -1358,7 +1369,13 @@ static float welcome_ticks_height(float w)
 static void page_welcome(bool *quit)
 {
     header();
-    float top = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_WELCOME_TITLE));
+    /* On the desktop this page holds the most text, and the note under the
+     * game patches ran into the buttons; its window reaches further down
+     * than the others, and the buttons with it. A phone has its own
+     * layout below. */
+    float wh = L.phone ? L.win_h : L.win_h + 20;
+    float by = L.win_y + wh - 30 - L.btn;
+    float top = ui_frame(L.win_x, L.win_y, L.win_w, wh, tr(T_WELCOME_TITLE));
     /* A phone is too low for everything in one column: the texts go left,
      * the ticks with their notes right, split where the taller of the two
      * comes out lowest, and in the small font when the body font does not
@@ -1398,12 +1415,12 @@ static void page_welcome(bool *quit)
     bool b = busy();
     /* a phone shares the row between three buttons */
     float bw = L.phone ? (IN_W - 2 * 16) / 3 : 0;
-    if (ui_button(IN_X, BTN_Y, L.phone ? bw : 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
+    if (ui_button(IN_X, by, L.phone ? bw : 180, L.btn, tr(T_QUIT), BUTTON_RED) || ui_key(SDLK_ESCAPE))
         *quit = true;
     if (L.phone)
-        language_button(IN_X + bw + 16, BTN_Y, bw, L.btn);
+        language_button(IN_X + bw + 16, by, bw, L.btn);
     float fw = L.phone ? bw : 260;
-    if ((ui_button(IN_X + IN_W - fw, BTN_Y, fw, L.btn, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
+    if ((ui_button(IN_X + IN_W - fw, by, fw, L.btn, tr(T_CHOOSE_FOLDER), BUTTON_GREEN) ||
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_INSTALL);
 }

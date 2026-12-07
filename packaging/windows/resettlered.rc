@@ -2,3 +2,9 @@
 // before SDL gives its window the same one (runtime/platform_sdl.c).
 // windres runs from the checkout's root.
 1 ICON "assets/icon.ico"
+
+// The manifest sets the process code page to UTF-8. SDL hands out UTF-8
+// paths (the data folder holds the player's Windows name), while fopen,
+// open, opendir and argv go through the ANSI code page; with a name such
+// as Jürgen the game could not find its own data folder.
+1 24 "packaging/windows/resettlered.manifest"
