@@ -142,7 +142,10 @@ real-mode programs. `recompile_driver` runs the same analysis with
 the stack is SS:SP, and indirect transfers go through a per-driver
 `d_<name>_dispatch(offset)`. The output is `gen/drv_<name>.c` with the
 original file embedded, registered in `gen/drivers.c`. Helpers are in
-`runtime/rm.h`.
+`runtime/rm.h`. A driver file that is missing, unreadable or no AIL 3
+driver is left out with a warning; the runtime plays General MIDI for a
+loaded driver it has no translation of (`fm_driver` in `runtime/sound.c`),
+so the game starts without it.
 
 ## The runtime (runtime/)
 
