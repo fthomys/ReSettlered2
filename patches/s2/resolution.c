@@ -211,7 +211,7 @@ static void init(void)
             scaled(desktop_h * 100 / phone_lines[k], &w, &h);
             add_size(w, h, 0);
         }
-    }
+    } else
 #else
     if (screen) {
         for (unsigned k = 0; k < sizeof scales / sizeof scales[0]; k++) {
