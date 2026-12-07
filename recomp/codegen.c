@@ -1217,8 +1217,11 @@ H(idiv)
                    "if (_q != (int16_t)_q) rt_div0(0x%xu); else { AX = (uint16_t)_q; DX = (uint16_t)(_n %% _d); } } }",
                    v, a, a));
     else
+        /* -2^63 / -1 overflows in C as well, and on an x86-64 host that is
+         * a SIGFPE where the guest expects its divide error */
         emit(e, af("{ int32_t _d = (int32_t)%s; int64_t _n = (int64_t)(((uint64_t)EDX << 32) | EAX); "
-                   "if (!_d) rt_div0(0x%xu); else { int64_t _q = _n / _d; "
+                   "if (!_d || (_d == -1 && (uint64_t)_n == 0x8000000000000000ull)) rt_div0(0x%xu); "
+                   "else { int64_t _q = _n / _d; "
                    "if (_q != (int32_t)_q) rt_div0(0x%xu); else { EAX = (uint32_t)_q; EDX = (uint32_t)(_n %% _d); } } }",
                    v, a, a));
 }
@@ -1339,6 +1342,11 @@ H(aam)
 {
     UNUSED;
     uint32_t base = ins->nops ? (OPS[0].imm & 0xFF) : 10;
+    /* aam 0 raises the divide error; emitted as C it would divide by zero */
+    if (!base) {
+        emit(e, af("rt_div0(0x%xu);", ins->addr));
+        return;
+    }
     emit(e, af("{ uint8_t _a = AL; AH = _a / %u; AL = _a %% %u; cpu.zf = AL == 0; cpu.sf = AL >> 7; cpu.pf = PARITY(AL); }",
                base, base));
 }
