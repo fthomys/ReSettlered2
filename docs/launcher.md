@@ -221,8 +221,9 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      `soundfont-generaluser-gs-2.0.3` (a pre-release, not latest, so the
      update check never sees it; the tag starts no CI run).
      `S2R_SOUNDFONT_URL` points the download at a stand-in folder for
-     tests (`file://` works with curl). While no SoundFont is found, a
-     line above Zurück says that General MIDI needs one and FM none. With
+     tests (curl takes `file://` while it or `S2R_UPDATE_URL` is set).
+     While no SoundFont is found, a line above Zurück says that General
+     MIDI needs one and FM none. With
      eight buttons the page starts them one row higher, so a message of
      two lines fits above Zurück. No package carries a SoundFont.
      Whatever goes wrong (copying, maps, translating, the game's end)
@@ -382,7 +383,11 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      so the program has no TLS code. It runs as a background process,
      which gives no console window on Windows and no exit code, so curl
      writes its result and its error message into files in
-     `<data folder>/update/`.
+     `<data folder>/update/`; any error message counts as a failure, also
+     when part of the file came. curl speaks only HTTPS, redirects
+     included (`file://` too while `S2R_UPDATE_URL` or `S2R_SOUNDFONT_URL`
+     is set), gives up when less than 1 KB/s arrives for 30 seconds, and
+     an asset name with `/`, `\` or `..` counts as no asset.
    - Windows: the installer runs with `/SILENT /RELAUNCH=1` over the
      installed program, which it finds by its AppId, and starts it again
      (`installer.iss`, the `Relaunch` check). Only a program the

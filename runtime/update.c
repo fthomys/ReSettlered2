@@ -118,15 +118,26 @@ bool net_fetch(const char *from, const char *out, const char *accept, char *e, s
 #endif
     char header[200];
     snprintf(header, sizeof header, "Accept: %s", accept);
-    const char *args[] = {"curl", "-fsSL", "--connect-timeout", "15", "-A", "ReSettlered2",
-                          "-H", header, "-o", out, "--stderr", errfile, from, NULL};
+    /* The download replaces the program, so it comes over HTTPS only and
+     * a link from the release cannot point curl at anything else; the
+     * test stand-ins are file:// folders. A stalled transfer ends instead
+     * of hanging the check forever. */
+    bool standin = SDL_getenv("S2R_UPDATE_URL") || SDL_getenv("S2R_SOUNDFONT_URL");
+    const char *args[] = {"curl", "-fsSL", "--proto", standin ? "=https,file" : "=https",
+                          "--proto-redir", "=https", "--connect-timeout", "15",
+                          "--speed-limit", "1024", "--speed-time", "30", "-A", "ReSettlered2",
+                          "-H", header, "-o", out, "--stderr", errfile, "--", from, NULL};
     if (!run(args)) {
         snprintf(e, esz, "curl: %s", SDL_GetError());
         return false;
     }
+    /* With -sS curl writes to errfile only on an error, and a transfer cut
+     * off halfway leaves a partial file in out, so any message there is a
+     * failure. */
+    size_t errlen = 0;
+    char *msg = SDL_LoadFile(errfile, &errlen);
     SDL_PathInfo info;
-    bool ok = SDL_GetPathInfo(out, &info) && info.size > 0;
-    char *msg = ok ? NULL : SDL_LoadFile(errfile, NULL);
+    bool ok = !(msg && errlen) && SDL_GetPathInfo(out, &info) && info.size > 0;
     if (!ok) {
         if (msg)
             msg[strcspn(msg, "\r\n")] = 0;
@@ -181,6 +192,9 @@ static int SDLCALL check_thread(void *data)
     for (size_t i = 0; assets && assets->type == J_ARR && i < assets->n; i++) {
         const Json *name = json_get(assets->items[i], "name"), *link = json_get(assets->items[i], "browser_download_url");
         size_t len = name && name->type == J_STR ? strlen(name->str) : 0;
+        /* the name becomes a file in the update folder */
+        if (len && (strpbrk(name->str, "/\\") || strstr(name->str, "..")))
+            continue;
         if (len > strlen(ASSET_SUFFIX) && !strcmp(name->str + len - strlen(ASSET_SUFFIX), ASSET_SUFFIX) &&
             link && link->type == J_STR) {
             snprintf(url, sizeof url, "%s", link->str);
