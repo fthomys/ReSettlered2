@@ -108,16 +108,22 @@ static void SDLCALL dig_feed(void *user, SDL_AudioStream *s, int need, int total
     }
 }
 
+/* Without an audio device there is no native driver behind the Miles
+ * driver tables, which stay empty; the game then runs as with --nosound
+ * (runtime/dos.c hides the driver configuration) instead of loading a
+ * driver that reports no format and fails in AIL. */
 void sound_init(void)
 {
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO)) {
         WARN("no audio: %s", SDL_GetError());
+        opt_sound = false;
         return;
     }
     dig_spec = (SDL_AudioSpec){SDL_AUDIO_S16LE, 2, 22050};
     dig_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &dig_spec, dig_feed, NULL);
     if (!dig_stream) {
         WARN("cannot open audio device: %s", SDL_GetError());
+        opt_sound = false;
         return;
     }
     if (opt_wav)
