@@ -257,7 +257,13 @@ static void import_music(Rom *r, const char *out_dir)
 {
     char dir[1300];
     snprintf(dir, sizeof dir, "%s", out_dir);
+    /* the data folder from SDL ends in a backslash on Windows; with only
+     * '/' looked for, dsmusic/ landed in the current directory and the
+     * game never found the music */
     char *slash = strrchr(dir, '/');
+    char *back = strrchr(dir, '\\');
+    if (back && (!slash || back > slash))
+        slash = back;
     snprintf(slash ? slash + 1 : dir, sizeof dir - (size_t)(slash ? slash + 1 - dir : 0), "dsmusic");
     if (!r->music_found[0] || !r->music_found[1]) {
         say("no music in this cartridge image");
