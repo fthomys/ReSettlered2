@@ -180,4 +180,9 @@ const char *const launcher_en[T_COUNT] = {
         "this one %s). That is fine: saved games, settings and game files stay as they "
         "are. Patches this version does not have yet are missing here; games played "
         "with them go on without them.",
+    [T_PROJECTS_BUTTON] = "Discover other ReSettlered projects",
+    [T_PROJECTS_TITLE] = "ReSettlered projects",
+    [T_PROJECT_S4] = "The Settlers IV Gold Edition from GOG, recompiled into a native program "
+        "the same way as ReSettlered II.",
+    [T_PROJECT_OPEN] = "Open on GitHub",
 };

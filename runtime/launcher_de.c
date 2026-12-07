@@ -181,4 +181,9 @@ const char *const launcher_de[T_COUNT] = {
         "diese hier %s). Das ist kein Problem: Spielstände, Einstellungen und Spieldateien "
         "bleiben, wie sie sind. Patches, die es in dieser Version noch nicht gibt, fehlen "
         "hier; Spielstände, die mit ihnen gespielt wurden, laufen ohne sie weiter.",
+    [T_PROJECTS_BUTTON] = "Weitere ReSettlered-Projekte entdecken",
+    [T_PROJECTS_TITLE] = "ReSettlered-Projekte",
+    [T_PROJECT_S4] = "Die Siedler IV Gold Edition von GOG, auf dieselbe Weise wie ReSettlered II "
+        "in ein natives Programm übersetzt.",
+    [T_PROJECT_OPEN] = "Auf GitHub öffnen",
 };

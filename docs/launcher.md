@@ -182,7 +182,13 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      read by `runtime/lbm.c`; the English pictures get the game's title as
      text) with buttons where the game has its own: Spielen, Karten,
      Einstellungen, Werkzeuge, the red Beenden, and the version lines at
-     the foot. The pages below use the options picture (`SETUP013.LBM`):
+     the foot. Across from them, bottom right, "Weitere
+     ReSettlered-Projekte entdecken" (owner's wish, 2026-12-07; on a phone
+     above the version lines) opens a window that lists the owner's other
+     recompilations, each with a line on what it is and "Auf GitHub
+     öffnen"; for now that is ReSettlered IV. The list is `projects[]` in
+     `launcher.c`, the texts are in `launcher_de.c` and `launcher_en.c`.
+     The pages below use the options picture (`SETUP013.LBM`):
      Karten (Siedler DS maps, importing a `.swd`/`.wld` map into the
      copy's `WORLDS`, which the map chooser lists under "Eigene", checked
      and given a DOS name like the DS maps, `map_import` in `dsmaps.c`;

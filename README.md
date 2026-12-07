@@ -209,7 +209,10 @@ list, opening that folder), Settings (fullscreen, scaling, music,
 language, the frame rate overlay, how much the log records, the update
 channel), Tools (another game folder, translating again, checking the
 copy, opening the saved games, the data folder and the log, looking for
-updates) and Patches (the same list as in the game). It hides while the game runs and
+updates) and Patches (the same list as in the game). A button in the
+bottom right corner opens a window with the other ReSettlered projects
+(today [ReSettlered IV](https://github.com/fthomys/ReSettlered4), for Die
+Siedler IV Gold). It hides while the game runs and
 comes back when it ends; an error opens a window with the game's
 message. `--install DIR` copies a folder in without the window.
 

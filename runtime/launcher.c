@@ -1278,6 +1278,44 @@ static void draw_soundfont_window(void)
         soundfont_open = false;
 }
 
+/* The other games recompiled the way this one is, in the window the main
+ * page's corner button opens. A project joins the list here. */
+static const struct {
+    const char *name;           /* in the sans: the blackletter's I reads as J */
+    Text about;
+    const char *url;
+} projects[] = {
+    {"ReSettlered IV", T_PROJECT_S4, "https://github.com/fthomys/ReSettlered4"},
+};
+static bool projects_open;
+
+static void draw_projects(void)
+{
+    ui_dim();
+    ui_block(false);
+    int n = (int)(sizeof projects / sizeof projects[0]);
+    float pw = L.phone ? L.w : UI_W, ph = L.phone ? L.h : UI_H;
+    float w = L.phone ? SDL_min(L.w - 48, 760.f) : 600, bh = L.phone ? L.btn : 34;
+    float tw = w - 60, bw = L.phone ? 260 : 220, gap = 18;
+    float h = 70 + bh + 30;
+    for (int i = 0; i < n; i++)
+        h += bh + 6 + ui_paragraph_height(FONT_BODY, tw, tr(projects[i].about)) + gap;
+    float x = (pw - w) / 2, y0 = SDL_max(4.f, (ph - h) / 2);
+    float y = ui_frame(x, y0, w, h, tr(T_PROJECTS_TITLE)) + 10;
+    /* each project's name and button share a row, its text below; the
+     * buttons line up with Back at the right */
+    for (int i = 0; i < n; i++) {
+        ui_gold(FONT_BODY, x + 30, y + (bh - ui_line_height(FONT_BODY)) / 2, projects[i].name);
+        if (ui_button(x + w - 30 - bw, y, bw, bh, tr(T_PROJECT_OPEN), BUTTON_GREEN) &&
+            !SDL_OpenURL(projects[i].url))
+            WARN("cannot open %s: %s", projects[i].url, SDL_GetError());
+        y += bh + 6;
+        y += ui_paragraph(FONT_BODY, x + 30, y, tw, UI_TEXT, tr(projects[i].about)) + gap;
+    }
+    if (ui_button(x + w - 30 - bw, y0 + h - 30 - bh, bw, bh, tr(T_BACK), BUTTON_RED) || ui_key(SDLK_ESCAPE))
+        projects_open = false;
+}
+
 /* the first start's logo and name above its window; a phone has no room */
 static void header(void)
 {
@@ -1519,6 +1557,14 @@ static void page_main(bool *quit)
     }
     show_status(sx, sy, sw);
     bottom_lines();
+    /* bottom right, across from the version lines; on a phone above their
+     * row, which reaches far into the picture */
+    const char *more = tr(T_PROJECTS_BUTTON);
+    float mw = SDL_max(COL_W, ui_text_width(FONT_BUTTON, more) + 40);
+    float mx = (L.phone ? L.w - 24 : UI_W - COL_X) - mw;
+    float my = L.phone ? L.h - 46 - 10 - COL_H : 448 * UI_GAME;
+    if (ui_button(mx, my, mw, COL_H, more, BUTTON_GREEN) && !b)
+        projects_open = true;
 }
 
 /* The pages below, as the game's options page: its picture, the title on
@@ -1930,7 +1976,7 @@ int launcher_run(int argc, char **argv)
         layout();
         if (page <= PAGE_DS || (page == PAGE_TRANSLATE && first_start))
             set_backdrop(NULL);
-        ui_block(modal.open || language_open || soundfont_open);
+        ui_block(modal.open || language_open || soundfont_open || projects_open);
         switch (page) {
         case PAGE_WELCOME: page_welcome(&quit); break;
         case PAGE_COPY: page_copy(); break;
@@ -1947,6 +1993,8 @@ int launcher_run(int argc, char **argv)
             draw_languages();
         if (soundfont_open && !modal.open)
             draw_soundfont_window();
+        if (projects_open && !modal.open)
+            draw_projects();
         if (modal.open)
             draw_modal();
         again = ui_end();

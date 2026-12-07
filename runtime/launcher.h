@@ -185,6 +185,11 @@ typedef enum {
      * installed over a newer one, or a nightly left for a release) */
     T_DOWNGRADE_TITLE,
     T_DOWNGRADE_TEXT,       /* %s: the date of the build that ran last, %s: this one's */
+    /* the main page's link to the other projects, and the window it opens */
+    T_PROJECTS_BUTTON,
+    T_PROJECTS_TITLE,       /* blackletter: no capital I */
+    T_PROJECT_S4,           /* what ReSettlered IV is */
+    T_PROJECT_OPEN,
     T_COUNT
 } Text;
 
