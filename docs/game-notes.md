@@ -602,6 +602,11 @@ German and English Gold Edition executables (1997).
   word 0x601282 before most keys, so keys act during a pause, and lacks
   the case for key code 0x19 with Alt, which calls 0x446d50 in the Gold
   builds. V and the cheat's speed keys are the same.
+- The productivity window does not yet clear the bar pointers of the
+  rows without a bar, nor does its refresh skip them, which crashed a
+  Roman campaign game (see [Bugs of the game](#bugs-of-the-game)).
+  Others of the 58 changes may be fixes of the same kind that this
+  build lacks; they have not been gone through one by one.
 - The language word is at 0x601154 and starts at 0, as in the English
   Gold build.
 - The main menu is laid out as in the English Gold build.
@@ -622,11 +627,13 @@ German and English Gold Edition executables (1997).
 Under DOS/4GW every address below the end of memory reads something, so a
 wrong index only gave the game a wrong value. ReSettlered II maps only what
 the game uses, and the same read faults. The config's `fixes` swap the
-bytes before the recompile.
+bytes before the recompile; a fix that needs more than a byte is a
+patch in `patches/s2/`.
 
 | Address | Bug | Fix |
 |---|---|---|
-| 0x4666c1 | Widget draw 0x4665f9 loads a 16-bit index with `movzx eax, word [eax+0x12]` and checks it with `cmp eax, -1`, which can never match: the "none" value 0xFFFF goes on as 0xFFFF * 0x1b into the table of 27-byte records at `[0x601d08]` (0x5fb00c) and reads 1.7 MB past it, for a text ID (`0xfa + word * 5`). Seen as a fault at guest 0x7aaff2 in the message window after a geologist's report. | `movsx` (0F B7 to 0F BF at 0x4666c2): 0xFFFF becomes -1 and the check skips the table, keeping the default text. German build only so far. |
+| 0x4666c1 | Widget draw 0x4665f9 loads a 16-bit index with `movzx eax, word [eax+0x12]` and checks it with `cmp eax, -1`, which can never match: the "none" value 0xFFFF goes on as 0xFFFF * 0x1b into the table of 27-byte records at `[0x601d08]` (0x5fb00c) and reads 1.7 MB past it, for a text ID (`0xfa + word * 5`). Seen as a fault at guest 0x7aaff2 in the message window after a geologist's report. | `movsx` (0F B7 to 0F BF at 0x4666c2): 0xFFFF becomes -1 and the check skips the table, keeping the default text. In every config: English 0x466692, GOG 0x4661da. |
+| 0x4639d9, 0x463d46 | The productivity window (main selection, text 0x93 "Produktivität") builds a row for each of 20 production buildings (types from the table 0x5fae80, values the bytes at player + 0x26d6 + type) and keeps the rows' bars in an array at window + 0x6b. In the Roman campaign a building the chapter does not allow (word player + 2 * type is 0, game type 1) gets the picture `io170` ("?") and no bar. The Gold builds set its entry to 0 (0x463aa0) and the refresh, vtable +0x64 at 0x463d46, skips 0. The GOG build (0x463519, refresh 0x46386c) does neither: the entry keeps the heap's leftovers, and when the sum of the values changes (0x463dba) the refresh stores a byte at that pointer + 0x12 (0x4515e8). A player's GOG game crashed this way (fault at guest 0x5f294412, the entry of row 6); an entry that happens to be 0 writes into the low megabyte and goes unnoticed. With a stale pointer planted by hand and the refresh forced, the same fault comes back at once. | `patches/s2/prodfix.c` wraps the constructor (`FN_PROD_WINDOW`): it clears the array before, and points each entry still 0 afterwards at a spare bar from `mod_alloc` that is on no child list. Nothing else reads the array. Always on, in every build. |
 
 ## Sound (Miles AIL 3.03)
 

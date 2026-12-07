@@ -68,6 +68,9 @@
 #define FN_WINDOW_BUTTON     0044decc    /* button for a window: EAX memory, EDX rectangle, EBX text, stack item and help text */
 #define FN_WINDOW_ADD        004855c8    /* adds widget EDX to window EAX */
 
+/* The productivity window (prodfix.c) */
+#define FN_PROD_WINDOW      00463519    /* EAX the window, its vtable set: builds the rows of the productivity window */
+
 /* Return addresses that tell callers apart */
 #define RET_STARTUP_MAX     0x41042fu   /* FN_RES_MAX after reading RES.DAT */
 #define RET_MENU_MAX        0x460838u   /* FN_RES_MAX building the resolution menu */

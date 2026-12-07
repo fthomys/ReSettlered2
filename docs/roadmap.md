@@ -70,10 +70,14 @@ What is open, roughly in the order the owner asked for it.
 - **Fixes for known bugs of 1.51**: the config's `fixes` swap bytes of
   the game before the recompile. First one: the message window read far
   past a table for a "none" index (see [game-notes.md](game-notes.md#bugs-of-the-game)),
-  which crashed ReSettlered II after a geologist's report. In the German
-  config only. Next (owner 2026-12-07, for after 1.1.2): the English and
-  GOG configs, mapped already: EN 0x466692, GOG 0x4661da (old byte b7
-  still to check), then a test in play on all three.
+  which crashed ReSettlered II after a geologist's report. Since
+  2026-12-08 in the English and GOG configs too (EN 0x466692, GOG
+  0x4661da, old byte b7 checked in both); not yet seen in play there.
+  Second one, from a player's crash report (2026-12-08): the GOG build's
+  productivity window writes through bar pointers it never set, in the
+  Roman campaign (`prodfix.c`, always on). The Gold builds had that
+  fixed by Blue Byte. Open: the other differences of the GOG build
+  (58 places) may hold more fixes it lacks.
 - **All chapters of the Roman campaign** (owner 2026-12-06): done, the
   cheat "Römische Kampagne: alle Kapitel frei" in a new group "Cheats"
   (off by default, asks nothing; `unlock.c`). Tested in DE, EN and GOG:

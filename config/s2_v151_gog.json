@@ -15,6 +15,14 @@
   ],
   "noreturn": [],
   "setjmp": "0x490ba2",
+  "fixes": [
+    {
+      "addr": "0x4661da",
+      "old": "b7",
+      "new": "bf",
+      "why": "The message window fault of s2_v151.json (0x4666c2 there): widget draw 0x466111 loads the index with movzx and checks it with cmp eax, -1, so 0xFFFF goes on into the 27-byte table at [0x601c34]. movsx makes the -1 check work."
+    }
+  ],
   "notes": {
     "setjmp": "Watcom's setjmp for the game's error handling, as in s2_v151.json (mapped with tools/addrmap.py).",
     "mouse_xy": "int16 x, y of the game pointer (mouse object 0x617777 + 0x16); the game moves it 1 pixel per mickey from the int 33h handler SI/DI",
