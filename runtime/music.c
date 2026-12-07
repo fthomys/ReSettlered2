@@ -2,10 +2,8 @@
  * using TinySoundFont and a SoundFont the player provides. With the music
  * of Die Siedler DS the MIDI only tells dsmusic.c that music is on. */
 #include <SDL3/SDL.h>
-#include <dirent.h>
 #include <stdlib.h>
 #include <string.h>
-#include <strings.h>
 
 #define TSF_IMPLEMENTATION
 #define TSF_STATIC
@@ -31,26 +29,20 @@ static SDL_AudioStream *stream;
 static Wav *wav;
 static bool tried;
 
+/* Through SDL, whose names are UTF-8 on Windows too: readdir there gave
+ * the ANSI code page, which turned a name with umlauts into question marks */
 static bool find_sf2_in(const char *dir, char *out, size_t outsz)
 {
-    DIR *d = opendir(dir);
-    if (!d)
-        return false;
-    struct dirent *e;
-    bool found = false;
-    while ((e = readdir(d))) {
-        size_t n = strlen(e->d_name);
-        if (n > 4 && !strcasecmp(e->d_name + n - 4, ".sf2")) {
-            snprintf(out, outsz, "%s/%s", dir, e->d_name);
-            found = true;
-            break;
-        }
-    }
-    closedir(d);
+    int n = 0;
+    char **names = SDL_GlobDirectory(dir, "*.sf2", SDL_GLOB_CASEINSENSITIVE, &n);
+    bool found = names && n > 0;
+    if (found)
+        snprintf(out, outsz, "%s/%s", dir, names[0]);
+    SDL_free(names);
     return found;
 }
 
-static bool find_soundfont(char *out, size_t outsz)
+bool music_soundfont(const char *game, char *out, size_t outsz)
 {
     if (opt_soundfont) {
         snprintf(out, outsz, "%s", opt_soundfont);
@@ -62,7 +54,14 @@ static bool find_soundfont(char *out, size_t outsz)
         return true;
     }
     char dir[1024];
-    if (find_sf2_in(game_dir, out, outsz))
+    /* the one the player chose in the launcher wins over any found lying about */
+    const char *data = user_dir();
+    if (data) {
+        snprintf(dir, sizeof dir, "%s" USER_SOUNDFONTS, data);
+        if (find_sf2_in(dir, out, outsz))
+            return true;
+    }
+    if (game && find_sf2_in(game, out, outsz))
         return true;
     /* next to the program: where a release would carry one, and where
      * "make soundfont" puts it on Windows */
@@ -113,7 +112,8 @@ static void SDLCALL render(void *user, SDL_AudioStream *s, int need, int total)
     }
 }
 
-/* A phone has no SoundFont; the DS pieces need none. */
+/* Without a SoundFont the DS pieces stand in, which need none: a phone has
+ * no SoundFont until the player chooses one in the launcher. */
 static bool ds_instead(const char *why)
 {
     if (!dsmusic_imported())
@@ -134,14 +134,20 @@ static void music_open(void)
         return;
     }
     char path[1024];
-    if (!find_soundfont(path, sizeof path)) {
+    if (!music_soundfont(game_dir, path, sizeof path)) {
         if (ds_instead("no SoundFont found"))
             return;
-        WARN("no SoundFont found, music is off; use --soundfont FILE.sf2 "
-             "or put one into ~/.local/share/soundfonts");
+        WARN("no SoundFont found, music is off; choose one in the launcher's Settings, "
+             "use --soundfont FILE.sf2 or put one into ~/.local/share/soundfonts");
         return;
     }
-    synth = tsf_load_filename(path);
+    /* SDL opens UTF-8 paths on Windows as well, fopen in tsf only ANSI
+     * ones, and the data folder holds the player's name; tsf copies what
+     * it needs out of the buffer */
+    size_t size = 0;
+    void *data = SDL_LoadFile(path, &size);
+    synth = data && size <= SDL_MAX_SINT32 ? tsf_load_memory(data, (int)size) : NULL;
+    SDL_free(data);
     if (!synth) {
         if (ds_instead("cannot load the SoundFont"))
             return;

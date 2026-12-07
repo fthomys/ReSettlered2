@@ -402,7 +402,7 @@ static void patch_value_label(int id, char *out, size_t size)
 
 /* ---- copying, maps and translating, on a thread of their own ---- */
 
-typedef enum { JOB_INSTALL, JOB_DS, JOB_MAP, JOB_TRANSLATE } Job;
+typedef enum { JOB_INSTALL, JOB_DS, JOB_MAP, JOB_TRANSLATE, JOB_SOUNDFONT, JOB_SOUNDFONT_GET } Job;
 
 static struct {
     Job job;
@@ -411,27 +411,26 @@ static struct {
     SDL_AtomicInt finished;
     int result;
     char err[4400];
-    char name[16];              /* the DOS name of an imported map */
+    char name[256];             /* the DOS name of an imported map, a SoundFont's file name */
     Progress progress;
     bool play_after;            /* translating because Play was pressed */
     Page back;                  /* the page after translating */
 } work;
 
-#ifdef __ANDROID__
-/* Android's file picker answers with a content:// URI, which fopen cannot
- * open; SDL can, through the ContentResolver. The file is copied into the
- * data folder under its own name, the last part of the URI (Download%2F
- * X.SWD), since map_import makes the DOS name from it. */
-static const char *local_copy(const char *uri, char *out, size_t outsz, char *err, size_t errsz)
+/* A file's own name, the last part of its path. Android's file picker
+ * answers with a content:// URI whose last part holds it escaped
+ * (Download%2FX.SWD). Empty when there is none. */
+static void file_name(const char *path, char *name, size_t namesz)
 {
-    if (strncmp(uri, "content://", 10))
-        return uri;
-    char name[256] = "";
-    const char *s = strrchr(uri, '/');
+    bool uri = !strncmp(path, "content://", 10);
+    const char *s = strrchr(path, '/');
+    const char *b = uri ? NULL : strrchr(path, '\\');
+    if (b && (!s || b > s))
+        s = b;
     size_t n = 0;
-    for (s = s ? s + 1 : uri; *s && n + 1 < sizeof name; s++) {
+    for (s = s ? s + 1 : path; *s && n + 1 < namesz; s++) {
         int c = (unsigned char)*s;
-        if (c == '%' && s[1] && s[2]) {
+        if (uri && c == '%' && s[1] && s[2]) {
             char hex[3] = {s[1], s[2], 0};
             c = (int)strtol(hex, NULL, 16);
             s += 2;
@@ -441,6 +440,18 @@ static const char *local_copy(const char *uri, char *out, size_t outsz, char *er
             n = 0;
     }
     name[n] = 0;
+}
+
+#ifdef __ANDROID__
+/* fopen cannot open a content:// URI; SDL can, through the
+ * ContentResolver. The file is copied into the data folder under its own
+ * name, since map_import makes the DOS name from it. */
+static const char *local_copy(const char *uri, char *out, size_t outsz, char *err, size_t errsz)
+{
+    if (strncmp(uri, "content://", 10))
+        return uri;
+    char name[256];
+    file_name(uri, name, sizeof name);
     if (!*name)
         snprintf(name, sizeof name, "import.bin");
     snprintf(out, outsz, "%simport", data_dir);
@@ -465,6 +476,160 @@ static const char *local_copy(const char *uri, char *out, size_t outsz, char *er
     return out;
 }
 #endif
+
+static bool has_sf2_end(const char *name)
+{
+    size_t n = strlen(name);
+    return n > 4 && !SDL_strcasecmp(name + n - 4, ".sf2");
+}
+
+/* GeneralUser GS by S. Christian Collins, which the launcher offers to
+ * download. Its license (v2.0) lets software use it, and asks that nobody
+ * links to the author's own download files but offers a copy instead: the
+ * release soundfont-generaluser-gs-2.0.3 of this project holds one with
+ * the license text, and the sha256 pins it. S2R_SOUNDFONT_URL points tests
+ * at a stand-in folder (file:// is fine). */
+#define GUGS_URL "https://github.com/fthomys/ReSettlered2/releases/download/soundfont-generaluser-gs-2.0.3"
+#define GUGS_FILE "GeneralUser-GS.sf2"
+#define GUGS_LICENSE "GeneralUser-GS-LICENSE.txt"
+#define GUGS_SIZE 32319396
+#define GUGS_SHA256 "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe"
+#define GUGS_LICENSE_PAGE "https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt"
+
+/* where a SoundFont arrives before it takes the old one's place */
+static void soundfont_part(char *out, size_t size, const char *file)
+{
+    snprintf(out, size, "%s" USER_SOUNDFONTS "/%s", data_dir, file);
+}
+
+/* new.part (and license.part) of USER_SOUNDFONTS in place of everything
+ * else there, under name: with two SoundFonts there, music.c would play
+ * whichever it finds first */
+static int soundfont_take(const char *name, bool license, char *err, size_t errsz)
+{
+    char dir[1200], from[1300], to[1600];
+    snprintf(dir, sizeof dir, "%s" USER_SOUNDFONTS, data_dir);
+    int n = 0;
+    char **old = SDL_GlobDirectory(dir, "*", 0, &n);
+    for (int i = 0; i < n; i++) {
+        size_t len = strlen(old[i]);
+        if (len < 5 || strcmp(old[i] + len - 5, ".part")) {
+            snprintf(to, sizeof to, "%s/%s", dir, old[i]);
+            SDL_RemovePath(to);
+        }
+    }
+    SDL_free(old);
+    if (license) {
+        soundfont_part(from, sizeof from, "license.part");
+        soundfont_part(to, sizeof to, GUGS_LICENSE);
+        if (!SDL_RenamePath(from, to))
+            WARN("soundfont: cannot keep the license text: %s", SDL_GetError());
+    }
+    soundfont_part(from, sizeof from, "new.part");
+    soundfont_part(to, sizeof to, name);
+    if (!SDL_RenamePath(from, to)) {
+        snprintf(err, errsz, "cannot rename %s to %s: %s", from, to, SDL_GetError());
+        SDL_RemovePath(from);
+        return LAUNCH_COPY_FAILED;
+    }
+    INFO("soundfont: now %s", to);
+    return 0;
+}
+
+/* A SoundFont the player chose, copied in under its own name. SDL reads
+ * Android's content:// URIs itself. */
+static int soundfont_import(const char *file, char *name, size_t namesz, char *err, size_t errsz)
+{
+    SDL_IOStream *in = SDL_IOFromFile(file, "rb");
+    if (!in) {
+        snprintf(err, errsz, "cannot read %s: %s", file, SDL_GetError());
+        return LAUNCH_COPY_FAILED;
+    }
+    /* a SoundFont 2 file is a RIFF file of the form sfbk */
+    uint8_t head[12];
+    if (SDL_ReadIO(in, head, sizeof head) != sizeof head || memcmp(head, "RIFF", 4) ||
+        memcmp(head + 8, "sfbk", 4)) {
+        SDL_CloseIO(in);
+        snprintf(err, errsz, "%s is no SoundFont 2 file (RIFF form sfbk)", file);
+        return LAUNCH_NOT_SOUNDFONT;
+    }
+    char dir[1200], part[1300];
+    snprintf(dir, sizeof dir, "%s" USER_SOUNDFONTS, data_dir);
+    SDL_CreateDirectory(dir);
+    soundfont_part(part, sizeof part, "new.part");
+    SDL_IOStream *out = SDL_IOFromFile(part, "wb");
+    bool ok = out && SDL_WriteIO(out, head, sizeof head) == sizeof head;
+    char buf[65536];
+    size_t got;
+    while (ok && (got = SDL_ReadIO(in, buf, sizeof buf)) > 0)
+        ok = SDL_WriteIO(out, buf, got) == got;
+    if (SDL_GetIOStatus(in) == SDL_IO_STATUS_ERROR)
+        ok = false;
+    SDL_CloseIO(in);
+    if (out && !SDL_CloseIO(out))
+        ok = false;
+    if (!ok) {
+        snprintf(err, errsz, "cannot copy %s to %s: %s", file, part, SDL_GetError());
+        SDL_RemovePath(part);
+        return LAUNCH_COPY_FAILED;
+    }
+    file_name(file, name, namesz - 4);
+    if (!*name)
+        snprintf(name, namesz - 4, "SoundFont");
+    if (!has_sf2_end(name))
+        strcat(name, ".sf2");
+    return soundfont_take(name, false, err, errsz);
+}
+
+/* GeneralUser GS from this project's copy, checked against its sha256,
+ * with its license text */
+static int soundfont_download(char *name, size_t namesz, char *err, size_t errsz)
+{
+    const char *base = SDL_getenv("S2R_SOUNDFONT_URL");
+    if (!base || !base[0])
+        base = GUGS_URL;
+    char dir[1200], part[1300], url[1400];
+    snprintf(dir, sizeof dir, "%s" USER_SOUNDFONTS, data_dir);
+    SDL_CreateDirectory(dir);
+    soundfont_part(part, sizeof part, "new.part");
+    snprintf(url, sizeof url, "%s/" GUGS_FILE, base);
+    INFO("soundfont: downloading %s", url);
+    if (!net_fetch(url, part, "*/*", err, errsz)) {
+        SDL_RemovePath(part);
+        return LAUNCH_DOWNLOAD_FAILED;
+    }
+    size_t size = 0;
+    uint8_t *data = SDL_LoadFile(part, &size);
+    char digest[65] = "";
+    if (data)
+        sha256_hex(data, size, digest);
+    SDL_free(data);
+    if (strcmp(digest, GUGS_SHA256)) {
+        snprintf(err, errsz, "%s is not GeneralUser GS 2.0.3 (%zu bytes, sha256 %s)", url, size, digest);
+        SDL_RemovePath(part);
+        return LAUNCH_DOWNLOAD_FAILED;
+    }
+    /* without its license text the SoundFont plays all the same */
+    char lpart[1300], lerr[600];
+    soundfont_part(lpart, sizeof lpart, "license.part");
+    snprintf(url, sizeof url, "%s/" GUGS_LICENSE, base);
+    bool license = net_fetch(url, lpart, "*/*", lerr, sizeof lerr);
+    if (!license)
+        WARN("soundfont: no license text: %s", lerr);
+    snprintf(name, namesz, GUGS_FILE);
+    return soundfont_take(GUGS_FILE, license, err, errsz);
+}
+
+/* of the running download, 0 to 1 */
+static float soundfont_progress(void)
+{
+    char part[1300];
+    soundfont_part(part, sizeof part, "new.part");
+    SDL_PathInfo info;
+    if (!SDL_GetPathInfo(part, &info))
+        return 0;
+    return SDL_min(1.f, (float)info.size / GUGS_SIZE);
+}
 
 static int SDLCALL worker(void *data)
 {
@@ -496,6 +661,12 @@ static int SDLCALL worker(void *data)
     case JOB_TRANSLATE:
         work.result = module_translate(game_path, gen_path, work.err, sizeof work.err) ? 0 : -1;
         break;
+    case JOB_SOUNDFONT:
+        work.result = soundfont_import(work.arg, work.name, sizeof work.name, work.err, sizeof work.err);
+        break;
+    case JOB_SOUNDFONT_GET:
+        work.result = soundfont_download(work.name, sizeof work.name, work.err, sizeof work.err);
+        break;
     }
 #ifdef __ANDROID__
     if (arg != work.arg)
@@ -519,6 +690,21 @@ static void start_job(Job job, const char *arg)
 }
 
 static void start_game(void);
+
+/* the name of the SoundFont General MIDI would play with, without .sf2;
+ * empty when there is none */
+static char soundfont[256];
+
+static void look_for_soundfont(void)
+{
+    char path[1400];
+    soundfont[0] = 0;
+    if (!music_soundfont(first_start ? NULL : game_path, path, sizeof path))
+        return;
+    file_name(path, soundfont, sizeof soundfont);
+    if (has_sf2_end(soundfont))
+        soundfont[strlen(soundfont) - 4] = 0;
+}
 
 static void translate(bool play_after, Page back)
 {
@@ -579,6 +765,19 @@ static void job_done(void)
             start_game();
         else if (work.back == PAGE_TOOLS)
             say("%s", tr(T_TRANSLATED));
+        break;
+    case JOB_SOUNDFONT:
+    case JOB_SOUNDFONT_GET:
+        if (work.result < 0) {
+            WARN("soundfont: %s", work.err);
+            show_error(tr(work.result == LAUNCH_NOT_SOUNDFONT    ? T_NOT_SOUNDFONT
+                          : work.result == LAUNCH_DOWNLOAD_FAILED ? T_DOWNLOAD_FAILED
+                                                                  : T_COPY_FAILED),
+                       work.err);
+            break;
+        }
+        look_for_soundfont();
+        say(tr(T_SOUNDFONT_DONE), soundfont);
         break;
     }
 }
@@ -693,6 +892,7 @@ static void open_dialog(Job job)
 {
     static const SDL_DialogFileFilter nds[] = {{"Nintendo DS", "nds"}};
     static const SDL_DialogFileFilter maps[] = {{"Die Siedler II", "swd;wld;SWD;WLD"}};
+    static const SDL_DialogFileFilter sf2[] = {{"SoundFont", "sf2;SF2"}};
     SDL_LockMutex(dialog.lock);
     dialog.open = true;
     dialog.answered = dialog.chosen = false;
@@ -714,6 +914,8 @@ static void open_dialog(Job job)
 #endif
     else if (job == JOB_DS)
         SDL_ShowOpenFileDialog(dialog_answer, NULL, ui_window(), nds, 1, NULL, false);
+    else if (job == JOB_SOUNDFONT)
+        SDL_ShowOpenFileDialog(dialog_answer, NULL, ui_window(), sf2, 1, NULL, false);
     else
         SDL_ShowOpenFileDialog(dialog_answer, NULL, ui_window(), maps, 1, NULL, false);
 }
@@ -1044,6 +1246,38 @@ static void draw_languages(void)
         language_open = false;
 }
 
+/* The SoundFont window, above the settings: GeneralUser GS from the net,
+ * with what its license says, or a file of the player's own */
+static bool soundfont_open;
+
+static void draw_soundfont_window(void)
+{
+    ui_dim();
+    ui_block(false);
+    float pw = L.phone ? L.w : UI_W, ph = L.phone ? L.h : UI_H;
+    float w = L.phone ? SDL_min(L.w - 48, 760.f) : 600, bh = L.phone ? L.btn : 34, gap = 10;
+    float tw = w - 60, bw = (tw - gap) / 2;
+    const char *text = tr(T_SF_TEXT);
+    float h = 70 + ui_paragraph_height(FONT_BODY, tw, text) + 16 + 2 * bh + gap + 30;
+    float x = (pw - w) / 2, y0 = SDL_max(4.f, (ph - h) / 2);
+    float y = ui_frame(x, y0, w, h, tr(T_SF_TITLE)) + 10;
+    y += ui_paragraph(FONT_BODY, x + 30, y, tw, UI_TEXT, text) + 16;
+    if (ui_button(x + 30, y, bw, bh, tr(T_SF_DOWNLOAD), BUTTON_GREEN)) {
+        soundfont_open = false;
+        status[0] = 0;
+        start_job(JOB_SOUNDFONT_GET, "");
+    }
+    if (ui_button(x + 30 + bw + gap, y, bw, bh, tr(T_SF_CHOOSE), BUTTON_GREEN)) {
+        soundfont_open = false;
+        open_dialog(JOB_SOUNDFONT);
+    }
+    y += bh + gap;
+    if (ui_button(x + 30, y, bw, bh, tr(T_SF_LICENSE), BUTTON_GREEN) && !SDL_OpenURL(GUGS_LICENSE_PAGE))
+        WARN("cannot open %s: %s", GUGS_LICENSE_PAGE, SDL_GetError());
+    if (ui_button(x + 30 + bw + gap, y, bw, bh, tr(T_CANCEL), BUTTON_RED) || ui_key(SDLK_ESCAPE))
+        soundfont_open = false;
+}
+
 /* the first start's logo and name above its window; a phone has no room */
 static void header(void)
 {
@@ -1246,6 +1480,7 @@ static void page_main(bool *quit)
     }
     if (ui_button(COL_X, COL_Y + 2 * COL_STEP, COL_W, COL_H, tr(T_SETTINGS), BUTTON_GREEN) && !b) {
         status[0] = 0;
+        look_for_soundfont();
         page = PAGE_SETTINGS;
     }
     if (ui_button(COL_X, COL_Y + 3 * COL_STEP, COL_W, COL_H, tr(T_TOOLS), BUTTON_GREEN) && !b) {
@@ -1298,6 +1533,7 @@ static void page_main(bool *quit)
 static struct {
     int row;                    /* buttons drawn so far on this page */
     float top;                  /* where the phone's buttons start */
+    float y0;                   /* where a computer's start: SUB_Y, or higher for more */
 } sub;
 
 static float sub_page(Text title, const char *text)
@@ -1307,6 +1543,7 @@ static float sub_page(Text title, const char *text)
     float w = L.phone ? L.w : UI_W;
     ui_gold(FONT_PAGE, (w - ui_text_width(FONT_PAGE, t)) / 2, L.phone ? 18 : 24, t);
     sub.row = 0;
+    sub.y0 = SUB_Y;
     float x = L.phone ? 40 : 130, y = L.phone ? 76 : 92;
     sub.top = y + ui_paragraph(FONT_BODY, x, y, w - 2 * x, UI_TEXT, text) + 14;
     return sub.top - 14;
@@ -1315,7 +1552,7 @@ static float sub_page(Text title, const char *text)
 static SDL_FRect sub_place(int i)
 {
     if (!L.phone)
-        return (SDL_FRect){SUB_X, SUB_Y + i * SUB_STEP, SUB_W, COL_H};
+        return (SDL_FRect){SUB_X, sub.y0 + i * SUB_STEP, SUB_W, COL_H};
     float w = SDL_min(380.f, (L.w - 96) / 2);
     float x = (L.w - 2 * w - 16) / 2 + (i % 2) * (w + 16);
     return (SDL_FRect){x, sub.top + (i / 2) * (L.btn + 8), w, L.btn};
@@ -1325,7 +1562,7 @@ static SDL_FRect sub_place(int i)
 static float sub_end(void)
 {
     if (!L.phone)
-        return SUB_Y + sub.row * SUB_STEP;
+        return sub.y0 + sub.row * SUB_STEP;
     return sub.top + (sub.row + 1) / 2 * (L.btn + 8);
 }
 
@@ -1345,12 +1582,21 @@ static void back_button(Page to)
     }
 }
 
-static void sub_back(void)
+/* where the status line goes, below the buttons */
+static float sub_status_y(void)
 {
-    if (L.phone)
-        show_status(40, sub_end(), L.w - 80);
-    else
-        show_status(130, SDL_max(SUB_Y + 7 * SUB_STEP, sub_end()) + 4, UI_W - 260);
+    return L.phone ? sub_end() : SDL_max(sub.y0 + 7 * SUB_STEP, sub_end()) + 4;
+}
+
+/* note: a hint in the place of the status line while there is none */
+static void sub_back(const char *note)
+{
+    float x = L.phone ? 40 : 130, w = L.phone ? L.w - 80 : UI_W - 260;
+    float y = sub_status_y();
+    if (status[0])
+        show_status(x, y, w);
+    else if (note)
+        ui_paragraph(FONT_BODY, x, y, w, UI_TEXT, note);
     back_button(PAGE_MAIN);
 }
 
@@ -1378,12 +1624,31 @@ static void page_maps(void)
         SDL_FRect r = sub_place(0);
         ui_progress(r.x, sub_end() + 6, L.phone ? L.w - 2 * r.x : SUB_W, 14, -1);
     }
-    sub_back();
+    sub_back(NULL);
+}
+
+/* "SoundFont: NAME", the name cut to fit room design pixels */
+static void soundfont_label(char *label, size_t size, float room)
+{
+    char name[256];
+    snprintf(name, sizeof name, "%s", soundfont[0] ? soundfont : tr(T_SOUNDFONT_NONE));
+    snprintf(label, size, tr(T_SET_SOUNDFONT), name);
+    size_t n = strlen(name);
+    while (n > 1 && ui_text_width(FONT_BUTTON, label) > room) {
+        do
+            n--;
+        while (n > 1 && ((unsigned char)name[n] & 0xC0) == 0x80);
+        snprintf(name + n, sizeof name - n, "…");
+        snprintf(label, size, tr(T_SET_SOUNDFONT), name);
+    }
 }
 
 static void page_settings(void)
 {
     sub_page(T_SETTINGS, tr(T_SETTINGS_TEXT));
+    /* eight buttons on a computer: one row higher leaves two lines for a
+     * message above Back */
+    sub.y0 = SUB_Y - SUB_STEP;
     char label[160];
 #ifndef __ANDROID__
     /* an Android app is always on the whole screen */
@@ -1406,6 +1671,9 @@ static void page_settings(void)
     snprintf(label, sizeof label, tr(T_SET_MUSIC), tr(music[m]));
     if (sub_button(label))
         settings_set("music", ds_music ? next_with_ds[m] : (m + 1) % 4);
+    soundfont_label(label, sizeof label, sub_place(sub.row).w - 24);
+    if (sub_button(label))
+        soundfont_open = true;
     if (sub_button(tr(T_SET_LANGUAGE)))
         language_open = true;
     int fps = settings_get("show_fps", 0);
@@ -1431,7 +1699,14 @@ static void page_settings(void)
         if (update_possible())
             update_check(ch, data_dir);
     }
-    sub_back();
+    bool getting = work.thread && work.job == JOB_SOUNDFONT_GET;
+    if (getting) {
+        float f = soundfont_progress();
+        say(tr(T_SF_LOADING), (int)(f * GUGS_SIZE / 1048576), (GUGS_SIZE + 524288) / 1048576);
+        float x = L.phone ? 40 : 130, w = L.phone ? L.w - 80 : UI_W - 260;
+        ui_progress(x, sub_status_y() + ui_line_height(FONT_BODY) + 6, w, 14, f);
+    }
+    sub_back(soundfont[0] || getting ? NULL : tr(T_SOUNDFONT_HINT));
 }
 
 /* The list of runtime/patchlist.h, as on the game's Patches page: a heading
@@ -1559,7 +1834,7 @@ static void page_tools(void)
             say("%s", tr(T_UPDATE_SELF_BUILT));
         }
     }
-    sub_back();
+    sub_back(NULL);
 }
 
 /* the window that wants an OK, above whatever page is shown */
@@ -1655,7 +1930,7 @@ int launcher_run(int argc, char **argv)
         layout();
         if (page <= PAGE_DS || (page == PAGE_TRANSLATE && first_start))
             set_backdrop(NULL);
-        ui_block(modal.open || language_open);
+        ui_block(modal.open || language_open || soundfont_open);
         switch (page) {
         case PAGE_WELCOME: page_welcome(&quit); break;
         case PAGE_COPY: page_copy(); break;
@@ -1670,6 +1945,8 @@ int launcher_run(int argc, char **argv)
         }
         if (language_open && !modal.open)
             draw_languages();
+        if (soundfont_open && !modal.open)
+            draw_soundfont_window();
         if (modal.open)
             draw_modal();
         again = ui_end();

@@ -61,6 +61,23 @@ const char *const launcher_de[T_COUNT] = {
     [T_SET_FULLSCREEN] = "Vollbild: %s",
     [T_SET_SCALING] = "Skalierung: %s",
     [T_SET_MUSIC] = "Musik: %s",
+    [T_SET_SOUNDFONT] = "SoundFont: %s",
+    [T_SOUNDFONT_NONE] = "keine",
+    [T_SOUNDFONT_HINT] = "General MIDI braucht eine SoundFont, FM nicht. Unter „SoundFont“ lässt "
+        "sich eine laden.",
+    [T_SOUNDFONT_DONE] = "SoundFont %s übernommen. Sie spielt, wenn Musik auf General MIDI steht.",
+    [T_NOT_SOUNDFONT] = "Das ist keine SoundFont (.sf2).",
+    [T_SF_TITLE] = "SoundFont",
+    [T_SF_TEXT] = "ReSettlered II kann die SoundFont GeneralUser GS 2.0.3 von S. Christian "
+        "Collins herunterladen (31 MB). Sie kostet nichts, und ihre Lizenz erlaubt den "
+        "Einsatz in Programmen wie diesem; der Lizenztext wird mit gespeichert. Oder "
+        "wählen Sie eine eigene .sf2-Datei.",
+    [T_SF_DOWNLOAD] = "Herunterladen",
+    [T_SF_CHOOSE] = "Datei wählen…",
+    [T_SF_LICENSE] = "Lizenz lesen",
+    [T_SF_LOADING] = "GeneralUser GS wird heruntergeladen: %d von %d MB",
+    [T_DOWNLOAD_FAILED] = "Das Herunterladen ist fehlgeschlagen.",
+    [T_CANCEL] = "Abbrechen",
     [T_SET_LANGUAGE] = "Sprache: Deutsch",
     [T_SET_PATCHES] = "Patches",
     [T_SET_FPS] = "Bildrate anzeigen: %s",

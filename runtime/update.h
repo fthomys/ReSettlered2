@@ -3,6 +3,7 @@
 #define UPDATE_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 /* settings.ini "update_channel" */
 enum { UPDATE_OFF, UPDATE_STABLE, UPDATE_NIGHTLY };
@@ -34,5 +35,10 @@ float update_progress(void);        /* of the download, 0 to 1, or -1 */
 /* Downloads the version on offer and installs it; ends in UPD_RESTART or
  * UPD_FAILED. */
 void update_start(void);
+
+/* Fetches url into out with the system's curl (Android: Java's HTTPS),
+ * waiting for it; false with the reason in err. accept: the Accept
+ * header's value. */
+bool net_fetch(const char *url, const char *out, const char *accept, char *err, size_t errsz);
 
 #endif

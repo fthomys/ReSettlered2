@@ -77,6 +77,20 @@ typedef enum {
     T_SET_FULLSCREEN,
     T_SET_SCALING,
     T_SET_MUSIC,
+    T_SET_SOUNDFONT,        /* %s: its name or T_SOUNDFONT_NONE */
+    T_SOUNDFONT_NONE,
+    T_SOUNDFONT_HINT,       /* below the settings while there is none */
+    T_SOUNDFONT_DONE,       /* %s: its name */
+    T_NOT_SOUNDFONT,
+    /* the SoundFont window: GeneralUser GS from the net or a file */
+    T_SF_TITLE,             /* no "MIDI": the blackletter I reads as J */
+    T_SF_TEXT,
+    T_SF_DOWNLOAD,
+    T_SF_CHOOSE,
+    T_SF_LICENSE,
+    T_SF_LOADING,           /* %d of %d MB */
+    T_DOWNLOAD_FAILED,
+    T_CANCEL,
     T_SET_LANGUAGE,
     T_SET_PATCHES,
     T_SET_FPS,              /* %s: on or off */

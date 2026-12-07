@@ -48,7 +48,7 @@ builds instead, or not look at all.
 | Resolutions up to 3840×2160 | works; chosen in the game's options, frame included |
 | Frame limiter (60 fps) | works |
 | Sound effects | works |
-| Music, General MIDI | works with a SoundFont (`make soundfont`) |
+| Music, General MIDI | works with a SoundFont (launcher Settings, or `make soundfont`) |
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
 | Map zoom with the mouse wheel (100% to 600%) | works |
 | ReSettlered II pages: patches to switch (game speed, smooth camera, seafaring, ...), display and music settings | works |
@@ -269,11 +269,23 @@ instruments are the ones the game shipped with. The AdLib Gold driver
 with it selected the music is General MIDI.
 
 General MIDI goes to [TinySoundFont](https://github.com/schellingb/TinySoundFont)
-and needs a SoundFont. `make soundfont` downloads GeneralUser GS to
-`~/.local/share/soundfonts/`; any other `.sf2` works too, either there, in
-the game directory or given with `--soundfont`. Without one, General MIDI
-music stays silent, or plays the music of Die Siedler DS if it is in the
-data folder.
+and needs a SoundFont; FM needs none. No package comes with one. In the
+launcher, Settings, SoundFont opens a window that downloads
+[GeneralUser GS](https://www.schristiancollins.com/generaluser.php) 2.0.3
+by S. Christian Collins (31 MB) or takes any `.sf2` of your own, and puts
+it into `soundfonts/` in the data folder, in place of the one chosen
+before; the same page says when there is none. The download comes from
+this project's release `soundfont-generaluser-gs-2.0.3`, a copy of the
+author's file with its license: the license allows the use in software
+and asks for a copy rather than links to the author's own downloads. The
+launcher checks its sha256 and saves the license text next to it.
+`make soundfont` downloads GeneralUser
+GS to `~/.local/share/soundfonts/`, and a `.sf2` there, in the game
+directory or given with `--soundfont` works too. The game looks for
+`--soundfont` and `S2R_SOUNDFONT` first, then the data folder's, the game
+directory, `soundfonts/` next to the program and the system's places.
+Without one, General MIDI music stays silent, or plays the music of Die
+Siedler DS if it is in the data folder.
 
 The DS version has two pieces of its own, recorded: one for the menus
 (1:46) and one for the game (2:19). With `ds` the first plays in the menus

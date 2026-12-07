@@ -135,6 +135,12 @@ is a debug build, and Android lets those go back.
   APK's link in the browser; tapping the download installs it over the
   app, as every build has the same key. The app needs the INTERNET
   permission for this, nothing else.
+- No SoundFont comes with the APK. Settings, SoundFont downloads
+  GeneralUser GS through Java's HTTPS, as the update check does, or takes
+  a file through the system's picker (SDL reads the content:// URI, the
+  launcher copies it into the data folder); without one, General MIDI
+  falls back to the music of Die Siedler DS when it is imported, else it
+  is silent. FM needs none.
 - No Discord.
 
 ## Testing with adb

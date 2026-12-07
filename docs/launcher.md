@@ -187,7 +187,7 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      copy's `WORLDS`, which the map chooser lists under "Eigene", checked
      and given a DOS name like the DS maps, `map_import` in `dsmaps.c`;
      opening that folder), Einstellungen (fullscreen, scaling, music, the
-     frame rate overlay, language, the log: normal,
+     SoundFont for General MIDI, the frame rate overlay, language, the log: normal,
      detailed or everything, which the window hands to the game as
      `-v`), Werkzeuge (another game folder, translating again, checking
      the copy, opening the saved games, the data folder and the log), and
@@ -200,6 +200,25 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      the room is cut off and takes no clicks. On a phone the column
      then holds five buttons and Beenden, 46 high, and the version lines
      go onto the foot of the picture.
+     SoundFont (owner's wish, 2026-12-07: a button that fetches one, with
+     a window that says under which license) opens a window above the
+     page: Herunterladen fetches GeneralUser GS 2.0.3 by S. Christian
+     Collins (31 MB) with `net_fetch` (`update.c`, the updates' curl or
+     Java), checks its sha256 and keeps its license text beside it; Datei
+     wählen takes a `.sf2` of the player's own (checked for the RIFF form
+     `sfbk`); Lizenz lesen opens the license on the author's GitHub. Either
+     goes into `soundfonts/` of the data folder in place of what was there,
+     and the button shows its name. The download shows its progress below
+     the buttons. GeneralUser GS's license (v2.0) lets software use it and
+     asks not to link to the author's download files but to offer a copy,
+     so the file and `LICENSE.txt` are assets of this project's release
+     `soundfont-generaluser-gs-2.0.3` (a pre-release, not latest, so the
+     update check never sees it; the tag starts no CI run).
+     `S2R_SOUNDFONT_URL` points the download at a stand-in folder for
+     tests (`file://` works with curl). While no SoundFont is found, a
+     line above Zurück says that General MIDI needs one and FM none. With
+     eight buttons the page starts them one row higher, so a message of
+     two lines fits above Zurück. No package carries a SoundFont.
      Whatever goes wrong (copying, maps, translating, the game's end)
      opens an error window above the page with OK and Log öffnen. The
      look (`runtime/ui.c`): the buttons are drawn like the game's, a grey

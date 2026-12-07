@@ -166,6 +166,8 @@ enum {
     LAUNCH_INCOMPLETE = -6,     /* DATA, GFX or DRIVERS missing */
     LAUNCH_COPY_FAILED = -7,    /* copying into the data folder failed */
     LAUNCH_NOT_MAP = -8,        /* not a map of the game */
+    LAUNCH_NOT_SOUNDFONT = -9,  /* not a SoundFont 2 file */
+    LAUNCH_DOWNLOAD_FAILED = -10, /* nothing came, or not what was asked for */
 };
 /* runtime/launcher.c: the launcher window, which the launcher build opens
  * when it is started without a game to play. Returns the program's exit
@@ -239,6 +241,12 @@ void sound_init(void);
 void sound_int66(Regs *r);
 extern const char *opt_wav;
 extern const char *opt_soundfont;
+/* The SoundFont General MIDI plays with, into out: --soundfont,
+ * S2R_SOUNDFONT, the one the launcher put into USER_SOUNDFONTS in the data
+ * folder, then the game's folder (game, may be NULL), soundfonts/ next to
+ * the program and the system's places. false when there is none. */
+#define USER_SOUNDFONTS "soundfonts"
+bool music_soundfont(const char *game, char *out, size_t outsz);
 /* MUSIC_DS: the two pieces of Die Siedler DS (dsmusic.c) */
 enum { MUSIC_AUTO, MUSIC_FM, MUSIC_GM, MUSIC_OFF, MUSIC_DS };
 extern int opt_music;

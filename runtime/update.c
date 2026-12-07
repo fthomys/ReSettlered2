@@ -104,38 +104,46 @@ static bool run(const char *const *args)
     return true;
 }
 
-/* curl -o out url; false with err set when nothing came */
-static bool fetch(const char *from, const char *out, bool json)
+bool net_fetch(const char *from, const char *out, const char *accept, char *e, size_t esz)
 {
-    char errfile[1200];
-    snprintf(errfile, sizeof errfile, "%scurl.err", dir);
+    char errfile[1300];
+    snprintf(errfile, sizeof errfile, "%s.err", out);
     SDL_RemovePath(out);
     SDL_RemovePath(errfile);
 #ifdef __ANDROID__
-    const char *e = android_fetch(from, out, json ? "application/vnd.github+json" : "*/*");
-    if (e)
-        fail("%s", e);
-    return !e;
+    const char *a = android_fetch(from, out, accept);
+    if (a)
+        snprintf(e, esz, "%s", a);
+    return !a;
 #endif
+    char header[200];
+    snprintf(header, sizeof header, "Accept: %s", accept);
     const char *args[] = {"curl", "-fsSL", "--connect-timeout", "15", "-A", "ReSettlered2",
-                          "-H", json ? "Accept: application/vnd.github+json" : "Accept: */*",
-                          "-o", out, "--stderr", errfile, from, NULL};
+                          "-H", header, "-o", out, "--stderr", errfile, from, NULL};
     if (!run(args)) {
-        fail("curl: %s", SDL_GetError());
+        snprintf(e, esz, "curl: %s", SDL_GetError());
         return false;
     }
     SDL_PathInfo info;
-    if (SDL_GetPathInfo(out, &info) && info.size > 0)
-        return true;
-    size_t n = 0;
-    char *msg = SDL_LoadFile(errfile, &n);
-    if (msg) {
-        msg[strcspn(msg, "\r\n")] = 0;
-        fail("%s", msg[0] ? msg : "curl gave nothing");
-        SDL_free(msg);
-    } else {
-        fail("%s", "curl gave nothing");
+    bool ok = SDL_GetPathInfo(out, &info) && info.size > 0;
+    char *msg = ok ? NULL : SDL_LoadFile(errfile, NULL);
+    if (!ok) {
+        if (msg)
+            msg[strcspn(msg, "\r\n")] = 0;
+        snprintf(e, esz, "%s", msg && msg[0] ? msg : "curl gave nothing");
     }
+    SDL_free(msg);
+    SDL_RemovePath(errfile);
+    return ok;
+}
+
+/* false with err set when nothing came */
+static bool fetch(const char *from, const char *out, bool json)
+{
+    char e[600];
+    if (net_fetch(from, out, json ? "application/vnd.github+json" : "*/*", e, sizeof e))
+        return true;
+    fail("%s", e);
     return false;
 }
 
