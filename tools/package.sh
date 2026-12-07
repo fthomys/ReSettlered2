@@ -67,9 +67,9 @@ licenses() {
 ReSettlered II is under the GNU General Public License 3 or later. Built into
 it: SDL3 (zlib), TinyCC as libtcc (LGPL 2.1 or later), Nuked OPL3 (LGPL 2.1
 or later), Capstone (BSD, with tables under the LLVM license), TinySoundFont
-(MIT), stb_truetype (public domain or MIT), and the fonts Crimson Text and
-UnifrakturCook (SIL Open Font License 1.1). The source code of all of them,
-with the changes ReSettlered II made, is at
+(MIT), stb_truetype (public domain or MIT), and the fonts Alegreya Sans,
+Cinzel and UnifrakturCook (SIL Open Font License 1.1). The source code of all
+of them, with the changes ReSettlered II made, is at
 https://github.com/fthomys/ReSettlered2
 EOF
 }
