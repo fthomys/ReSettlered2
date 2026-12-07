@@ -64,7 +64,15 @@ is a debug build, and Android lets those go back.
 - **No second process.** An app cannot start itself. The recompiler runs
   on the launcher's thread (`module_translate`), and Play closes the
   launcher window and runs the game on in the same process
-  (`launcher_gen_dir`). When the game ends, the app ends.
+  (`launcher_gen_dir`). When the game ends, the app ends. The game
+  reads `settings.ini` a second time in that process, so
+  `settings_load` keeps each key once and lets a key read again replace
+  its value. Before 1.1.3 it appended them again: `settings_get`
+  then found the second copy and `settings_set` changed the first, so
+  after the first game start no switch in the launcher or in the game's
+  Einstellungen and Patches pages took effect, and the file kept every
+  key twice. Loading such a file keeps the last line of each key, the
+  value that was in effect, and the next change writes one line per key.
 - **Files next to the program.** `tcc/` and `maps/` come as APK assets,
   read through Android's AssetManager. `runtime/android.c` copies them
   into the app's internal storage when the APK changes, and

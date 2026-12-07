@@ -23,9 +23,25 @@ static char path[1024];
 /* the game thread and the window thread both change settings */
 static SDL_Mutex *lock;
 
+/* the key's index, or nitems; with the lock held */
+static int find(const char *key)
+{
+    int i = 0;
+    while (i < nitems && strcmp(items[i].key, key))
+        i++;
+    return i;
+}
+
+/* On Android the window and the game share one process, so this runs a
+ * second time when the game starts. Each key is kept once: appended again,
+ * the copy settings_get read was another than the one settings_set
+ * changed, and no switch in the window or the game's pages took effect.
+ * Files that run wrote hold each key twice or more; the last line wins, as
+ * it did in settings_get, and the next write leaves one line per key. */
 void settings_load(void)
 {
-    lock = SDL_CreateMutex();
+    if (!lock)
+        lock = SDL_CreateMutex();
     /* headless runs without --user-dir keep settings in memory */
     const char *dir = user_dir();
     if (!dir)
@@ -34,28 +50,32 @@ void settings_load(void)
     FILE *f = fopen(path, "r");
     if (!f)
         return;
+    SDL_LockMutex(lock);
     char line[128];
-    while (fgets(line, sizeof line, f) && nitems < MAX_KEYS) {
+    while (fgets(line, sizeof line, f)) {
         char *eq = strchr(line, '=');
         if (!eq || line[0] == '#')
             continue;
         *eq = 0;
         if (strlen(line) >= sizeof items[0].key)
             continue;
-        memcpy(items[nitems].key, line, strlen(line) + 1);
-        items[nitems].value = atoi(eq + 1);
-        nitems++;
+        int i = find(line);
+        if (i == nitems) {
+            if (nitems == MAX_KEYS)
+                continue;
+            memcpy(items[nitems++].key, line, strlen(line) + 1);
+        }
+        items[i].value = atoi(eq + 1);
     }
+    SDL_UnlockMutex(lock);
     fclose(f);
 }
 
 int settings_get(const char *key, int fallback)
 {
-    int value = fallback;
     SDL_LockMutex(lock);
-    for (int i = 0; i < nitems; i++)
-        if (!strcmp(items[i].key, key))
-            value = items[i].value;
+    int i = find(key);
+    int value = i < nitems ? items[i].value : fallback;
     SDL_UnlockMutex(lock);
     return value;
 }
@@ -64,9 +84,7 @@ int settings_get(const char *key, int fallback)
 void settings_set(const char *key, int value)
 {
     SDL_LockMutex(lock);
-    int i = 0;
-    while (i < nitems && strcmp(items[i].key, key))
-        i++;
+    int i = find(key);
     if (i == nitems && nitems < MAX_KEYS)
         snprintf(items[nitems++].key, sizeof items[0].key, "%s", key);
     else if (i == nitems)
