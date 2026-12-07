@@ -101,19 +101,34 @@ static bool img_u32(const Image *img, uint32_t a, uint32_t *v)
     return true;
 }
 
+/* bytes a fixup patches, by its LE source type */
 static int fixup_len(const Fixup *f)
 {
-    return f->kind == 5 ? 2 : f->kind == 6 ? 6 : 4;
+    switch (f->kind) {
+    case 0:
+        return 1;
+    case 2:     /* 16-bit selector */
+    case 5:     /* 16-bit offset */
+        return 2;
+    case 6:     /* 16:32 pointer */
+        return 6;
+    default:
+        return 4;
+    }
 }
 
-/* a fixup not fully inside [a, e) but overlapping it */
+/* a fixup not fully inside [a, e) but overlapping it; the longest one
+ * (6 bytes) can start 5 bytes before a and still reach into it */
 static bool img_straddles(const Image *img, uint32_t a, uint32_t e)
 {
     if (img->raw)
         return false;
-    for (uint32_t s = a - 3; s != e; s++) {
+    for (uint32_t s = a >= 5 ? a - 5 : 0; s < e; s++) {
         const Fixup *f = map_get(&img->fixup_at, s);
-        if (f && (s < a || s + (uint32_t)fixup_len(f) > e))
+        if (!f)
+            continue;
+        uint64_t end = (uint64_t)s + (uint32_t)fixup_len(f);
+        if (end > a && (s < a || end > e))
             return true;
     }
     return false;
