@@ -170,7 +170,7 @@ original file embedded, registered in `gen/drivers.c`. Helpers are in
 | `mod.c`, `mod.h` | Mod and patch interface |
 | `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
 | `png.c` | Screenshots |
-| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice, and its music into `dsmusic/` |
+| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice, and its music into `dsmusic/`. A file whose title is not THE SETTLERS is turned away before its tables are read, lengths past the end of the file are refused, and each directory of the name table is entered once, so a damaged image cannot make the walk run for ever |
 | `host.h`, `host_posix.c`, `host_win32.c` | Operating system services: address space, threads, faults, time; POSIX for Linux and macOS, Win32 for Windows |
 | `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
 | `rt.h`, `image.h` | Shared declarations, memory map |
