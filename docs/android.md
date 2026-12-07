@@ -101,7 +101,9 @@ is a debug build, and Android lets those go back.
 - **Touch** (`runtime/touch.c`): a tap is a left click, holding the
   finger still or tapping with two fingers is a right click, dragging one
   finger scrolls the map (the right-drag of the game), and pinching zooms
-  (the wheel).
+  (the wheel). When one of the two fingers is lifted, the other does
+  nothing until it is lifted too or a new finger starts another pinch
+  with it.
 - **Speed and Pause** (`runtime/hud.c`): the two keys a phone lacks
   (V and P) are buttons in the top right corner, half transparent over
   the map's frame, drawn with the launcher's kit (`ui_attach`) into a

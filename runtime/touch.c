@@ -140,7 +140,16 @@ void touch_event(const union SDL_Event *e)
                 host_time_us() - t.pinch_t0 < TAP2_US)
                 click((int)((t.x + t.sx) / 2), (int)((t.y + t.sy) / 2), 2);
             t.pinch_moved = true;
-            /* the finger left on the glass does nothing until it is lifted */
+            /* the finger left on the glass does nothing until it is lifted,
+             * or until another one starts a new pinch with it; without
+             * clearing pinch_ref its motion went on measuring against the
+             * lifted finger and zoomed the map */
+            t.pinch_ref = 0;
+            if (f->fingerID == t.id) {
+                t.id = t.second;
+                t.x = t.sx;
+                t.y = t.sy;
+            }
             if (t.fingers == 0)
                 t.state = IDLE;
             break;
