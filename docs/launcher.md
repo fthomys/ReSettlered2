@@ -354,7 +354,8 @@ TinyCC's ARM64 assembler has no `.incbin`, so the module reads
      installs over one), and when it uninstalls it asks
      whether to delete the data folder too (No by default; a silent
      uninstall keeps it). The program has the logo as its icon
-     (`packaging/windows/resettlered.rc`). Installing and the launcher
+     (`packaging/windows/resettlered.rc`, which also carries the
+     manifest that makes the process code page UTF-8). Installing and the launcher
      work on Windows 11; linking the game code did not (see step 2). The
      runner's git checked out with CRLF, which MSYS2's git took for
      changes, so the program carried a `+` in its revision and
