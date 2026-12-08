@@ -16,14 +16,18 @@
  *
  * When Map scale is set independently (map_scale > 0) in single-player mode,
  * the game's UI keeps running at the chosen UI resolution while the main
- * map view renders into a separate high-resolution guest bitmap (cloning
- * the view's internal terrain and output bitmaps during FN_RENDER_MAP and
- * restoring the original pointers right after, so destruction always frees
- * the game's own buffers). The UI's own map bitmap is filled with a
- * sentinel palette index before the game draws its top-right status icons
- * and UI windows on top; the SDL compositor draws the high-resolution map
- * behind the UI with matching pixels made transparent, handling both wheel
- * zoom and sub-pixel smooth scrolling directly on the GPU.
+ * map view renders into a separate high-resolution guest bitmap. The
+ * high-resolution terrain ring buffer and output bitmaps stay installed on
+ * the view object between frames so out-of-band terrain updates (building
+ * or upgrading roads, lifting fog of war, border changes via 0x47700f) draw
+ * directly into the high-resolution ring buffer; original game-owned
+ * pointers are restored when Map scale returns to Match UI or before the
+ * game window is destroyed (match exit or live resize). The UI's own map
+ * bitmap is filled with a sentinel palette index before the game draws its
+ * top-right status icons and UI windows on top; the SDL compositor draws
+ * the high-resolution map behind the UI with matching pixels made
+ * transparent, handling both wheel zoom and sub-pixel smooth scrolling
+ * directly on the GPU.
  *
  * Mouse events on the map are moved to the spot the shown picture puts
  * under the pointer, and right-drag scrolling slows down by the zoom so the
@@ -82,13 +86,21 @@ typedef struct {
     /* High-resolution map state (independent UI scale vs map scale) */
     bool hr_active;             /* true when rendering into hr_out instead of UI buffer */
     bool hr_inited;             /* true once hr_terrain has been rendered for current geometry */
+    bool hr_installed;          /* true while hr_terrain/hr_out are installed on hr_view */
     bool ui_keyed;              /* true once UI map buffer was filled with MAP_KEY_BYTE */
     int hr_w, hr_h;             /* dimensions of high-res map buffer */
     int prev_map_w, prev_map_h; /* dimensions last baked into the view's scroll origin */
     bool pending_hr_active;     /* debounce target while dragging a window border */
     int pending_hr_w, pending_hr_h;
     uint64_t pending_hr_us;
-    uint16_t hr_ring_x, hr_ring_y;   /* saved [view + 0x1c/0x1e] */
+    uint32_t hr_view;           /* view object ([window + 0x1f]) with hr bitmaps installed */
+    uint32_t orig_terrain;      /* saved [view + 0x2a] */
+    uint32_t orig_out36;        /* saved [view + 0x36] */
+    uint32_t orig_out42;        /* saved [view + 0x42] */
+    uint32_t orig_area;         /* saved [view + 0x46] */
+    uint8_t orig_rect22[8];     /* saved [view + 0x22..+0x29] */
+    uint8_t orig_rect2e[8];     /* saved [view + 0x2e..+0x35] */
+    uint8_t orig_rect3a[8];     /* saved [view + 0x3a..+0x41] */
 } View;
 
 typedef struct {
@@ -383,6 +395,41 @@ void zoom_save_camera(uint32_t game_window)
     saved_cam[slot].valid = true;
 }
 
+/* Restores the game's original terrain and output bitmaps on `v->hr_view` so
+ * switching back to Match UI or destroying the game window always frees
+ * game-owned heap objects. */
+static void restore_hr_view(View *v)
+{
+    if (!v || !v->hr_installed)
+        return;
+    uint32_t view = v->hr_view;
+    if (view && dpmi_in_heap(view, 0x50)) {
+        WW(view + 0x1c, 0);
+        WW(view + 0x1e, 0);
+        memcpy(MEM + view + 0x22, v->orig_rect22, 8);
+        WD(view + 0x2a, v->orig_terrain);
+        memcpy(MEM + view + 0x2e, v->orig_rect2e, 8);
+        WD(view + 0x36, v->orig_out36);
+        memcpy(MEM + view + 0x3a, v->orig_rect3a, 8);
+        WD(view + 0x42, v->orig_out42);
+        WD(view + 0x46, v->orig_area);
+        WB(view + 0x4f, 1);
+    }
+    v->hr_installed = false;
+    v->hr_inited = false;
+    v->hr_view = 0;
+}
+
+void zoom_restore_view(uint32_t game_window)
+{
+    uint32_t map_win = game_window ? RD(game_window + 0xd9) : 0;
+    if (!map_win)
+        return;
+    View *v = find(map_win, false);
+    if (v)
+        restore_hr_view(v);
+}
+
 /* Window +0x1b is the buffer's bitmap: size at +0x10, row length at +0x18,
  * pixel data object at +0x14 whose data pointer is at +9. */
 static void update_geometry(View *v)
@@ -393,6 +440,7 @@ static void update_geometry(View *v)
     int w = (int16_t)RW(surf + 0x10), h = (int16_t)RW(surf + 0x12), pitch = (int16_t)RW(surf + 0x18);
     uint32_t pixels = RD(RD(surf + 0x14) + 9);
     if (w != v->w || h != v->h || pitch != v->pitch || pixels != v->pixels) {
+        restore_hr_view(v);
         v->w = w;
         v->h = h;
         v->pitch = pitch;
@@ -436,14 +484,8 @@ static void update_geometry(View *v)
         }
         v->pending_hr_us = 0;
         int old_mw = map_w(v), old_mh = map_h(v);
-        if (v->hr_active && !want_hr) {
-            uint32_t view = RD(v->window + 0x1f);
-            if (view) {
-                WW(view + 0x3e, (uint16_t)v->w);
-                WW(view + 0x40, (uint16_t)v->h);
-                WB(view + 0x4f, 1);
-            }
-        }
+        if (v->hr_active && !want_hr)
+            restore_hr_view(v);
         v->hr_active = want_hr;
         v->hr_w = hr_w;
         v->hr_h = hr_h;
@@ -678,49 +720,34 @@ MOD_REPLACE(FN_RENDER_MAP)
     if (v && v->hr_active && v->hr_w > 0 && v->hr_h > 0) {
         uint32_t view = EAX;
         uint32_t scroll_x_ptr = EDX, scroll_y_ptr = EBX;
-        uint32_t orig_terrain = RD(view + 0x2a);
-        uint32_t orig_out36 = RD(view + 0x36);
-        uint32_t orig_out42 = RD(view + 0x42);
-        if (orig_terrain && orig_out42) {
-            prepare_guest_bmp(&hr_terrain, orig_terrain, v->hr_w, v->hr_h);
-            prepare_guest_bmp(&hr_out, orig_out42, v->hr_w, v->hr_h);
-
-            /* Save game-owned pointers and internal ring-buffer state so the
-             * destructor always frees the original allocations cleanly. */
-            uint16_t orig_ring_x = RW(view + 0x1c), orig_ring_y = RW(view + 0x1e);
-            uint8_t orig_rect22[8], orig_rect2e[8];
-            memcpy(orig_rect22, MEM + view + 0x22, 8);
-            memcpy(orig_rect2e, MEM + view + 0x2e, 8);
-            uint32_t orig_area = RD(view + 0x46);
-
-            /* Keep the same world point centered when switching map buffer
-             * size (on initial match entry or a live window resize). */
-            if (!v->hr_inited) {
-                int slot = cam_slot(RD(v->window + 0xc));
-                if (saved_cam[slot].valid) {
-                    WD(scroll_x_ptr, (uint32_t)(saved_cam[slot].x - v->hr_w / 2));
-                    WD(scroll_y_ptr, (uint32_t)(saved_cam[slot].y - v->hr_h / 2));
-                    if (percent(v) > 100) {
-                        v->ox = (v->hr_w - v->hr_w * 100.0 / percent(v)) / 2.0;
-                        v->oy = (v->hr_h - v->hr_h * 100.0 / percent(v)) / 2.0;
-                        clamp_origin(v);
-                    }
-                    saved_cam[slot].valid = false;
-                } else {
-                    int32_t sx = (int32_t)RD(scroll_x_ptr) - (v->hr_w - v->prev_map_w) / 2;
-                    int32_t sy = (int32_t)RD(scroll_y_ptr) - (v->hr_h - v->prev_map_h) / 2;
-                    WD(scroll_x_ptr, (uint32_t)sx);
-                    WD(scroll_y_ptr, (uint32_t)sy);
-                }
-                v->prev_map_w = v->hr_w;
-                v->prev_map_h = v->hr_h;
-                WB(view + 0x4f, 1);     /* force full terrain render into hr_terrain */
-                v->hr_ring_x = v->hr_ring_y = 0;
-            } else {
-                WW(view + 0x1c, v->hr_ring_x);
-                WW(view + 0x1e, v->hr_ring_y);
-            }
-
+        if (!v->hr_installed || v->hr_view != view) {
+            if (v->hr_installed)
+                restore_hr_view(v);
+            uint32_t orig_terrain = RD(view + 0x2a);
+            uint32_t orig_out36 = RD(view + 0x36);
+            uint32_t orig_out42 = RD(view + 0x42);
+            if (!orig_terrain || !orig_out42)
+                goto normal_render;
+            v->hr_view = view;
+            v->orig_terrain = orig_terrain;
+            v->orig_out36 = orig_out36;
+            v->orig_out42 = orig_out42;
+            v->orig_area = RD(view + 0x46);
+            memcpy(v->orig_rect22, MEM + view + 0x22, 8);
+            memcpy(v->orig_rect2e, MEM + view + 0x2e, 8);
+            memcpy(v->orig_rect3a, MEM + view + 0x3a, 8);
+            v->hr_installed = true;
+            v->hr_inited = false;
+        }
+        /* Keep hr_terrain and hr_out installed on `view` between frames so
+         * partial terrain updates outside FN_RENDER_MAP (building/upgrading
+         * roads, lifting fog of war, border updates via 0x47700f) draw
+         * directly into hr_terrain instead of the unused orig_terrain. */
+        if (!v->hr_inited) {
+            prepare_guest_bmp(&hr_terrain, v->orig_terrain, v->hr_w, v->hr_h);
+            prepare_guest_bmp(&hr_out, v->orig_out42, v->hr_w, v->hr_h);
+            WW(view + 0x1c, 0);
+            WW(view + 0x1e, 0);
             WW(view + 0x22, 0); WW(view + 0x24, 0);
             WW(view + 0x26, (uint16_t)v->hr_w); WW(view + 0x28, (uint16_t)v->hr_h);
             WD(view + 0x2a, hr_terrain.bmp_obj);
@@ -732,40 +759,48 @@ MOD_REPLACE(FN_RENDER_MAP)
             WD(view + 0x42, hr_out.bmp_obj);
             WD(view + 0x46, (uint32_t)v->hr_w * (uint32_t)v->hr_h);
 
-            /* Ensure any temporary sub-bitmap created during rendering sees
-             * clipping bounds at least as large as the high-res map. */
-            uint32_t scr = RD(SCREEN);
-            uint16_t scr_w = scr ? RW(scr + 4) : 0, scr_h = scr ? RW(scr + 6) : 0;
-            if (scr) {
-                if (scr_w < v->hr_w) WW(scr + 4, (uint16_t)v->hr_w);
-                if (scr_h < v->hr_h) WW(scr + 6, (uint16_t)v->hr_h);
+            /* Keep the same world point centered when switching map buffer
+             * size (on initial match entry or a live window resize). */
+            int slot = cam_slot(RD(v->window + 0xc));
+            if (saved_cam[slot].valid) {
+                WD(scroll_x_ptr, (uint32_t)(saved_cam[slot].x - v->hr_w / 2));
+                WD(scroll_y_ptr, (uint32_t)(saved_cam[slot].y - v->hr_h / 2));
+                if (percent(v) > 100) {
+                    v->ox = (v->hr_w - v->hr_w * 100.0 / percent(v)) / 2.0;
+                    v->oy = (v->hr_h - v->hr_h * 100.0 / percent(v)) / 2.0;
+                    clamp_origin(v);
+                }
+                saved_cam[slot].valid = false;
+            } else {
+                int32_t sx = (int32_t)RD(scroll_x_ptr) - (v->hr_w - v->prev_map_w) / 2;
+                int32_t sy = (int32_t)RD(scroll_y_ptr) - (v->hr_h - v->prev_map_h) / 2;
+                WD(scroll_x_ptr, (uint32_t)sx);
+                WD(scroll_y_ptr, (uint32_t)sy);
             }
-
-            MOD_ORIGINAL(FN_RENDER_MAP);
-
-            if (scr) {
-                WW(scr + 4, scr_w);
-                WW(scr + 6, scr_h);
-            }
-            v->hr_ring_x = RW(view + 0x1c);
-            v->hr_ring_y = RW(view + 0x1e);
-            v->hr_inited = true;
-
-            /* Restore original bitmap pointers and ring state, keeping
-             * +0x04/+0x08 (rendered scroll origin) and +0x3e/+0x40 (view size)
-             * at the high-res values so map clicks (0x4494ac) and minimap/HQ
-             * jumps (0x4491f4) map accurately. */
-            WW(view + 0x1c, orig_ring_x);
-            WW(view + 0x1e, orig_ring_y);
-            memcpy(MEM + view + 0x22, orig_rect22, 8);
-            WD(view + 0x2a, orig_terrain);
-            memcpy(MEM + view + 0x2e, orig_rect2e, 8);
-            WD(view + 0x36, orig_out36);
-            WD(view + 0x42, orig_out42);
-            WD(view + 0x46, orig_area);
-            return;
+            v->prev_map_w = v->hr_w;
+            v->prev_map_h = v->hr_h;
+            WB(view + 0x4f, 1);     /* force full terrain render into hr_terrain */
         }
+
+        /* Ensure any temporary sub-bitmap created during rendering sees
+         * clipping bounds at least as large as the high-res map. */
+        uint32_t scr = RD(SCREEN);
+        uint16_t scr_w = scr ? RW(scr + 4) : 0, scr_h = scr ? RW(scr + 6) : 0;
+        if (scr) {
+            if (scr_w < v->hr_w) WW(scr + 4, (uint16_t)v->hr_w);
+            if (scr_h < v->hr_h) WW(scr + 6, (uint16_t)v->hr_h);
+        }
+
+        MOD_ORIGINAL(FN_RENDER_MAP);
+
+        if (scr) {
+            WW(scr + 4, scr_w);
+            WW(scr + 6, scr_h);
+        }
+        v->hr_inited = true;
+        return;
     }
+normal_render:;
     int slot = v ? cam_slot(RD(v->window + 0xc)) : 0;
     if (v && saved_cam[slot].valid) {
         WD(EDX, (uint32_t)(saved_cam[slot].x - v->w / 2));

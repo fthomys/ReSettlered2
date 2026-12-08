@@ -26,8 +26,10 @@ MOD_REPLACE(FN_WINDOW_RUN)
     video_frame_end();
     options_poll_changes();
     shuffle_frame();
-    bool rebuild = alive && win && RD(win) == GAME_WINDOW_VTABLE &&
-                   resolution_live_resize(win, sp, bp);
+    bool is_game = win && RD(win) == GAME_WINDOW_VTABLE;
+    bool rebuild = alive && is_game && resolution_live_resize(win, sp, bp);
+    if (is_game && (!alive || rebuild))
+        zoom_restore_view(win);
     cpu = saved;
     if (rebuild)
         AL = 0;

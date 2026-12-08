@@ -264,7 +264,10 @@ Two more layers can come with a frame:
 
 - A separate map (`video_frame_map`). With `map_scale` set apart from
   the UI, `zoom.c` lets the main map view render into a larger `mod_alloc`
-  bitmap during `FN_RENDER_MAP` and puts the game's pointers back after.
+  bitmap and keeps it installed across frames, so terrain updates outside
+  `FN_RENDER_MAP` (building or upgrading roads, lifting fog of war, border
+  changes) draw into it; `zoom_restore_view()` puts the game's own pointers
+  back when returning to Match UI or before the game window is destroyed.
   The UI's map area holds palette index 0xFC as a transparency key.
   `video.c` converts only frames that changed, straight into the staging
   buffer of `platform_sdl.c`, which draws the map texture behind the UI

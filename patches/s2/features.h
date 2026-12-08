@@ -45,6 +45,9 @@ bool resolution_resize_pending(void);
 /* Remembers the current map camera center before a live window resize rebuilds
  * the game window, so the rebuilt view restores the exact same spot. */
 void zoom_save_camera(uint32_t game_window);
+/* Restores the game's original terrain and output bitmaps on the game
+ * window's map view before the window is destroyed (match exit or resize). */
+void zoom_restore_view(uint32_t game_window);
 
 /* seafaring.c */
 /* Once per drawing of the game window's map view, before it is drawn */
