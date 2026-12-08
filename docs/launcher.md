@@ -11,8 +11,8 @@ decisions and the state.
 |---|---|
 | Runtime (DOS services, video, sound, input) | `gen/`, the translated `S2.EXE` |
 | Recompiler, in C | the machine code TinyCC makes from it |
-| libtcc (TinyCC as a library) | the game module gcc builds from it (Windows, Linux) |
-| gcc and binutils of the build system (Windows, Linux) | the game data the launcher copies |
+| libtcc (TinyCC as a library) | the game module gcc/clang builds from it (Windows, Linux, Android) |
+| gcc/binutils (Windows, Linux) or clang/lld (Android) | the game data the launcher copies |
 | Launcher interface | maps exported from a Die Siedler DS cartridge |
 | Patches, configs, headers (addresses, no game bytes) | |
 
@@ -35,7 +35,7 @@ ours, with the DS cartridge in the place of the DLC.
    music (can be added later).
 3. The launcher copies the game files into the data folder, so the game
    does not depend on a CD or USB stick, translates `S2.EXE`, lets the
-   gcc it brings compile the result (Windows and Linux, 15 to 30 s, once
+   bundled compiler build the result (15 to 30 s on desktop, once
    per version) and starts.
 4. Afterwards: play, settings, add DS maps, change the game folder, open
    the log.
@@ -47,7 +47,8 @@ ours, with the DS cartridge in the place of the DLC.
   no compiled cache. Its code is about twice as slow as clang `-O2` on an
   M4 and up to twelve times on Windows; see the measurements below. On
   Windows and Linux gcc builds the game module instead (owner,
-  2026-12-08), and TinyCC stays for macOS, Android and as the fallback.
+  2026-12-08), on Android Termux's clang/lld builds it, and TinyCC stays
+  for macOS and as the fallback.
 - **Recompiler in C.** The Python recompiler (2600 lines) moves to C
   with Capstone linked in. The C version must write the same `gen/` byte
   for byte. Afterwards the build needs no Python; `tools/addrmap.py`,
@@ -159,7 +160,15 @@ and the launcher says so once.
 - **Linux** takes the runtime from the program's dynamic symbols
   (`-rdynamic` for `make tcc`) and links with `-Bsymbolic`; the
   constructors run when the module is loaded.
-- **macOS and Android** have no gcc and keep TinyCC.
+- **Android** ships Termux's `clang` and `lld` (`tools/android-clang.py`)
+  inside the APK's native library directory (`libclang.so`, `liblld.so`
+  and their dependencies, with `$ORIGIN` runpaths and unversioned `.so`
+  names), compiles with `--target=...-linux-android29 -fno-stack-protector`
+  on up to 4 cores and links with `liblld.so -flavor gnu -shared
+  -Bsymbolic -z max-page-size=16384` against `libmain.so` (which also
+  pulls in `libc.so` and `libm.so`), then marks `game.so` `0555` before
+  `dlopen`.
+- **macOS** has no bundled compiler yet and keeps TinyCC.
 - **Zig instead of gcc** (Recompia ships Zig, that is clang, and builds
   the whole game on the player's machine) was weighed on 2026-12-08: one
   compiler for macOS too, but several hundred MB against 53 MB, and IV

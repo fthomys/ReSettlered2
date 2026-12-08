@@ -50,10 +50,18 @@ android {
             buildStagingDirectory = file("$gen/cxx")
         }
     }
+    packaging {
+        jniLibs {
+            // Android 10+ blocks exec from app data, so extract executables
+            // into nativeLibraryDir and compress the bundled .so files.
+            useLegacyPackaging = true
+        }
+    }
     sourceSets.main {
         java.srcDirs += "$sdl/android-project/app/src/main/java"
         assets.srcDirs = ["$gen/assets"]
         res.srcDirs += "$gen/res"
+        jniLibs.srcDirs += "$gen/jniLibs"
     }
     lint {
         abortOnError = false

@@ -10,6 +10,7 @@
  * relative path looks into the internal storage first, so after the first
  * copy it read the old copy back instead of the new APK's file. */
 #ifdef __ANDROID__
+#include <dlfcn.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -119,6 +120,44 @@ void android_window_flags(uint64_t *flags)
     *flags |= SDL_WINDOW_FULLSCREEN;
 }
 
+const char *android_lib_dir(void)
+{
+    static char dir[1024];
+    if (dir[0])
+        return dir;
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jobject activity = (jobject)SDL_GetAndroidActivity();
+    if (env && activity) {
+        jclass cls = (*env)->GetObjectClass(env, activity);
+        jmethodID get_info = (*env)->GetMethodID(env, cls, "getApplicationInfo",
+                                                 "()Landroid/content/pm/ApplicationInfo;");
+        jobject info = (*env)->CallObjectMethod(env, activity, get_info);
+        jclass icls = (*env)->GetObjectClass(env, info);
+        jfieldID fid = (*env)->GetFieldID(env, icls, "nativeLibraryDir", "Ljava/lang/String;");
+        jstring jdir = (jstring)(*env)->GetObjectField(env, info, fid);
+        const char *s = jdir ? (*env)->GetStringUTFChars(env, jdir, NULL) : NULL;
+        if (s && s[0]) {
+            snprintf(dir, sizeof dir, "%s/", s);
+            (*env)->ReleaseStringUTFChars(env, jdir, s);
+        }
+        if (jdir)
+            (*env)->DeleteLocalRef(env, jdir);
+        (*env)->DeleteLocalRef(env, icls);
+        (*env)->DeleteLocalRef(env, info);
+        (*env)->DeleteLocalRef(env, cls);
+        (*env)->DeleteLocalRef(env, activity);
+    }
+    if (!dir[0]) {
+        Dl_info info;
+        if (dladdr((const void *)android_lib_dir, &info) && info.dli_fname) {
+            const char *slash = strrchr(info.dli_fname, '/');
+            if (slash && (size_t)(slash - info.dli_fname + 1) < sizeof dir)
+                snprintf(dir, sizeof dir, "%.*s/", (int)(slash - info.dli_fname), info.dli_fname);
+        }
+    }
+    return dir;
+}
+
 const char *android_base_dir(void)
 {
     static char base[1024];
@@ -129,6 +168,7 @@ const char *android_base_dir(void)
         fatal("Android gave no internal storage: %s", SDL_GetError());
     snprintf(base, sizeof base, "%s/", internal);
     copy_assets(base);
+    android_lib_dir();
     return base;
 }
 

@@ -49,6 +49,7 @@ cp -R build/tcc "$OUT/assets/tcc"
 rm -f "$OUT/assets/tcc/.stamp"
 mkdir -p "$OUT/assets/maps"
 cp maps/*.SWD "$OUT/assets/maps/"
+python3 tools/android-clang.py "$OUT" "$ABIS" "$OUT/assets/licenses/clang"
 ( cd "$OUT/assets"
   { echo "$(git rev-parse --short HEAD 2>/dev/null) $(date +%s)"
     find tcc maps -type f | sort; } > files.txt )

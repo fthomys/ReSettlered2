@@ -8,6 +8,10 @@ project(ReSettlered2 C CXX)
 
 get_filename_component(REPO "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
+# Debug APKs would build SDL3 with -O0; optimize SDL and its helpers too.
+string(APPEND CMAKE_C_FLAGS_DEBUG " -O2")
+string(APPEND CMAKE_CXX_FLAGS_DEBUG " -O2")
+
 set(SDL_SHARED ON)
 set(SDL_STATIC OFF)
 set(SDL_TEST_LIBRARY OFF)

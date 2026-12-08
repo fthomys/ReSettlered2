@@ -71,16 +71,16 @@ static inline fpreg FROUND(fpreg v) {
 }
 static inline int16_t FIST16(fpreg v) {
     v = FROUND(v);
-    return (v >= -32768.0L && v <= 32767.0L) ? (int16_t)v : (int16_t)0x8000;
+    return (v >= (fpreg)-32768.0L && v <= (fpreg)32767.0L) ? (int16_t)v : (int16_t)0x8000;
 }
 static inline int32_t FIST32(fpreg v) {
     v = FROUND(v);
-    return (v >= -2147483648.0L && v <= 2147483647.0L) ? (int32_t)v : (int32_t)0x80000000u;
+    return (v >= (fpreg)-2147483648.0L && v <= (fpreg)2147483647.0L) ? (int32_t)v : (int32_t)0x80000000u;
 }
 static inline int64_t FIST64(fpreg v) {
     v = FROUND(v);
-    return (v >= -9223372036854775808.0L && v < 9223372036854775808.0L) ? (int64_t)v
-                                                                        : (int64_t)0x8000000000000000ull;
+    return (v >= (fpreg)-9223372036854775808.0L && v < (fpreg)9223372036854775808.0L) ? (int64_t)v
+                                                                                       : (int64_t)0x8000000000000000ull;
 }
 
 static inline void FCOM(fpreg a, fpreg b) {

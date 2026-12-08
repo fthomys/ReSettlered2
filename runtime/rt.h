@@ -379,8 +379,9 @@ int platform_display_scale_pct(void);
  * with it (maps/) lives there */
 const char *platform_base_dir(void);
 /* runtime/android.c: on Android the app's internal storage, holding the
- * files the APK brought along */
+ * files the APK brought along, and nativeLibraryDir with bundled tools */
 const char *android_base_dir(void);
+const char *android_lib_dir(void);
 /* for each new window: landscape and over the system bars */
 void android_window_flags(uint64_t *flags);
 /* the launcher's folder dialog, which SDL lacks on Android: the folder

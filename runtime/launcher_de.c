@@ -40,7 +40,7 @@ const char *const launcher_de[T_COUNT] = {
         "ein paar Sekunden und passiert erneut, wenn sich ReSettlered II oder das Spiel "
         "ändert.",
     [T_GCC_TITLE] = "Das Spiel wird kompiliert",
-    [T_GCC_TEXT] = "GCC kompiliert das übersetzte Spiel zu schnellerem Code: Datei %d von %d.",
+    [T_GCC_TEXT] = "Der Compiler kompiliert das übersetzte Spiel zu schnellerem Code: Datei %d von %d.",
     [T_GCC_FAILED] = "Der schnellere Code ließ sich nicht bauen. Das Spiel läuft, nur langsamer.",
     [T_PLAY] = "Spielen",
     [T_MAPS] = "Karten",

@@ -17,6 +17,9 @@
 #include <string.h>
 #include <strings.h>
 #include <time.h>
+#ifdef __ANDROID__
+#include <sys/stat.h>
+#endif
 
 #include <SDL3/SDL.h>
 
@@ -248,20 +251,25 @@ static void add_file(TCCState *s, const char *path)
         fatal("TinyCC could not compile %s (see the messages above)", path);
 }
 
-/* ---- the game module gcc builds ----
+/* ---- the game module gcc/clang builds ----
  *
  * TinyCC does not optimize, and the game's renderer ran four to twelve
  * times slower in its code than in gcc's: in a large window, with the map
  * dragged and a window open, under 20 frames a second (docs/launcher.md,
  * "The GCC module"). With gcc/ beside the program (tools/gcc-bundle.sh,
- * Windows and Linux) the program compiles gen/ and the patches once more
- * with gcc after a translation, into gen/gcc/game.dll or game.so, and
- * loads that instead. gen/gcc/built.txt or failed.txt get gen/source.txt's
- * text after a build, so a failed build is not tried again for the same
- * code, and the game runs on TinyCC's code as before. */
+ * Windows and Linux) or bundled clang/lld on Android (tools/android-clang.py),
+ * the program compiles gen/ and the patches once more after a translation,
+ * into gen/gcc/game.dll or game.so, and loads that instead. gen/gcc/built.txt
+ * or failed.txt get gen/source.txt's text after a build, so a failed build is
+ * not tried again for the same code, and the game runs on TinyCC's code as
+ * before. */
 #ifdef _WIN32
 #define GCC_EXE "gcc.exe"
 #define GCC_MODULE "gcc/game.dll"
+#elif defined(__ANDROID__)
+#define GCC_EXE "libclang.so"
+#define LLD_EXE "liblld.so"
+#define GCC_MODULE "gcc/game.so"
 #else
 #define GCC_EXE "gcc"
 #define GCC_MODULE "gcc/game.so"
@@ -312,13 +320,22 @@ static bool stamped(const char *gen, const char *name)
     return same;
 }
 
-/* the gcc shipped beside the program; macOS and Android get none */
+/* the compiler shipped with the program; macOS gets none */
 static bool gcc_here(char *bin, size_t n)
 {
-#if defined(__APPLE__) || defined(__ANDROID__)
+#ifdef __APPLE__
     (void)bin;
     (void)n;
     return false;
+#elif defined(__ANDROID__)
+    const char *lib = android_lib_dir();
+    if (!lib[0])
+        return false;
+    snprintf(bin, n, "%s", lib);
+    char clang[1200], lld[1200];
+    snprintf(clang, sizeof clang, "%s" GCC_EXE, bin);
+    snprintf(lld, sizeof lld, "%s" LLD_EXE, bin);
+    return exists(clang) && exists(lld);
 #else
     snprintf(bin, n, "%sgcc/bin/", platform_base_dir());
     char path[1200];
@@ -338,11 +355,12 @@ bool module_gcc_wanted(const char *gen_dir)
 
 /* Runs a program to its end; its output goes to the log, the last line
  * into err. */
-static bool run(const char *const *args, char *err, size_t errsz)
+static bool run(const char *const *args, SDL_Environment *env, char *err, size_t errsz)
 {
     size_t n = 0;
     int code = -1;
 #ifdef _WIN32
+    (void)env;
     /* the toolchain's DLLs lie in gcc/bin, which cc1 deeper down does not
      * search; and started through SDL, every gcc would open a console
      * window of its own from a launcher that has none */
@@ -356,6 +374,8 @@ static bool run(const char *const *args, char *err, size_t errsz)
 #else
     SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
+    if (env)
+        SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
     SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
     SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
     SDL_Process *proc = SDL_CreateProcessWithProperties(props);
@@ -392,6 +412,7 @@ static bool run(const char *const *args, char *err, size_t errsz)
 
 typedef struct {
     const char *gcc, *b, *inc, *rt, *gen_inc, *addr_inc;
+    SDL_Environment *env;
     char **src, **obj;
     int n;
     SDL_AtomicInt next, failed;
@@ -406,6 +427,20 @@ static int SDLCALL compile_files(void *data)
     for (int i; !SDL_GetAtomicInt(&j->failed) && (i = SDL_AddAtomicInt(&j->next, 1)) < j->n;) {
         /* make's flags for gen/, with the headers TinyCC gets: the module
          * takes the C library from the program, like TinyCC's code */
+#ifdef __ANDROID__
+#ifdef __aarch64__
+#define CLANG_TARGET "--target=aarch64-linux-android29"
+#elif defined(__x86_64__)
+#define CLANG_TARGET "--target=x86_64-linux-android29"
+#else
+#error "unsupported Android ABI"
+#endif
+        const char *args[] = {j->gcc, CLANG_TARGET, "-fno-stack-protector",
+                              "-nostdinc", "-isystem", j->inc, j->rt, j->gen_inc, j->addr_inc,
+                              "-O2", "-g0", "-std=gnu11", "-fno-strict-aliasing", "-fwrapv", "-w",
+                              "-DS2R_GCC_MODULE", "-DS2R_IMAGE_FILE=1", "-fPIC",
+                              "-c", "-o", j->obj[i], j->src[i], NULL};
+#else
         const char *args[] = {j->gcc, j->b, "-nostdinc", "-isystem", j->inc, j->rt, j->gen_inc, j->addr_inc,
                               "-O2", "-g0", "-std=gnu11", "-fno-strict-aliasing", "-fwrapv", "-w",
                               "-DS2R_GCC_MODULE", "-DS2R_IMAGE_FILE=1",
@@ -413,8 +448,9 @@ static int SDLCALL compile_files(void *data)
                               "-fPIC",
 #endif
                               "-c", "-o", j->obj[i], j->src[i], NULL};
+#endif
         char err[1024];
-        if (!run(args, err, sizeof err)) {
+        if (!run(args, j->env, err, sizeof err)) {
             SDL_LockMutex(j->lock);
             if (!SDL_GetAtomicInt(&j->failed))
                 snprintf(j->err, sizeof j->err, "%s", err);
@@ -580,6 +616,26 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
 
     /* three quarters of the cores, so the machine stays usable meanwhile */
     int jobs = SDL_GetNumLogicalCPUCores() * 3 / 4;
+    SDL_Environment *env = NULL;
+#ifdef __ANDROID__
+    /* Each clang process maps LLVM and holds an AST; cap at 4 so Android's
+     * memory killer leaves the app alone during compilation. */
+    if (jobs > 4)
+        jobs = 4;
+    env = SDL_CreateEnvironment(true);
+    char lib_dir[1100];
+    snprintf(lib_dir, sizeof lib_dir, "%s", bin);
+    size_t lib_len = strlen(lib_dir);
+    if (lib_len > 1 && lib_dir[lib_len - 1] == '/')
+        lib_dir[lib_len - 1] = 0;
+    if (env) {
+        SDL_SetEnvironmentVariable(env, "LD_LIBRARY_PATH", lib_dir, true);
+        snprintf(tmp, sizeof tmp, "%s/gcc/tmp", gen_dir);
+        SDL_CreateDirectory(tmp);
+        SDL_SetEnvironmentVariable(env, "TMPDIR", tmp, true);
+    }
+    j.env = env;
+#endif
     jobs = jobs < 1 ? 1 : jobs > 64 ? 64 : jobs > j.n ? j.n : jobs;
     if (ok) {
         j.lock = SDL_CreateMutex();
@@ -599,6 +655,28 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
     snprintf(tmp, sizeof tmp, "%s.new", out);
     const char **args = calloc((size_t)j.n + 16, sizeof *args);
     int na = 0;
+#ifdef __ANDROID__
+    char lld[1200], lib_flag[1200];
+    snprintf(lld, sizeof lld, "%s" LLD_EXE, bin);
+    snprintf(lib_flag, sizeof lib_flag, "-L%s", lib_dir);
+    args[na++] = lld;
+    args[na++] = "-flavor";
+    args[na++] = "gnu";
+    args[na++] = "-shared";
+    /* Resolve calls within game.so directly and keep 16 KiB ELF alignment
+     * for devices with 16 KiB pages. */
+    args[na++] = "-Bsymbolic";
+    args[na++] = "-z";
+    args[na++] = "max-page-size=16384";
+    args[na++] = "--allow-shlib-undefined";
+    args[na++] = "-o";
+    args[na++] = tmp;
+    for (int i = 0; i < j.n; i++)
+        args[na++] = j.obj[i];
+    args[na++] = lib_flag;
+    args[na++] = "-lmain";
+    args[na] = NULL;
+#else
     args[na++] = gcc;
     args[na++] = b;
     args[na++] = "-nostdlib";
@@ -618,7 +696,10 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
     for (int i = 0; i < j.n; i++)
         args[na++] = j.obj[i];
     args[na] = NULL;
-    ok = ok && run(args, err, errsz);
+#endif
+    ok = ok && run(args, env, err, errsz);
+    if (env)
+        SDL_DestroyEnvironment(env);
     free(args);
     for (int i = 0; i < j.n; i++) {
         SDL_free(j.src[i]);
@@ -632,6 +713,10 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
         snprintf(err, errsz, "cannot replace %s (is the game still running?)", out);
         ok = false;
     }
+#ifdef __ANDROID__
+    if (ok)
+        chmod(out, 0555);
+#endif
     char *stamp = read_text(gen_dir, "source.txt");
     snprintf(tmp, sizeof tmp, "%s/gcc/%s", gen_dir, ok ? "built.txt" : "failed.txt");
     write_text(tmp, stamp);

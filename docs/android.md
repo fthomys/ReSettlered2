@@ -2,8 +2,9 @@
 
 The launcher build (`make tcc`) also runs as an Android app. It works the
 same way as on the desktop: the APK holds no code of the game. The app
-translates the player's `S2.EXE` on the device and compiles it with
-TinyCC when it starts. Tested on the Android Studio emulator (Pixel 9 Pro
+translates the player's `S2.EXE` on the device and compiles it with the
+bundled Termux Clang and LLD into `gen/gcc/game.so` with `-O2` (falling
+back to TinyCC if that fails). Tested on the Android Studio emulator (Pixel 9 Pro
 image, Android 17, x86_64, 16 KiB pages): importing through the folder
 picker, launcher, translation, title, main menu and a free game with
 sound, the touch gestures, back and the pause in the background. On an
@@ -28,10 +29,18 @@ adb install -r build/android/gradle/app/outputs/apk/debug/app-debug.apk
 The script has make build the files the app shares with the desktop
 launcher (`build/tcc/`, the fonts and icon as C, `version.h`), none of
 which needs SDL on the build machine. It then fetches SDL3's source into
-`build/android/`, which supplies the Java side and the Gradle wrapper,
-and builds `android/` with Gradle. Everything generated stays under
-`build/`. `VERSION` and `VERSION_CODE` set the app's version name and
-code (default: the git revision and 1).
+`build/android/`, fetches Termux's `clang`, `lld` and their shared
+libraries for the chosen ABIs via `tools/android-clang.py` (with their
+licence notices in `assets/licenses/clang/`), and builds `android/`
+with Gradle. Everything generated stays under `build/`. `VERSION` and
+`VERSION_CODE` set the app's version name and code (default: the git
+revision and 1).
+
+Both `libmain.so` and `SDL3-shared` are built with `-O2` even in debug
+APKs (`android/app/CMakeLists.txt`). `android/app/build.gradle` enables
+`useLegacyPackaging` so Android compresses the `.so` files in the APK and
+extracts `libclang.so`, `liblld.so` and their shared libraries into
+`nativeLibraryDir`, where Android 10+ allows executing them.
 
 The CI's `android` job builds the APK for both ABIs on every push and
 puts `ReSettlered2-<version>-android.apk` into the nightly and the
@@ -84,10 +93,24 @@ is a debug build, and Android lets those go back.
   cache and hands that path to the launcher's usual install. Android's
   picker refuses the top of the storage and `Download` itself, so the game
   has to sit in a folder of its own, such as `Download/S2GOLD`.
+- **Clang module on Android.** `tools/android-clang.py` bundles Termux's
+  `clang` (`libclang.so`), `lld` (`liblld.so`) and their shared libraries
+  with `$ORIGIN` runpaths and unversioned `SONAME`/`DT_NEEDED` entries in
+  `jniLibs/<abi>/`. Because Android 10+ blocks executing files from the
+  app's data directory, `runtime/android.c` looks up `nativeLibraryDir`
+  (`android_lib_dir()`), and `runtime/module_tcc.c` runs `libclang.so`
+  and `liblld.so` from there with `LD_LIBRARY_PATH` and `TMPDIR` set.
+  `liblld.so` runs with `-flavor gnu -shared -Bsymbolic -z
+  max-page-size=16384` against `libmain.so` so `game.so` resolves
+  runtime and C library symbols from `libmain.so` and keeps 16 KiB ELF
+  alignment. `game.so` is marked read-only (`0555`) before `dlopen`.
 - **x87 registers as double.** Android's `long double` has 128 bits in
   software, and TinyCC's x86-64 one has 80. The runtime tells TinyCC
-  `__ANDROID__` so both use `double` (`runtime/cpu.h`). On arm64, TinyCC
-  needs `lib-arm64.c` for its helpers of that type.
+  `__ANDROID__` so both use `double` (`runtime/cpu.h`). `runtime/fpu.h`
+  and `recomp/codegen.c` cast `long double` literals to `fpreg` before
+  mixing them with `fpreg` values so Clang on arm64 emits no 128-bit
+  software-float helper calls. On arm64, the TinyCC fallback still keeps
+  `lib-arm64.c` for its helpers of that type.
 - **Guest memory at 64 GiB on arm64.** Phone kernels give a process 39
   bits of address space, so `MEMBASE` is `0x1000000000` there instead of
   16 TiB.
