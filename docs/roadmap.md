@@ -64,7 +64,10 @@ What is open, roughly in the order the owner asked for it.
   directory is only read; saved games, the game's settings and the files
   it rebuilds live in the player's data folder (SDL's pref path, a folder
   per version, `runtime/userdata.c`, config `user_data`), filled from the
-  game's `SAVE` (or GOG's `__support/save/SAVE`) on the first start.
+  game's `SAVE` (or GOG's `__support/save/SAVE`) while it is new or
+  empty. Empty counts too since issue #15: the launcher's button for the
+  saved games had created the folder before the first start, and the
+  game stopped at every start without `MISSION.DAT`.
 - **Gameplay mods** that can be switched on on the ReSettlered II page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**: the config's `fixes` swap bytes of

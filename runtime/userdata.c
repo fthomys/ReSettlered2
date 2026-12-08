@@ -11,10 +11,13 @@
  * says what that is (game->save_dir, game->user_files); the game
  * directory is then only read.
  *
- * On the first start the save directory is filled from the game's own, so
+ * A save directory that is new or empty is filled from the game's own, so
  * existing saved games and the campaign progress come along; GOG's
  * installer keeps that folder elsewhere, hence a list of places. The
- * game directory keeps its copy. */
+ * game directory keeps its copy. Empty counts as new because the
+ * launcher's button for the saved games creates the folder, and a player
+ * may press it before the game ever started: the game then found no
+ * MISSION.DAT and stopped at every start. */
 #include <stdio.h>
 #include <string.h>
 
@@ -145,13 +148,14 @@ void user_data_init(void)
         char save[1536];
         snprintf(save, sizeof save, "%s/%s", dir, game->save_dir);
         SDL_PathInfo info;
-        if (!SDL_GetPathInfo(save, &info)) {
-            if (!SDL_CreateDirectory(save)) {
-                WARN("cannot create %s: %s", save, SDL_GetError());
-                return;
-            }
-            fill_save_dir(save);
+        if (!SDL_GetPathInfo(save, &info) && !SDL_CreateDirectory(save)) {
+            WARN("cannot create %s: %s", save, SDL_GetError());
+            return;
         }
+        bool used = false;
+        SDL_EnumerateDirectory(save, found_entry, &used);
+        if (!used)
+            fill_save_dir(save);
         dos_mount(game->save_dir, save);
     }
     for (const char *const *f = game->user_files; *f; f++) {
