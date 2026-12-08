@@ -206,9 +206,10 @@ The first start asks for the folder Die Siedler II is installed in, offers
 two ticks, the comfort patches (on) and the game patches (off), copies
 the game into the data folder, takes the maps of a Die Siedler DS
 cartridge image if you have one and translates `S2.EXE`. On Windows and
-Linux the gcc that comes with the program then optimizes the translated
-game, once per version: 15 to 30 seconds, after which the game runs as
-fast as a build with make ([The GCC module](docs/launcher.md#the-gcc-module)).
+Linux the gcc that comes with the program then compiles the translated
+game into faster code, once per version: 15 to 30 seconds, after which
+the game runs as fast as a build with make
+([The GCC module](docs/launcher.md#the-gcc-module)).
 Afterwards the window looks like the game's main menu, on its own
 picture: Play, Maps (DS maps, importing maps into the game's "Eigene"
 list, opening that folder), Settings (fullscreen, scaling, music,

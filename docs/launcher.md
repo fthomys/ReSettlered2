@@ -35,7 +35,7 @@ ours, with the DS cartridge in the place of the DLC.
    music (can be added later).
 3. The launcher copies the game files into the data folder, so the game
    does not depend on a CD or USB stick, translates `S2.EXE`, lets the
-   gcc it brings optimize the result (Windows and Linux, 15 to 30 s, once
+   gcc it brings compile the result (Windows and Linux, 15 to 30 s, once
    per version) and starts.
 4. Afterwards: play, settings, add DS maps, change the game folder, open
    the log.
