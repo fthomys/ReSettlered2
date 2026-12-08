@@ -34,7 +34,8 @@ libraries for the chosen ABIs via `tools/android-clang.py` (with their
 licence notices in `assets/licenses/clang/`), and builds `android/`
 with Gradle. Everything generated stays under `build/`. `VERSION` and
 `VERSION_CODE` set the app's version name and code (default: the git
-revision and 1).
+revision and 1), and `BUILD_TYPE=release` builds a release APK instead
+of a debug one.
 
 Both `libmain.so` and `SDL3-shared` are built with `-O2` even in debug
 APKs (`android/app/CMakeLists.txt`). `android/app/build.gradle` enables
@@ -42,16 +43,17 @@ APKs (`android/app/CMakeLists.txt`). `android/app/build.gradle` enables
 extracts `libclang.so`, `liblld.so` and their shared libraries into
 `nativeLibraryDir`, where Android 10+ allows executing them.
 
-The CI's `android` job builds the APK for both ABIs on every push and
-puts `ReSettlered2-<version>-android.apk` into the nightly and the
-releases. Android installs an update only over an app signed with the
-same key. The debug key differs on every runner, so the job signs with
-the keystore in the secret `ANDROID_KEYSTORE` (base64 of a `.jks` with
-the key alias `resettlered`, password in `ANDROID_KEYSTORE_PASSWORD`,
-the same for the store and the key). Both are set since 2026-12-06; the
-owner keeps the keystore. An app from before that has the debug key and
-must be removed once. Without the secrets (a fork), each nightly has to
-be uninstalled before the next one goes on.
+The CI's `android` job builds the APK for both ABIs on every push
+(debug for pushes/nightlies so `adb run-as` works, release for `v*`
+tags) and puts `ReSettlered2-<version>-android.apk` into the nightly and
+the releases. Android installs an update only over an app signed with
+the same key. Both `debug` and `release` share the keystore in the
+secret `ANDROID_KEYSTORE` (base64 of a `.jks` with the key alias
+`resettlered`, password in `ANDROID_KEYSTORE_PASSWORD`, the same for
+the store and the key). Both are set since 2026-12-06; the owner keeps
+the keystore. An app from before that has the debug key and must be
+removed once. Without the secrets (a fork), each nightly has to be
+uninstalled before the next one goes on.
 
 The version code is the CI's run number, which nightlies and tags count
 together, so any newer build, nightly or release, installs over any
@@ -65,8 +67,10 @@ changes that. To go back to an older build:
    it, and the launcher says once that it is older than the build that
    ran last (`last_build`, docs/launcher.md).
 
-With a cable, `adb install -r -d app.apk` does it in one step: the APK
-is a debug build, and Android lets those go back.
+With a cable, `adb install -r -d app.apk` does it in one step for debug
+APKs (nightlies), since Android lets debug builds go back. Note that
+`adb shell run-as` also works only with debug APKs, not with tagged
+release APKs.
 
 ## How it differs from the desktop
 
@@ -99,7 +103,9 @@ is a debug build, and Android lets those go back.
   `jniLibs/<abi>/`. Because Android 10+ blocks executing files from the
   app's data directory, `runtime/android.c` looks up `nativeLibraryDir`
   (`android_lib_dir()`), and `runtime/module_tcc.c` runs `libclang.so`
-  and `liblld.so` from there with `LD_LIBRARY_PATH` and `TMPDIR` set.
+  and `liblld.so` from there via `pipe2`, `fork` and `execve` (since
+  SDL3 has no `SDL_CreateProcess` backend on Android) with
+  `LD_LIBRARY_PATH` and `TMPDIR` set.
   `liblld.so` runs with `-flavor gnu -shared -Bsymbolic -z
   max-page-size=16384` against `libmain.so` so `game.so` resolves
   runtime and C library symbols from `libmain.so` and keeps 16 KiB ELF

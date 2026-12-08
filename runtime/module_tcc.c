@@ -18,7 +18,11 @@
 #include <strings.h>
 #include <time.h>
 #ifdef __ANDROID__
+#include <errno.h>
+#include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 #endif
 
 #include <SDL3/SDL.h>
@@ -355,12 +359,12 @@ bool module_gcc_wanted(const char *gen_dir)
 
 /* Runs a program to its end; its output goes to the log, the last line
  * into err. */
-static bool run(const char *const *args, SDL_Environment *env, char *err, size_t errsz)
+static bool run(const char *const *args, const char *const *envp, char *err, size_t errsz)
 {
     size_t n = 0;
     int code = -1;
 #ifdef _WIN32
-    (void)env;
+    (void)envp;
     /* the toolchain's DLLs lie in gcc/bin, which cc1 deeper down does not
      * search; and started through SDL, every gcc would open a console
      * window of its own from a launcher that has none */
@@ -371,11 +375,66 @@ static bool run(const char *const *args, SDL_Environment *env, char *err, size_t
         snprintf(err, errsz, "cannot start %s: Windows error %d", args[0], code);
         return false;
     }
+#elif defined(__ANDROID__)
+    /* SDL3 does not implement SDL_CreateProcess on Android, so launch the
+     * bundled compiler tools directly with pipe2 + fork + execve. */
+    int pfd[2];
+    if (pipe2(pfd, O_CLOEXEC) != 0) {
+        snprintf(err, errsz, "cannot create pipe for %s: %s", args[0], strerror(errno));
+        return false;
+    }
+    pid_t pid = fork();
+    if (pid < 0) {
+        int e = errno;
+        close(pfd[0]);
+        close(pfd[1]);
+        snprintf(err, errsz, "cannot fork for %s: %s", args[0], strerror(e));
+        return false;
+    }
+    if (pid == 0) {
+        dup2(pfd[1], STDOUT_FILENO);
+        dup2(pfd[1], STDERR_FILENO);
+        close(pfd[0]);
+        close(pfd[1]);
+        execve(args[0], (char *const *)args, (char *const *)envp);
+        _exit(127);
+    }
+    close(pfd[1]);
+    size_t cap = 4096;
+    char *out = malloc(cap);
+    if (!out) {
+        close(pfd[0]);
+        while (waitpid(pid, NULL, 0) < 0 && errno == EINTR) {}
+        snprintf(err, errsz, "out of memory reading output of %s", args[0]);
+        return false;
+    }
+    for (;;) {
+        if (n + 1 >= cap) {
+            cap *= 2;
+            char *bigger = realloc(out, cap);
+            if (!bigger)
+                break;
+            out = bigger;
+        }
+        ssize_t r = read(pfd[0], out + n, cap - 1 - n);
+        if (r > 0)
+            n += (size_t)r;
+        else if (r == 0 || (r < 0 && errno != EINTR))
+            break;
+    }
+    close(pfd[0]);
+    int status = 0;
+    while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {}
+    if (WIFEXITED(status))
+        code = WEXITSTATUS(status);
+    else if (WIFSIGNALED(status))
+        code = 128 + WTERMSIG(status);
+    if (out)
+        out[n] = 0;
 #else
+    (void)envp;
     SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
-    if (env)
-        SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
     SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
     SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
     SDL_Process *proc = SDL_CreateProcessWithProperties(props);
@@ -402,7 +461,7 @@ static bool run(const char *const *args, SDL_Environment *env, char *err, size_t
     }
     if (code != 0)
         snprintf(err, errsz, "%s failed (%d): %s", args[0], code, last[0] ? last : "no message");
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__ANDROID__)
     free(out);
 #else
     SDL_free(out);
@@ -412,7 +471,7 @@ static bool run(const char *const *args, SDL_Environment *env, char *err, size_t
 
 typedef struct {
     const char *gcc, *b, *inc, *rt, *gen_inc, *addr_inc;
-    SDL_Environment *env;
+    const char *const *envp;
     char **src, **obj;
     int n;
     SDL_AtomicInt next, failed;
@@ -450,7 +509,7 @@ static int SDLCALL compile_files(void *data)
                               "-c", "-o", j->obj[i], j->src[i], NULL};
 #endif
         char err[1024];
-        if (!run(args, j->env, err, sizeof err)) {
+        if (!run(args, j->envp, err, sizeof err)) {
             SDL_LockMutex(j->lock);
             if (!SDL_GetAtomicInt(&j->failed))
                 snprintf(j->err, sizeof j->err, "%s", err);
@@ -616,25 +675,24 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
 
     /* three quarters of the cores, so the machine stays usable meanwhile */
     int jobs = SDL_GetNumLogicalCPUCores() * 3 / 4;
-    SDL_Environment *env = NULL;
+    const char *const *envp = NULL;
 #ifdef __ANDROID__
     /* Each clang process maps LLVM and holds an AST; cap at 4 so Android's
      * memory killer leaves the app alone during compilation. */
     if (jobs > 4)
         jobs = 4;
-    env = SDL_CreateEnvironment(true);
-    char lib_dir[1100];
+    char lib_dir[1100], env_ld[1200], env_tmp[2200];
     snprintf(lib_dir, sizeof lib_dir, "%s", bin);
     size_t lib_len = strlen(lib_dir);
     if (lib_len > 1 && lib_dir[lib_len - 1] == '/')
         lib_dir[lib_len - 1] = 0;
-    if (env) {
-        SDL_SetEnvironmentVariable(env, "LD_LIBRARY_PATH", lib_dir, true);
-        snprintf(tmp, sizeof tmp, "%s/gcc/tmp", gen_dir);
-        SDL_CreateDirectory(tmp);
-        SDL_SetEnvironmentVariable(env, "TMPDIR", tmp, true);
-    }
-    j.env = env;
+    snprintf(env_ld, sizeof env_ld, "LD_LIBRARY_PATH=%s", lib_dir);
+    snprintf(tmp, sizeof tmp, "%s/gcc/tmp", gen_dir);
+    SDL_CreateDirectory(tmp);
+    snprintf(env_tmp, sizeof env_tmp, "TMPDIR=%s", tmp);
+    const char *android_env[] = {env_ld, env_tmp, NULL};
+    envp = android_env;
+    j.envp = envp;
 #endif
     jobs = jobs < 1 ? 1 : jobs > 64 ? 64 : jobs > j.n ? j.n : jobs;
     if (ok) {
@@ -697,9 +755,7 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
         args[na++] = j.obj[i];
     args[na] = NULL;
 #endif
-    ok = ok && run(args, env, err, errsz);
-    if (env)
-        SDL_DestroyEnvironment(env);
+    ok = ok && run(args, envp, err, errsz);
     free(args);
     for (int i = 0; i < j.n; i++) {
         SDL_free(j.src[i]);

@@ -1,8 +1,9 @@
 #!/bin/sh
-# Builds the Android app (docs/android.md): a debug APK for the ABIs given,
-# x86_64 for the emulator and arm64-v8a for phones by default.
+# Builds the Android app (docs/android.md): a debug APK by default (or release
+# with BUILD_TYPE=release) for the ABIs given, x86_64 for the emulator and
+# arm64-v8a for phones by default.
 #
-#   tools/android.sh [x86_64,arm64-v8a]
+#   [BUILD_TYPE=debug|release] tools/android.sh [x86_64,arm64-v8a]
 #
 # Needs the Android SDK with NDK 30 and CMake 4.1.2 (ANDROID_HOME, else
 # where Android Studio puts it) and a JDK (JAVA_HOME, else Android Studio's).
@@ -66,7 +67,13 @@ cp -R "$OUT/SDL3-$SDL_VERSION/android-project/gradlew" \
       "$OUT/SDL3-$SDL_VERSION/android-project/gradle" "$OUT/wrapper/"
 sed -i.bak "s|gradle-[0-9.]*-bin.zip|gradle-$GRADLE_VERSION-bin.zip|" \
     "$OUT/wrapper/gradle/wrapper/gradle-wrapper.properties"
+BUILD_TYPE=${BUILD_TYPE:-debug}
+case "$BUILD_TYPE" in
+    debug) task=assembleDebug; apk=$OUT/gradle/app/outputs/apk/debug/app-debug.apk ;;
+    release) task=assembleRelease; apk=$OUT/gradle/app/outputs/apk/release/app-release.apk ;;
+    *) echo "unknown BUILD_TYPE: $BUILD_TYPE (use debug or release)" >&2; exit 1 ;;
+esac
 "$OUT/wrapper/gradlew" -p android -PsdlVersion=$SDL_VERSION -Pabis="$ABIS" \
     -PappVersion="${VERSION:-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}" \
-    -PversionCode="${VERSION_CODE:-1}" assembleDebug
-echo "$OUT/gradle/app/outputs/apk/debug/app-debug.apk"
+    -PversionCode="${VERSION_CODE:-1}" "$task"
+echo "$apk"

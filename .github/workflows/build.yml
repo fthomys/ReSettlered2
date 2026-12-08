@@ -231,9 +231,14 @@ jobs:
             echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
             export S2R_KEYSTORE="$RUNNER_TEMP/release.jks"
           fi
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            export BUILD_TYPE=release
+          else
+            export BUILD_TYPE=debug
+          fi
           tools/android.sh arm64-v8a,x86_64
           mkdir -p dist
-          cp build/android/gradle/app/outputs/apk/debug/app-debug.apk \
+          cp "build/android/gradle/app/outputs/apk/$BUILD_TYPE/app-$BUILD_TYPE.apk" \
             "dist/ReSettlered2-$VERSION-android.apk"
       - uses: actions/upload-artifact@v7
         with:

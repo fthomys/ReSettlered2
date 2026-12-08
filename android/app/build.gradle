@@ -43,6 +43,13 @@ android {
             }
         }
     }
+    buildTypes {
+        release {
+            // Share the signing config with debug so releases and nightlies
+            // install over each other, with a fallback key for fork builds.
+            signingConfig = signingConfigs.debug
+        }
+    }
     externalNativeBuild {
         cmake {
             path = 'CMakeLists.txt'
