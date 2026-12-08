@@ -16,14 +16,22 @@
 /* Errors end the recompile. The launcher sets a handler that returns to
  * it instead of exiting; it must not return. */
 extern void (*rc_fatal_handler)(const char *msg);
-_Noreturn void rc_fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+/* MinGW's gcc checks "printf" formats against the old msvcrt, which knew
+ * no %zu; these functions format through UCRT's vsnprintf, which does */
+#if defined(__MINGW32__) && !defined(__clang__)
+#define PRINTF_LIKE(f, a) __attribute__((format(gnu_printf, f, a)))
+#else
+#define PRINTF_LIKE(f, a) __attribute__((format(printf, f, a)))
+#endif
+
+_Noreturn void rc_fatal(const char *fmt, ...) PRINTF_LIKE(1, 2);
 void *xmalloc(size_t n);
 void *xcalloc(size_t n, size_t m);
 void *xrealloc(void *p, size_t n);
 char *xstrdup(const char *s);
 
 /* Strings of one generated function; freed together by arena_reset(). */
-char *af(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+char *af(const char *fmt, ...) PRINTF_LIKE(1, 2);
 char *avf(const char *fmt, va_list ap);
 char *astrdup(const char *s);
 void arena_reset(void);
@@ -34,7 +42,7 @@ typedef struct {
 } Buf;
 void buf_add(Buf *b, const char *s);
 void buf_addn(Buf *b, const char *s, size_t n);
-void buf_addf(Buf *b, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+void buf_addf(Buf *b, const char *fmt, ...) PRINTF_LIKE(2, 3);
 void buf_free(Buf *b);
 
 typedef struct {
@@ -193,7 +201,7 @@ void an_run(Analyzer *an, const uint32_t *extra, size_t nextra, const uint32_t *
 /* decodes what the seeds reach, without guessing at code elsewhere, and
  * adds it; for the drivers */
 void an_explore_merge(Analyzer *an, const uint32_t *seeds, size_t n);
-void an_log(Analyzer *an, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+void an_log(Analyzer *an, const char *fmt, ...) PRINTF_LIKE(2, 3);
 bool is_jcc(const char *mn);
 bool is_loop(const char *mn);
 bool img_is_code(const Image *img, uint32_t a);

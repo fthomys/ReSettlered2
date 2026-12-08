@@ -36,13 +36,13 @@ typedef struct {
  * calligraphic strokes of a book face, readable in long German lines.
  * Titles in the blackletter of the logo and of the game's own title. */
 static Font fonts[FONT_COUNT] = {
-    [FONT_BODY] = {font_alegreya_regular, 19},
-    [FONT_SMALL] = {font_alegreya_regular, 15.5f},
-    [FONT_BUTTON] = {font_alegreya_bold, 18},
-    [FONT_PAGE] = {font_unifraktur, 34},
-    [FONT_PAGE_NUMERAL] = {font_cinzel, 30},
-    [FONT_TITLE] = {font_unifraktur, 58},
-    [FONT_NUMERAL] = {font_cinzel, 54},
+    [FONT_BODY] = {.ttf = font_alegreya_regular, .size = 19},
+    [FONT_SMALL] = {.ttf = font_alegreya_regular, .size = 15.5f},
+    [FONT_BUTTON] = {.ttf = font_alegreya_bold, .size = 18},
+    [FONT_PAGE] = {.ttf = font_unifraktur, .size = 34},
+    [FONT_PAGE_NUMERAL] = {.ttf = font_cinzel, .size = 30},
+    [FONT_TITLE] = {.ttf = font_unifraktur, .size = 58},
+    [FONT_NUMERAL] = {.ttf = font_cinzel, .size = 54},
 };
 
 static SDL_Window *window;
