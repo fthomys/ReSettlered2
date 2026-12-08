@@ -183,7 +183,10 @@ release APKs.
 
 ## Testing with adb
 
-The app takes a command line from the intent extra `args`. Without the
+A debug build takes a command line from the intent extra `args`.
+Release builds ignore it: the activity is exported, so any app could
+start it with options such as `--user-dir`, `--script` or `--gen`, the
+last of which has TinyCC compile C from that folder. Without the
 picker, a test copies the game into the app's storage and imports it
 with `--install`:
 
