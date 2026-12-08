@@ -5,27 +5,27 @@ test and debug: [docs/development.md](docs/development.md).
 
 ## Rules
 
-- **No emulation.** The game's code is recompiled to C; DOS, DOS/4GW, the
-  BIOS and the hardware are native C in `runtime/`. No DOSBox, no CPU
-  interpreter.
-- **No game files.** Never commit anything of the game or made from it:
+- The game's code is recompiled to C; DOS, DOS/4GW, the BIOS and the
+  hardware are native C in `runtime/`. Neither DOSBox nor a CPU
+  interpreter runs the game.
+- Never commit anything of the game or made from it:
   `orig*/`, `gen/`, `build/`, `*.EXE`, `*.DAT` and the rest in
   `.gitignore`. The same goes for its artwork: the logo and icons in
   `assets/` are our own (`tools/logo.py`).
-- **Maps** in `maps/` must be free to share: made for the project or
+- Maps in `maps/` must be free to share: made for the project or
   licensed for it ([maps/README.md](maps/README.md)). Never the game's own,
   never those of Die Siedler DS.
-- **Addresses** of the game go into `config/<version>.json` or
+- Addresses of the game go into `config/<version>.json` or
   `patches/s2/<version>/addr.h`, never into `runtime/` or the patch code.
   A new address goes into the table of every version
   (`tools/addrmap.py` maps it). Addresses in docs and comments are the
   German 1.51's.
-- **Text the player sees** goes into `patches/s2/lang_en.c` and
+- Text the player sees goes into `patches/s2/lang_en.c` and
   `lang_de.c` (through `lang()`); the launcher's into
   `runtime/launcher_en.c` and `launcher_de.c` (through `tr()`).
-- **Gameplay changes are patches** in `runtime/patchlist.h`, switchable,
+- Gameplay changes are patches in `runtime/patchlist.h`, switchable,
   and off by default when they change how the game plays.
-- **Tests never use your real data or Discord.** Scripts that click
+- Tests never use your real data or Discord. Scripts that click
   settings run with `--user-dir` in a scratch folder; Discord only through
   `tests/discord-standin.py` (`S2R_DISCORD_DIR`).
 

@@ -6,19 +6,19 @@ to a platform.
 
 ## What every port needs
 
-- **A 64-bit little-endian host.** Guest memory is one 4 GiB + 64 KiB
+- A 64-bit little-endian host. Guest memory is one 4 GiB + 64 KiB
   reservation at the fixed host address `MEMBASE` (0x100000000000), so a
   guest pointer is an offset into it (`runtime/cpu.h`). That address is in
   the user address space of 64-bit Windows 8.1 and later and of macOS on
   Intel and Apple Silicon.
-- **x87 registers in `fpreg`.** `long double` on x86-64 Linux and macOS,
+- x87 registers in `fpreg`. `long double` on x86-64 Linux and macOS,
   the guest's own 80-bit format; `double` everywhere else, Windows
   included, where `FLD80`/`FST80` convert. The runtime and the code TinyCC
   compiles must agree on the layout of `cpu`, and MinGW's `long double` has
   80 bits where TinyCC's on Windows has 64. The game barely uses the FPU;
   the 80-bit operands are spills in Watcom's maths library, which a
   `double` survives.
-- **GNU C.** The generated code and the runtime use `__attribute__`,
+- GNU C. The generated code and the runtime use `__attribute__`,
   `__builtin_expect`, weak symbols and `-fwrapv`/`-fno-strict-aliasing`.
   GCC or Clang, not MSVC.
 

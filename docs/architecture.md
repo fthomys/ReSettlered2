@@ -261,14 +261,14 @@ a switch back to bank 0 counts as the end of a frame.
 
 Two more layers can come with a frame:
 
-- **A separate map** (`video_frame_map`). With `map_scale` set apart from
+- A separate map (`video_frame_map`). With `map_scale` set apart from
   the UI, `zoom.c` lets the main map view render into a larger `mod_alloc`
   bitmap during `FN_RENDER_MAP` and puts the game's pointers back after.
   The UI's map area holds palette index 0xFC as a transparency key.
   `video.c` converts only frames that changed, straight into the staging
   buffer of `platform_sdl.c`, which draws the map texture behind the UI
   with GPU zoom and smooth scrolling. `FN_MAP_EVENT` maps clicks back.
-- **A shift** (`video_frame_shift`). The map is drawn a fraction of a game
+- A shift (`video_frame_shift`). The map is drawn a fraction of a game
   pixel further on than the game drew it, where a game pixel covers more
   than one and a half of the display's. `video.c` compares the screen with
   the map's own picture and hands on a mask, so the toolbar, windows and

@@ -111,18 +111,18 @@ builds the module there. `gen/gcc/built.txt` or `failed.txt` hold
 failed build is not tried again until the next translation. The game then
 runs on TinyCC and the launcher says so once.
 
-- **TinyCC** sees only headers that come with the program
+- TinyCC sees only headers that come with the program
   (`runtime/tcclibc/`, its own `include/`). Runtime and C library
   functions reach the game code through `tcc_add_symbol` (`exports` in
   `module_tcc.c`). It does not inline `static inline` functions, and its
   ARM64 assembler has no `.incbin`, so the module reads `image.bin` from
   the file.
-- **Windows and TinyCC**: the game code takes the runtime's functions and
+- Windows and TinyCC: the game code takes the runtime's functions and
   variables like a program from a DLL. Variables need
   `__declspec(dllimport)` (`RT_DATA` in `runtime/cpu.h`) in every
   declaration, the recompiler's too. A missing one links without a word
   and reads the import entry's address instead of the value.
-- **The gcc module** takes all of `gen/` and the version's patches, largest
+- The gcc module takes all of `gen/` and the version's patches, largest
   file first, on three quarters of the cores. On Windows the program
   writes `gen/gcc/imports.c` with a pointer `__imp_NAME` per export and a
   table it fills after loading (`gcc_open`), since `ucrtbase.dll` lacks

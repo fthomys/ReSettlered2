@@ -1,8 +1,7 @@
 # Privacy
 
-ReSettlered II has no accounts, no telemetry and no analytics. It sends
-nothing about you or your games to the project. It goes online only in
-the cases below, and only to GitHub.
+ReSettlered II collects no data about you or your games. It goes online
+only in the cases below, and only to GitHub.
 
 | When | To | What happens |
 |---|---|---|

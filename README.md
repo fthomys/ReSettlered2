@@ -5,8 +5,8 @@
 <h1 align="center">ReSettlered II</h1>
 
 <p align="center">
-  <b><em>Die Siedler II Gold Edition</em> (<em>The Settlers II</em>, DOS, 1997), recompiled to native code
-  for Windows, Linux, macOS and Android. No DOSBox, no emulator: the game's own code runs as compiled C.</b>
+  <b><em>Die Siedler II Gold Edition</em> (<em>The Settlers II</em>, DOS, 1997) for Windows, Linux, macOS and Android.
+  The game's own code is translated to C and runs without DOSBox or an emulator.</b>
 </p>
 
 <p align="center">
@@ -53,62 +53,61 @@
 
 ## Features
 
-### On today's screens
-- **Any window size** up to 6144×3840, 21:9 and 32:9 included. The map,
-  its frame and the toolbar fill the window, also when you resize it in a
-  running game.
-- **UI and map scale apart:** menus and windows at one size, the map at
-  another.
-- **Wheel zoom** from 100% to 600%, around the pointer.
-- **A smooth picture:** the game draws at your display's refresh rate,
-  and the map scrolls by fractions of a pixel.
-- **Window or borderless fullscreen**, switched with Alt+Enter.
+### Screen
+- The game fills the window at any size up to 6144×3840, 21:9 and 32:9
+  included, also when you resize the window during a game.
+- Menus and windows can have a different scale than the map.
+- The mouse wheel zooms the map from 100% to 600% around the pointer.
+- The game draws at the display's refresh rate, and the map scrolls by
+  fractions of a pixel.
+- Alt+Enter switches between a window and borderless fullscreen.
 
-### Patches you choose
-- **Every change to the game can be switched off**, and what is off plays
-  as in 1996. The whole list: [docs/patches.md](docs/patches.md).
-- **Comfort patches, on by default:** scroll with the arrow keys or W, A,
-  S, D, drag the map with the middle or right button, wheel zoom, game
-  speed up to 4x with V.
-- **Game patches and fixes, off by default:** seafaring in free games with
-  generated harbour sites, and fixes for faults of the ship transport.
-  They ask before they switch on.
-- **Cheats:** every chapter of the Roman campaign or every land of the
-  world campaign open, without touching your progress.
-- Switch them on the ReSettlered II page of the main menu, in a game with
-  Alt+O, or in the launcher.
+### Patches
+- Each change to the game is a switch; with it off, that part plays as in
+  1996. The list is in [docs/patches.md](docs/patches.md).
+- On by default: scrolling with the arrow keys or W, A, S, D, dragging the
+  map with the middle or right button, the wheel zoom, and game speed up
+  to 4x with V.
+- Off by default, with a question before they switch on: seafaring in
+  free games with generated harbour sites, and fixes for the ship
+  transport.
+- Cheats open every chapter of the Roman campaign or every land of the
+  world campaign; the saved progress stays as it is.
+- The switches are on the ReSettlered II page of the main menu, in a game
+  under Alt+O, and in the launcher.
 
 ### Music
-- **The original FM music:** the game's own sound drivers are recompiled
-  too and play through a model of the OPL3 chip.
-- **General MIDI** with a SoundFont. The launcher downloads GeneralUser GS
-  or takes a `.sf2` of your own.
-- **The two pieces of Die Siedler DS**, from your own cartridge image.
+- FM music from the game's own sound drivers, recompiled and played
+  through a model of the OPL3 chip.
+- General MIDI with a SoundFont. The launcher downloads GeneralUser GS or
+  takes a `.sf2` file of yours.
+- The two music pieces of Die Siedler DS, taken from your own cartridge
+  image.
 
-### More maps
-- **Korobo**, a map for 7 players with harbour sites, made for ReSettlered
-  II. The map chooser lists it under "ReSettlered".
-- **106 maps of Die Siedler DS**, taken from your own cartridge image and
+### Maps
+- Korobo, a map for 7 players with harbour sites, made for this project.
+  The map chooser lists it under "ReSettlered".
+- 106 maps of Die Siedler DS, taken from your own cartridge image and
   listed under "Siedler DS".
 
-### The launcher
-- **Choose your game folder once.** The launcher checks the version,
-  copies the game and translates `S2.EXE`. On Windows, Linux and Android a
-  bundled compiler then builds the fast version, once per version.
-- **Updates from GitHub:** it looks for a new release at every start.
-  Settings can switch to the nightly or turn the check off.
-- **German or English**, as the game.
+### Launcher
+- You choose the game folder once. The launcher checks the version,
+  copies the game and translates `S2.EXE`; on Windows, Linux and Android a
+  bundled compiler then builds the faster version, once per version.
+- It looks for a new release on GitHub at every start. Settings switches
+  it to the nightly or turns the check off.
+- It speaks German or English, like the game.
 
 ### Discord
-- **Shows what you play** under your name: the main menu, or the kind of
-  game with its map and time. Switch it off on the game's ReSettlered II
-  page, under Settings.
+- While Discord runs, your status shows the main menu, or the kind of game
+  with its map and the time played. The switch is on the game's
+  ReSettlered II page, under Settings.
 
 ### Android (early test)
-- **The same launcher as an app**: it translates the game on the phone.
-  A tap is a left click, holding still a right click; one finger scrolls,
-  two fingers zoom. It runs on a Galaxy S26 Ultra, a Galaxy Tab S11 and
-  in the emulator ([docs/android.md](docs/android.md)).
+- The launcher runs as an app and translates the game on the device. A
+  tap is a left click and holding still a right click; one finger
+  scrolls, two fingers zoom. Tested on a Galaxy S26 Ultra, a Galaxy Tab
+  S11 and the emulator ([docs/android.md](docs/android.md)).
 
 Not there yet: the intro video (no player for its format) and the map
 editor. Everything open is in the [roadmap](docs/roadmap.md).
@@ -160,15 +159,15 @@ Only the European cartridge (AUZP) has been tried.
 
 ## Common problems
 
-- **No music.** General MIDI needs a SoundFont: in the launcher,
-  **Settings**, **SoundFont**, **Download**. Or set the music to FM.
-- **The launcher refuses the game folder.** Only the three versions of
-  1.51 above work; another version or a changed `S2.EXE` is refused.
-- **"Intro" in the main menu ends the game.** There is no video player
-  yet; the launcher starts the game again.
-- **Android's folder picker refuses the folder.** It does not take the top
-  of the storage or `Download` itself; put the game into a folder of its
-  own.
+- If there is no music, General MIDI is missing its SoundFont: in the
+  launcher, **Settings**, **SoundFont**, **Download**. Or set the music to
+  FM.
+- If the launcher refuses the game folder, the copy is another version
+  or its `S2.EXE` was changed. Only the three versions of 1.51 above work.
+- "Intro" in the main menu ends the game, since there is no video player
+  yet. The launcher starts the game again.
+- Android's folder picker does not take the top of the storage or
+  `Download` itself. Put the game into a folder of its own.
 
 If it is none of these, see [Reporting problems](#reporting-problems).
 
