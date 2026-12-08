@@ -175,6 +175,7 @@ typedef enum {
     T_TRANSLATE_FAILED,
     T_GAME_FAILED,
     T_GAME_CRASHED,         /* %d: exit code */
+    T_GAME_NOT_STARTED,
     T_SEE_LOG,
     T_UPDATE_AVAILABLE,     /* %s: the version */
     T_UPDATE_BUTTON,

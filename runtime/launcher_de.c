@@ -158,6 +158,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_TRANSLATE_FAILED] = "Das Übersetzen von S2.EXE ist fehlgeschlagen.",
     [T_GAME_FAILED] = "Das Spiel wurde mit einem Fehler beendet:",
     [T_GAME_CRASHED] = "Das Spiel wurde unerwartet beendet (Code %d).",
+    [T_GAME_NOT_STARTED] = "Das Spiel konnte nicht gestartet werden:",
     [T_SEE_LOG] = "Einzelheiten stehen im Log.",
     [T_UPDATE_AVAILABLE] = "ReSettlered II %s ist verfügbar.",
     [T_UPDATE_BUTTON] = "Aktualisieren",

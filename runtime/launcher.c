@@ -1067,9 +1067,7 @@ static void start_game(void)
     SDL_DestroyProperties(props);
     if (!child.proc) {
         WARN("cannot start the game: %s", SDL_GetError());
-        char text[256];
-        snprintf(text, sizeof text, tr(T_GAME_CRASHED), -1);
-        show_error(text, SDL_GetError());
+        show_error(tr(T_GAME_NOT_STARTED), SDL_GetError());
         return;
     }
     INFO("started the game");

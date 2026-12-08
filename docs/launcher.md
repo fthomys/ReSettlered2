@@ -337,7 +337,9 @@ builds a small module with the bundle as a check.
      The window hides meanwhile, reads what the game prints and comes
      back when it ends: with the runtime's fatal error, or the game's
      own "CRITICAL ERROR" and "OUTER MAIN LOOP ERROR" lines, or a crash's
-     exit code. On exit code 2 (Intro) and 3 it starts the game again at
+     exit code. When the process cannot be started at all, the error
+     window says so and shows the system's reason, not a crash with code
+     -1. On exit code 2 (Intro) and 3 it starts the game again at
      once, as `SIEDLER2.EXE` did around its videos. Both processes append
      to the same `resettlered.log`; the game's console lines go there too
      (as `game:`), which they did not before.
