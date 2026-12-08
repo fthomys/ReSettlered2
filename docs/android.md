@@ -145,14 +145,18 @@ release APKs.
 - **Menus**: they are 640x480 pictures. They sit in the middle of the
   screen, and the sides show the picture blurred and darkened instead of
   black bars. The buttons are hidden there.
-- **Resolution**: by default the game gets 480 lines, as wide as the
-  screen. The resolution menu offers 480, 540, 600, 720, 900 and 1080
-  lines, always at the screen's shape. A saved size keeps only its
-  lines: the width is the screen's at every start, so a size chosen on
-  another phone or with the old touch bar leaves no bars. The width is
-  rounded down to 8 pixels; the few pixels left over are a stretch of
-  the picture, not a border. The game's own three sizes are 4:3 and
-  leave stone at the sides; only the 640x480 menus get blurred ones.
+- **Resolution**: by default dynamic resolution is on with auto UI scale,
+  targeting 480 lines as wide as the screen. The ReSettlered II settings
+  (both in the options menu and in the live overlay) expose Dynamic
+  resolution, UI scale and Map scale on Android too. The game's own
+  resolution menu hides the three 4:3 modes (`640x480`, `800x600`,
+  `1024x768`) and lists percentage scales (`100%` to `300%` plus the
+  exact 480-line auto scale when it sits between steps, e.g. `225%` on
+  1080p), always at the screen's aspect ratio. Startup always selects
+  mode `0x107` so an earlier 4:3 pick never sticks. A saved size keeps
+  only its lines: the width is the screen's at every start, rounded down
+  to 8 pixels; the few pixels left over are a stretch of the picture,
+  not a border.
 - **Back** is Escape, in the launcher and in the game.
 - **The launcher's layout** fills the screen: its design is 400 pixels
   high and as wide as the screen (`ui_compact` in `runtime/ui.c`), with

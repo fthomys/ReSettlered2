@@ -147,7 +147,10 @@ static Pref prefs[NPREFS] = {
 
 /* A phone is always on the whole screen and has no Discord client */
 #ifdef __ANDROID__
-static const int shown_prefs[] = {PREF_MAP_SCALE, PREF_SCALING, PREF_MUSIC, PREF_FPS};
+static const int shown_prefs[] = {
+    PREF_DYNAMIC_RES, PREF_UI_SCALE, PREF_MAP_SCALE,
+    PREF_SCALING, PREF_MUSIC, PREF_FPS
+};
 #else
 static const int shown_prefs[] = {
     PREF_FULLSCREEN, PREF_DYNAMIC_RES, PREF_UI_SCALE, PREF_MAP_SCALE,

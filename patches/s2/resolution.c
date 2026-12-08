@@ -9,11 +9,11 @@
  * modern sizes that all choose index 3, each with its own size. The size
  * is kept in SAVE\S2R_RES.TXT next to the game's digit.
  *
- * With the screen size known the buttons are the screen at 100% to 300%:
+ * With the screen size known the buttons are the screen at 100% to 300%
+ * (plus the full-height 480-line scale on phones when not in that list):
  * the game draws at the smaller size and the window scales it up, so a
  * large screen does not make everything tiny. Otherwise (headless) they
- * are common sizes. A phone counts in lines instead, from the game's 480
- * up, always as wide as the screen. */
+ * are common sizes. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,12 +44,10 @@ static const Size common[] = {
     {3840, 2160, 0, 0},
 };
 static const int scales[] = {100, 125, 150, 175, 200, 250, 300};
-#ifdef __ANDROID__
-static const int phone_lines[] = {480, 540, 600, 720, 900, 1080};
-#endif
 
-/* Up to 5 rows in two columns: the game's three buttons and 7 more */
-#define MAX_SIZES 7
+/* Up to 5 rows in two columns: on desktop the game's three buttons plus 7,
+ * on Android up to 8 scale buttons (slot 0 replaces the 4:3 buttons). */
+#define MAX_SIZES 8
 static Size sizes[MAX_SIZES];
 static int nsizes;
 static uint32_t label_addrs[MAX_SIZES]; /* guest strings for added buttons */
@@ -107,6 +105,11 @@ static void add_size(int w, int h, int percent)
  * RES.DAT, so existing players do not lose their chosen resolution. */
 int resolution_dynamic_default(void)
 {
+#ifdef __ANDROID__
+    /* Phones never offer 4:3 modes; recover if an older run saved one. */
+    if (saved_res_dat >= 0 && saved_res_dat < 3)
+        return 1;
+#endif
     return (!size_saved && saved_res_dat != 1) ? 1 : 0;
 }
 
@@ -433,26 +436,23 @@ static void rebuild_sizes(void)
      * smaller scales, add_size() drops the ones that do not fit. */
     bool screen = sw >= 640 && sh >= 480;
     nsizes = 0;
-#ifdef __ANDROID__
-    if (screen) {
-        for (unsigned k = 0; k < sizeof phone_lines / sizeof phone_lines[0]; k++) {
-            int w, h;
-            if (phone_lines[k] > sh)
-                break;
-            scaled_from(sw, sh, sh * 100 / phone_lines[k], &w, &h);
-            add_size(w, h, 0);
-        }
-    } else
-#else
     if (screen) {
         for (unsigned k = 0; k < sizeof scales / sizeof scales[0]; k++) {
             int w, h;
             scaled_from(sw, sh, scales[k], &w, &h);
             add_size(w, h, scales[k]);
         }
-    } else
+#ifdef __ANDROID__
+        /* Ensure the maximum 480-line phone scale (e.g. 225% on 1080p) appears
+         * even when it falls between the fixed percentage steps. */
+        int auto_pct = auto_ui_scale(sh);
+        if (auto_pct > 100) {
+            int w, h;
+            compute_scaled(sw, sh, auto_pct, &w, &h);
+            add_size(w, h, auto_pct);
+        }
 #endif
-    {
+    } else {
         for (unsigned k = 0; k < sizeof common / sizeof common[0]; k++)
             add_size(common[k].w, common[k].h, 0);
     }
@@ -469,13 +469,22 @@ static void rebuild_sizes(void)
     custom = (Size){(int)video_custom_w, (int)video_custom_h, current, custom_label};
 
     /* One column at x 220 as in the game while everything fits into five
-     * rows, otherwise two. */
+     * rows, otherwise two. On Android slot 0 reuses the first descriptor
+     * of RES_BUTTONS and the 4:3 modes stay hidden. */
+#ifdef __ANDROID__
+    int total = nsizes > 0 ? nsizes : 1;
+    int first_extra = 1;
+    int base_slot = 0;
+#else
     int total = 3 + nsizes;
+    int first_extra = 0;
+    int base_slot = 3;
+#endif
     int x0 = total <= 5 ? 220 : 110, x1 = 330;
     for (int i = 0; i < 3; i++)
         WW(RES_BUTTONS + DESC_SIZE * i, (uint16_t)x0);
-    for (int i = 0; i < nsizes; i++) {
-        int slot = 3 + i;
+    for (int i = first_extra; i < nsizes; i++) {
+        int slot = base_slot + i;
         uint32_t d = descs + DESC_SIZE * i;
         memcpy(MEM + d, MEM + RES_BUTTONS, DESC_SIZE);
         WW(d + 0, (uint16_t)(slot < 5 ? x0 : x1));
@@ -496,6 +505,9 @@ static bool event(uint32_t page, uint16_t *item)
         custom = (Size){sizes[k].w, sizes[k].h, sizes[k].percent, custom_label};
         if (sizes[k].percent > 0) {
             settings_set("ui_scale", sizes[k].percent);
+#ifdef __ANDROID__
+            settings_set("dynamic_res", 1);
+#endif
         } else {
             settings_set("dynamic_res", 0);
             settings_set("ui_scale", 0);
@@ -594,12 +606,14 @@ static void init(void)
         int ui_scale = opt_ui_scale ? opt_ui_scale : settings_get("ui_scale", 0);
         if (opt_res || (is_dynamic() && sw > 0 && sh > 0) || (screen && ui_scale > 0))
             WW(RES_CHOICE, 3);
-#ifdef __ANDROID__
-        /* a phone starts at the screen-wide size, not the game's 640x480 */
-        if (!size_saved)
-            WW(RES_CHOICE, 3);
-#endif
     }
+#ifdef __ANDROID__
+    /* Phones always run widescreen mode 0x107 and hide the 4:3 buttons. */
+    WW(RES_CHOICE, 3);
+    WW(RES_BUTTONS + 14, ITEM_OURS);
+    WD(RES_BUTTONS + 8, TEXT_OURS);
+    WD(RES_BUTTONS + 16, TEXT_OURS);
+#endif
 
     rebuild_sizes();
     menu_hook(&hook);
@@ -613,7 +627,12 @@ MOD("resolution", init);
 static void add_buttons(uint32_t page)
 {
     CPU saved = cpu;
-    for (int i = 0; i < nsizes; i++) {
+#ifdef __ANDROID__
+    int first = 1;
+#else
+    int first = 0;
+#endif
+    for (int i = first; i < nsizes; i++) {
         EAX = 0x23;
         MOD_CALL(FN_WIDGET_ALLOC);
         if (!EAX)
@@ -637,6 +656,10 @@ MOD_REPLACE(FN_RES_MAX)
         add_buttons(ESI);
     }
     MOD_ORIGINAL(FN_RES_MAX);
+#ifdef __ANDROID__
+    if (ret == RET_MENU_MAX)
+        EAX = 0;    /* hide 800x600 and 1024x768; slot 0 holds sizes[0] */
+#endif
     if (ret == RET_STARTUP_MAX) {
         /* keep a saved index 3 instead of lowering it; start in mode 0x107
          * when dynamic resolution is active or a UI scale / --res override
@@ -649,9 +672,9 @@ MOD_REPLACE(FN_RES_MAX)
         if (opt_res || (is_dynamic() && sw > 0 && sh > 0) || (screen && ui_scale > 0))
             WW(RES_CHOICE, 3);
 #ifdef __ANDROID__
-        /* a phone starts at the screen-wide size, not the game's 640x480 */
-        if (!size_saved)
-            WW(RES_CHOICE, 3);
+        /* Always use widescreen mode 0x107 on Android, even if an earlier run
+         * saved a 4:3 index in RES.DAT. */
+        WW(RES_CHOICE, 3);
 #endif
         EAX = 3;
     }

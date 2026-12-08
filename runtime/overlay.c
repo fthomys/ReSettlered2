@@ -428,7 +428,7 @@ static void draw_settings_tab(float x, float y, float w, float h)
     float bh = compact ? 36.f : 32.f;
     float step = bh + 6.f;
 #ifdef __ANDROID__
-    int nrows = 4;
+    int nrows = 6;
 #else
     int nrows = 8;
 #endif
@@ -444,6 +444,7 @@ static void draw_settings_tab(float x, float y, float w, float h)
     if (ui_button(x, cy, bw, bh, label, BUTTON_GREEN))
         platform_set_fullscreen(!fs);
     cy += step;
+#endif
 
     int dyn = settings_get("dynamic_res", video_dynamic_default);
     snprintf(label, sizeof label, "%s: %s", tr_ov(OT_DYNAMIC_RES), tr_ov(dyn ? OT_ON : OT_OFF));
@@ -466,7 +467,6 @@ static void draw_settings_tab(float x, float y, float w, float h)
         platform_notify_change(PLATFORM_CHANGE_UI_SCALE);
     }
     cy += step;
-#endif
 
     int ms = opt_map_scale ? opt_map_scale : settings_get("map_scale", 0);
     if (ms > 0)
