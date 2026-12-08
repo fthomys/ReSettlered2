@@ -91,8 +91,16 @@ tables, including call tables with null slots (the AIL mixer has one).
   shared by two functions (a common epilogue below the entry) is reached
   with `goto L_entry` at the top.
 - Registers and flags live in the global `cpu` struct (`runtime/cpu.h`).
-  Flags are only computed where a later instruction reads them;
-  `Program.retlive` carries that information across calls.
+  Flags are only computed where a later instruction reads them. Across
+  calls, the flags a caller reads after a return become live at the
+  callee's returns, and the flags a function reads on entry before it
+  sets them, its own or ones it passes through to a return, become live
+  before each direct call of it and at each jump or fall-through into
+  it. Targets of indirect calls and jumps are taken to read none on
+  entry: assuming all of them would make every flag live everywhere.
+  Watcom's `int386x` helper reaches its `int N; ret` stub through
+  `push`/`ret`, which the analysis does not follow, so its CF counts as
+  passed through from the callers, which then compute it once more.
 - Guest memory is `MEM + address`, through `RB/RW/RD/WB/WW/WD`.
 - x87 instructions are decoded from the raw opcode bytes, because
   disassemblers disagree on operand order for the reversed forms
