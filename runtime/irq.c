@@ -26,11 +26,6 @@ static uint16_t pit_new_div;
 
 static uint8_t pic_mask[2];
 
-uint64_t host_ticks_us(void)
-{
-    return host_time_us();
-}
-
 static void *timer_thread(void *arg)
 {
     (void)arg;
@@ -86,11 +81,6 @@ static void deliver(int irq)
             call_guest_isr(pm_vector_get(0x1C, &sel));
         }
     }
-}
-
-void irq_raise(int irq)
-{
-    deliver(irq);
 }
 
 static atomic_bool paused;

@@ -143,7 +143,6 @@ static int cmp_u32(const void *a, const void *b)
 static void image_init(Image *img, LEFile *le)
 {
     memset(img, 0, sizeof *img);
-    img->le = le;
     img->nobjs = le->nobj;
     img->objs = xmalloc((size_t)le->nobj * sizeof *img->objs);
     for (int i = 0; i < le->nobj; i++) {
@@ -232,8 +231,7 @@ static Insn *make_insn(Analyzer *an, const cs_insn *ci)
             ins->rep = REP_REP;
         else if (!strcmp(words[i], "repne") || !strcmp(words[i], "repnz"))
             ins->rep = REP_REPNE;
-        else if (!strcmp(words[i], "lock"))
-            ins->lock = true;
+        /* lock changes nothing: the guest has one thread */
     }
     strcpy(ins->mn, nw ? words[nw - 1] : "");
     memcpy(ins->raw, ci->bytes, ci->size < 16 ? ci->size : 16);

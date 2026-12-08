@@ -307,12 +307,10 @@ uint8_t pit_port_in(uint16_t port);
 void pit_port_out(uint16_t port, uint8_t v);
 uint8_t pic_port_in(uint16_t port);
 void pic_port_out(uint16_t port, uint8_t v);
-void irq_raise(int irq);
 /* holds the guest thread still (any thread), for a phone app in the
  * background */
 void rt_pause(bool on);
 extern volatile int in_isr;
-uint64_t host_ticks_us(void);
 
 /* platform_sdl.c (main thread side) */
 typedef struct {

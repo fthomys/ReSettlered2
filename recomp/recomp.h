@@ -104,8 +104,6 @@ typedef struct {
     uint32_t src;
     int kind;
     uint32_t target;
-    int target_obj;
-    uint32_t target_off;
 } Fixup;
 
 typedef struct {
@@ -148,7 +146,6 @@ typedef struct {
     int size;
     char mn[32];
     int rep;
-    bool lock;
     int nops;
     Operand ops[8];
     uint8_t raw[16];
@@ -166,7 +163,6 @@ typedef struct {
 
 typedef struct {
     bool raw;                   /* a driver file: no objects, no fixups */
-    LEFile *le;
     const uint8_t *data;        /* raw */
     size_t data_size;
     LEObject **objs;            /* sorted by base */
@@ -209,7 +205,6 @@ typedef struct {
     size_t nentries;
     Map noreturn;
     Map *tables;
-    Map retlive;                /* entry -> flag mask, stored as value + 1 */
     Map bodies;
     uint32_t setjmp_fn;         /* the game's setjmp, 0 if none (config "setjmp") */
 } Program;
