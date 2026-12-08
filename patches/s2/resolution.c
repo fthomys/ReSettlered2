@@ -622,8 +622,8 @@ static void init(void)
 
 MOD("resolution", init);
 
-/* Creates the added buttons on the menu page, as the game creates its
- * own: allocate 0x23 bytes, construct from the descriptor, add to page. */
+/* Creates the added buttons on the menu page from their descriptors, as
+ * the game creates its own */
 static void add_buttons(uint32_t page)
 {
     CPU saved = cpu;
@@ -632,17 +632,8 @@ static void add_buttons(uint32_t page)
 #else
     int first = 0;
 #endif
-    for (int i = first; i < nsizes; i++) {
-        EAX = 0x23;
-        MOD_CALL(FN_WIDGET_ALLOC);
-        if (!EAX)
-            break;
-        EDX = descs + DESC_SIZE * i;
-        MOD_CALL(FN_BUTTON_NEW);
-        EDX = EAX;
-        EAX = page;
-        MOD_CALL(FN_MENU_ADD);
-    }
+    if (nsizes > first)
+        menu_add_buttons(page, descs + DESC_SIZE * first, nsizes - first);
     cpu = saved;
 }
 
