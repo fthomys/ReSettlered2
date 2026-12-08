@@ -5,7 +5,7 @@
 <h1 align="center">ReSettlered II</h1>
 
 <p align="center">
-  <b><em>Die Siedler II Gold Edition</em> (<em>The Settlers II</em>, DOS, 1997) for Windows, Linux, macOS and Android.
+  <b><em>The Settlers II Gold Edition</em> (<em>Die Siedler II Gold Edition</em>, DOS, 1997) for Windows, Linux, macOS and Android.
   The game's own code is translated to C and runs without DOSBox or an emulator.</b>
 </p>
 
@@ -45,8 +45,8 @@
 </p>
 
 > [!IMPORTANT]
-> **No game files are included.** You need your own copy of *Die Siedler II
-> Gold Edition* 1.51: German, English (UK) or GOG's English (US). The
+> **No game files are included.** You need your own copy of *The Settlers
+> II Gold Edition* 1.51: German, English (UK) or GOG's English (US). The
 > packages hold only the launcher; it copies the game from your folder and
 > translates `S2.EXE` on your machine.
 
