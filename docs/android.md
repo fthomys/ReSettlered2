@@ -4,9 +4,11 @@ The launcher build (`make tcc`) also runs as an Android app. As on the
 desktop, the APK holds no code of the game: the app translates the
 player's `S2.EXE` on the device and builds it with the bundled clang and
 lld into `gen/gcc/game.so` at `-O2`, with TinyCC as the fallback. It runs
-in the Android Studio emulator (Pixel 9 Pro image, Android 17, x86_64, 16
-KiB pages). On an arm64 phone the launcher and the import work; the game
-itself is still to be tried there ([roadmap](roadmap.md#android)).
+on arm64 devices, a Samsung Galaxy S26 Ultra (Android 17) and a Galaxy
+Tab S11: the launcher, the import, the clang build and the game; and in
+the Android Studio emulator (Pixel 9 Pro image, Android 17, x86_64, 16 KiB
+pages). What is open is in the
+[roadmap](roadmap.md#android).
 
 ## Building
 

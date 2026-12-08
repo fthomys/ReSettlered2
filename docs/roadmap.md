@@ -58,7 +58,7 @@ is in [CHANGELOG.md](../CHANGELOG.md).
 - [x] The launcher app with touch gestures, folder import, back and pause
 - [x] The game module built with Termux clang and lld on the device
 - [x] Speed and Pause buttons; menus centred with blurred sides
-- [ ] The game on an arm64 phone
+- [x] The game on arm64 devices (Galaxy S26 Ultra, Galaxy Tab S11)
 - [ ] The `.nds` import through the picker on a phone
 - [ ] Tapping with two fingers (adb cannot)
 - [ ] Sharing the log from the launcher (today only adb `run-as`)

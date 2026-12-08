@@ -107,8 +107,8 @@
 ### Android (early test)
 - **The same launcher as an app**: it translates the game on the phone.
   A tap is a left click, holding still a right click; one finger scrolls,
-  two fingers zoom. It runs in the emulator and has not been tried on a
-  phone yet ([docs/android.md](docs/android.md)).
+  two fingers zoom. It runs on a Galaxy S26 Ultra, a Galaxy Tab S11 and
+  in the emulator ([docs/android.md](docs/android.md)).
 
 Not there yet: the intro video (no player for its format) and the map
 editor. Everything open is in the [roadmap](docs/roadmap.md).
