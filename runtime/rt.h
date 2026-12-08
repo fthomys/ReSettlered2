@@ -317,6 +317,7 @@ uint8_t pit_port_in(uint16_t port);
 void pit_port_out(uint16_t port, uint8_t v);
 uint8_t pic_port_in(uint16_t port);
 void pic_port_out(uint16_t port, uint8_t v);
+void bios_tick(void);
 /* holds the guest thread still (any thread), for a phone app in the
  * background */
 void rt_pause(bool on);

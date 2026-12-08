@@ -354,17 +354,11 @@ void rm_driver_call(const RmDriver *drv, uint16_t seg, Regs *r)
 static bool hle_interrupt(int n)
 {
     switch (n) {
-    case 0x08: {
-        uint32_t t = RD(BDA_BASE + 0x6C) + 1;
-        if (t >= 0x1800B0) {
-            t = 0;
-            WB(BDA_BASE + 0x70, 1);
-        }
-        WD(BDA_BASE + 0x6C, t);
+    case 0x08:
+        bios_tick();
         if (pm_vector_hooked(0x1C))
             rt_int(0x1C);
         return false;
-    }
     case 0x09:
         (void)kbd_port_in(0x60);
         return false;
