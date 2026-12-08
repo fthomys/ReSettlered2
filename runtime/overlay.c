@@ -237,7 +237,7 @@ static const char *const ov_de[OT_COUNT] = {
 
 static SDL_Window *ov_window;
 static SDL_Renderer *ov_renderer;
-static bool open;
+static bool ov_open;
 static OverlayTab tab = OV_TAB_SETTINGS;
 static int confirm_patch = -1;
 static UiScroll settings_scroll, patches_scroll, keys_scroll;
@@ -338,9 +338,9 @@ static void ensure_attached(void)
 
 static void set_open(bool on)
 {
-    if (on == open)
+    if (on == ov_open)
         return;
-    open = on;
+    ov_open = on;
     confirm_patch = -1;
     if (on) {
         ensure_attached();
@@ -359,13 +359,13 @@ bool overlay_is_open(void)
 {
     if (SDL_CompareAndSwapAtomicInt(&want_open, 1, 0))
         set_open(true);
-    return open;
+    return ov_open;
 }
 
 void overlay_toggle(void)
 {
     SDL_SetAtomicInt(&want_open, 0);
-    set_open(!open);
+    set_open(!ov_open);
 }
 
 void overlay_close(void)
