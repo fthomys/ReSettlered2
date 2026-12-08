@@ -262,11 +262,15 @@ Hz, a steady 120 does not.
 
 A patch can also provide a separate high-resolution map buffer
 (`video_frame_map`; `zoom.c` does in single-player mode when `map_scale` is
-set independently of the UI, while split screen renders in place). During
-`FN_RENDER_MAP`, the main map view temporarily renders into larger reusable
-`mod_alloc` bitmaps (sized to the display or grown geometrically up to
-`VIDEO_MAX_W x VIDEO_MAX_H`) and restores its original pointers afterwards so
-cleanup frees only game-owned memory. The UI's map bitmap holds a sentinel
+set independently of the UI, while split screen renders in place). The main
+map view installs reusable `mod_alloc` terrain and output bitmaps (sized to
+the display or grown geometrically up to `VIDEO_MAX_W x VIDEO_MAX_H`) onto
+its view object and keeps them installed across frames so partial terrain
+updates outside `FN_RENDER_MAP` (building or upgrading roads, lifting fog of
+war, border updates) draw directly into the high-resolution ring buffer;
+`zoom_restore_view()` restores the original game-owned pointers when
+switching back to Match UI or before the game window is destroyed (match
+exit or live resize). The UI's map bitmap holds a sentinel
 palette index (`0xFC`) under the top-right status icons and UI windows;
 `video.c` compares the 8-bit map buffer and palette generation against the
 last uploaded frame so static frames skip palette conversion and GPU uploads,
