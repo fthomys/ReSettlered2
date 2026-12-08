@@ -56,8 +56,10 @@ typedef struct {
 static MapLayerState next_map, frame_map, shown_map;
 static uint32_t *next_map_px, *frame_map_px;
 static size_t next_map_cap, frame_map_cap;
+static int frame_map_w, frame_map_h;
 static uint8_t *next_map_mask;
 static size_t next_map_mask_cap;
+static bool next_map_dirty;
 static bool map_tex_new;
 static SDL_Texture *map_tex;
 static int map_tex_w, map_tex_h;
@@ -375,30 +377,39 @@ static void make_layer(void)
     layer_new = true;
 }
 
-void platform_frame_map(const PlatformMapLayer *layer)
+uint32_t *platform_map_begin(int map_w, int map_h)
 {
-    if (!layer || !layer->map_pixels || !layer->alpha_mask ||
-        layer->w <= 0 || layer->h <= 0 || layer->map_w <= 0 || layer->map_h <= 0) {
-        next_map = (MapLayerState){0};
-        return;
-    }
-    size_t mn = (size_t)layer->map_w * (size_t)layer->map_h;
-    size_t un = (size_t)layer->w * (size_t)layer->h;
+    if (map_w <= 0 || map_h <= 0)
+        return NULL;
+    size_t mn = (size_t)map_w * (size_t)map_h;
     if (next_map_cap < mn) {
         SDL_free(next_map_px);
         next_map_px = SDL_malloc(mn * 4);
         next_map_cap = next_map_px ? mn : 0;
     }
+    return next_map_px;
+}
+
+void platform_frame_map(const PlatformMapLayer *layer)
+{
+    if (!layer || !layer->alpha_mask ||
+        layer->w <= 0 || layer->h <= 0 || layer->map_w <= 0 || layer->map_h <= 0 ||
+        (layer->pixels_dirty && !next_map_px)) {
+        next_map = (MapLayerState){0};
+        next_map_dirty = false;
+        return;
+    }
+    size_t un = (size_t)layer->w * (size_t)layer->h;
     if (next_map_mask_cap < un) {
         SDL_free(next_map_mask);
         next_map_mask = SDL_malloc(un);
         next_map_mask_cap = next_map_mask ? un : 0;
     }
-    if (!next_map_px || !next_map_mask) {
+    if (!next_map_mask) {
         next_map = (MapLayerState){0};
+        next_map_dirty = false;
         return;
     }
-    memcpy(next_map_px, layer->map_pixels, mn * 4);
     memcpy(next_map_mask, layer->alpha_mask, un);
     next_map = (MapLayerState){
         .active = true,
@@ -407,6 +418,7 @@ void platform_frame_map(const PlatformMapLayer *layer)
         .src_x = layer->src_x, .src_y = layer->src_y,
         .src_w = layer->src_w, .src_h = layer->src_h,
     };
+    next_map_dirty = layer->pixels_dirty;
 }
 
 void platform_draw_map_bg(float ox, float oy, float kx, float ky)
@@ -456,17 +468,24 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
             d[x] = pal[s[x]];
     }
     frame_map = (MapLayerState){0};
-    if (next_map.active && next_map_px && next_map_mask &&
+    if (next_map.active && next_map_mask &&
         next_map.x >= 0 && next_map.y >= 0 &&
         next_map.x + next_map.w <= w && next_map.y + next_map.h <= h) {
-        size_t mn = (size_t)next_map.map_w * (size_t)next_map.map_h;
-        if (frame_map_cap < mn) {
-            SDL_free(frame_map_px);
-            frame_map_px = SDL_malloc(mn * 4);
-            frame_map_cap = frame_map_px ? mn : 0;
+        if (next_map_dirty && next_map_px) {
+            /* Swap staging and active buffers instead of copying pixels
+             * under frame_lock. */
+            uint32_t *tmp_px = frame_map_px;
+            size_t tmp_cap = frame_map_cap;
+            frame_map_px = next_map_px;
+            frame_map_cap = next_map_cap;
+            next_map_px = tmp_px;
+            next_map_cap = tmp_cap;
+            frame_map_w = next_map.map_w;
+            frame_map_h = next_map.map_h;
+            map_tex_new = true;
+            next_map_dirty = false;
         }
-        if (frame_map_px) {
-            memcpy(frame_map_px, next_map_px, mn * 4);
+        if (frame_map_px && frame_map_w == next_map.map_w && frame_map_h == next_map.map_h) {
             /* Punch transparent holes in the UI texture where the high-res map
              * shows through; UI windows, border, toolbar and cursor keep 0xFF. */
             for (int j = 0; j < next_map.h; j++) {
@@ -477,7 +496,6 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
                         d[i] = 0;
             }
             frame_map = next_map;
-            map_tex_new = true;
         }
     }
     frame_new = true;
@@ -658,6 +676,8 @@ static void present(void)
     if (texture) {
         platform_draw_map_bg(0, 0, 1, 1);
         SDL_RenderTexture(renderer, texture, NULL, NULL);
+        /* the map again, moved on by the fraction the game could not scroll;
+         * the logical presentation makes these the game's pixels */
         if (!shown_map.active)
             platform_draw_map_layer(0, 0, 1, 1);
     }

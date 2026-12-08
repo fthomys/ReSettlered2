@@ -1,7 +1,7 @@
 /* Large requests to the game's heap in the log.
  *
  * The game takes its screen buffers, maps and pictures from one heap of
- * HEAP_MAX_SIZE bytes (the runtime passes enough for 3840x2160) and ends
+ * HEAP_MAX_SIZE bytes (the runtime passes enough for 6144x3840) and ends
  * with "HEAP: Out of memory" when a request does not fit, writing the
  * heap's blocks into HEAP.LOG. That file says how full the heap was, not
  * who filled it; with the log at "detailed" (-v) this adds every request

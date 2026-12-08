@@ -322,15 +322,20 @@ int platform_display_hz(void);
  * no shift) */
 void platform_frame_shift(int x, int y, int w, int h, float dx, float dy, const uint8_t *mask);
 /* video.c: high-resolution map layer composited behind the UI texture.
- * alpha_mask has w * h bytes (1 where UI is transparent and map shows,
+ * Call platform_map_begin() on the guest thread to obtain the staging
+ * ARGB8888 buffer when map pixels changed, fill it, then pass pixels_dirty =
+ * true to platform_frame_map(). Passing pixels_dirty = false reuses the
+ * previously uploaded map texture while updating the crop rect and alpha
+ * mask. alpha_mask has w * h bytes (1 where UI is transparent and map shows,
  * 0 where UI is opaque). Passing NULL turns the layer off. */
 typedef struct {
     int x, y, w, h;
     int map_w, map_h;
     float src_x, src_y, src_w, src_h;
-    const uint32_t *map_pixels;
+    bool pixels_dirty;
     const uint8_t *alpha_mask;
 } PlatformMapLayer;
+uint32_t *platform_map_begin(int map_w, int map_h);
 void platform_frame_map(const PlatformMapLayer *layer);
 /* Draws the high-resolution map behind the UI texture; same transform as
  * platform_draw_map_layer. */

@@ -28,6 +28,9 @@ void camera_fraction(uint32_t window, double *fx, double *fy);
 #define MAP_RIGHT_DRAG 0x23
 
 /* resolution.c */
+/* Default for dynamic_res when unset in settings.ini (0 if a saved choice
+ * already exists on upgrade, 1 on fresh setups). */
+int resolution_dynamic_default(void);
 /* Applies a new UI scale percentage or dynamic-resolution toggle from Settings */
 void resolution_apply_ui_scale(int percent);
 void resolution_apply_dynamic(bool on);

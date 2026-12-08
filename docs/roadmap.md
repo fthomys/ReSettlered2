@@ -137,7 +137,9 @@ What is open, roughly in the order the owner asked for it.
   brings (`packaging/linux/resettlered2.desktop`, matched by the app id
   `resettlered` both windows give).
 - **Dynamic resolution, UI scale and widescreen**: done. Under ReSettlered II,
-  Settings, `dynamic_res` (on by default) adapts mode 0x107 to the live SDL
+  Settings, `dynamic_res` (on by default on fresh setups; defaults off on
+  upgrade when a saved resolution already exists) adapts mode 0x107 to the
+  live SDL
   window pixel size (or active monitor in fullscreen) both on match entry and
   live mid-match (`video_set_custom_mode_cb`, `platform_output_size`,
   `resolution_live_resize` via `present.c`), rebuilding the screen, marble

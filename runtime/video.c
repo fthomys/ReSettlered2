@@ -65,6 +65,8 @@ static uint32_t display_start;
 static uint8_t dac[256][3];        /* 6-bit values */
 static uint8_t dac_write_idx, dac_read_idx, dac_comp, dac_read_comp;
 static uint32_t pal32[256];
+static uint32_t pal_gen = 1;
+static bool map_cache_valid;
 static bool frame_dirty = true;
 static uint64_t last_present;
 
@@ -74,7 +76,11 @@ static void pal_update(int i)
     r = (r << 2) | (r >> 4);
     g = (g << 2) | (g >> 4);
     b = (b << 2) | (b >> 4);
-    pal32[i] = 0xFF000000u | (r << 16) | (g << 8) | b;
+    uint32_t c = 0xFF000000u | (r << 16) | (g << 8) | b;
+    if (pal32[i] != c) {
+        pal32[i] = c;
+        pal_gen++;
+    }
 }
 
 static uint64_t last_banked_frame;
@@ -180,43 +186,79 @@ static void hand_on_shift(const uint8_t *screen)
     last_ok = true;
 }
 
-/* Converts the high-resolution map buffer through pal32[] and computes the
+/* Converts the high-resolution map buffer directly into the platform's
+ * staging buffer when its 8-bit pixels or palette changed, and computes the
  * UI transparency mask (1 where screen == key and outside every exclusion
- * rectangle, 0 where UI covers the map). Returns true when handed on. */
+ * rectangle, 0 where UI covers the map). Unchanged frames skip palette
+ * conversion and GPU texture upload while still refreshing the crop rect
+ * and UI mask. Returns true when handed on. */
 static bool hand_on_map(const uint8_t *screen)
 {
-    static uint32_t *argb;
-    static size_t argb_cap;
+    static uint8_t *last_idx;
+    static size_t last_idx_cap;
+    static int last_mw, last_mh;
+    static uint32_t last_pal_gen;
     static uint8_t *mask;
     static size_t mask_cap;
 
     if (!map_layer.pixels || map_layer.x < 0 || map_layer.y < 0 ||
         map_layer.x + map_layer.w > scr_w || map_layer.y + map_layer.h > scr_h) {
+        map_cache_valid = false;
         platform_frame_map(NULL);
         return false;
     }
-    size_t mn = (size_t)map_layer.map_w * (size_t)map_layer.map_h;
+    int mw = map_layer.map_w, mh = map_layer.map_h;
+    size_t mn = (size_t)mw * (size_t)mh;
     size_t un = (size_t)map_layer.w * (size_t)map_layer.h;
-    if (argb_cap < mn) {
-        free(argb);
-        argb = malloc(mn * 4);
-        argb_cap = argb ? mn : 0;
+    if (last_idx_cap < mn) {
+        free(last_idx);
+        last_idx = malloc(mn);
+        last_idx_cap = last_idx ? mn : 0;
+        map_cache_valid = false;
     }
     if (mask_cap < un) {
         free(mask);
         mask = malloc(un);
         mask_cap = mask ? un : 0;
     }
-    if (!argb || !mask) {
+    if (!last_idx || !mask) {
+        map_cache_valid = false;
         platform_frame_map(NULL);
         return false;
     }
     const uint8_t *src = MEM + map_layer.pixels;
-    for (int j = 0; j < map_layer.map_h; j++) {
-        const uint8_t *s = src + (size_t)j * map_layer.pitch;
-        uint32_t *d = argb + (size_t)j * map_layer.map_w;
-        for (int i = 0; i < map_layer.map_w; i++)
-            d[i] = pal32[s[i]];
+    bool dirty = !map_cache_valid || last_mw != mw || last_mh != mh || last_pal_gen != pal_gen;
+    if (!dirty) {
+        if (map_layer.pitch == mw) {
+            dirty = memcmp(src, last_idx, mn) != 0;
+        } else {
+            for (int j = 0; j < mh; j++) {
+                if (memcmp(src + (size_t)j * map_layer.pitch,
+                           last_idx + (size_t)j * mw, (size_t)mw) != 0) {
+                    dirty = true;
+                    break;
+                }
+            }
+        }
+    }
+    if (dirty) {
+        uint32_t *dst = platform_map_begin(mw, mh);
+        if (!dst) {
+            map_cache_valid = false;
+            platform_frame_map(NULL);
+            return false;
+        }
+        for (int j = 0; j < mh; j++) {
+            const uint8_t *s = src + (size_t)j * map_layer.pitch;
+            memcpy(last_idx + (size_t)j * mw, s, (size_t)mw);
+            uint32_t *d = dst + (size_t)j * mw;
+            for (int i = 0; i < mw; i++)
+                d[i] = pal32[s[i]];
+        }
+        last_mw = mw;
+        last_mh = mh;
+        last_pal_gen = pal_gen;
+        map_cache_valid = true;
     }
     uint8_t key = map_layer.key;
     for (int j = 0; j < map_layer.h; j++) {
@@ -239,10 +281,10 @@ static bool hand_on_map(const uint8_t *screen)
     }
     PlatformMapLayer pm = {
         .x = map_layer.x, .y = map_layer.y, .w = map_layer.w, .h = map_layer.h,
-        .map_w = map_layer.map_w, .map_h = map_layer.map_h,
+        .map_w = mw, .map_h = mh,
         .src_x = map_layer.src_x, .src_y = map_layer.src_y,
         .src_w = map_layer.src_w, .src_h = map_layer.src_h,
-        .map_pixels = argb,
+        .pixels_dirty = dirty,
         .alpha_mask = mask,
     };
     platform_frame_map(&pm);
@@ -434,6 +476,7 @@ static void set_mode(uint16_t mode, bool clear)
     }
     WB(BDA_BASE + 0x49, (uint8_t)(cur_mode < 0x100 ? cur_mode : 0x13));
     map_layer.pixels = 0;
+    map_cache_valid = false;
     platform_frame_map(NULL);
     frame_dirty = true;
     INFO("video mode %#x: %dx%d%s%s", cur_mode, scr_w, scr_h, graphics ? "" : " (text)",

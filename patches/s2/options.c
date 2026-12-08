@@ -152,7 +152,8 @@ static const int shown_prefs[] = {
 
 static int pref_index(const Pref *p)
 {
-    int v = settings_get(p->key, p->fallback);
+    int fallback = p == &prefs[PREF_DYNAMIC_RES] ? resolution_dynamic_default() : p->fallback;
+    int v = settings_get(p->key, fallback);
     for (int i = 0; i < p->count; i++)
         if (p->values[i] == v)
             return i;

@@ -57,13 +57,13 @@ static uint32_t custom_label;           /* guest string for index 3 */
 static uint32_t descs;                  /* guest descriptors of the added buttons */
 static Size custom;                     /* the size behind the game's index 3 */
 static bool size_saved;                 /* the player chose one of ours before */
+static int saved_res_dat = -1;          /* 0-3 from SAVE\RES.DAT, -1 if absent */
 static uint32_t last_log_w, last_log_h;
 static int last_log_sw, last_log_sh;
 
-/* Live mid-match resize debounce and cached DisplayManager pointer */
+/* Live mid-match resize debounce */
 static int pending_w, pending_h;
 static uint64_t pending_since_us;
-static uint32_t cached_win, cached_mgr;
 
 #define LABEL_SIZE 32
 
@@ -101,9 +101,17 @@ static void add_size(int w, int h, int percent)
     sizes[nsizes++] = (Size){w, h, percent, 0};
 }
 
+/* Default dynamic_res to off when upgrading an existing setup that already
+ * has a saved custom size in S2R_RES.TXT or an explicit 800x600 pick in
+ * RES.DAT, so existing players do not lose their chosen resolution. */
+int resolution_dynamic_default(void)
+{
+    return (!size_saved && saved_res_dat != 1) ? 1 : 0;
+}
+
 static bool is_dynamic(void)
 {
-    return !opt_res && settings_get("dynamic_res", 1) != 0;
+    return !opt_res && settings_get("dynamic_res", resolution_dynamic_default()) != 0;
 }
 
 /* The live target surface to scale from: the window render target when
@@ -136,6 +144,7 @@ static int auto_ui_scale(int src_h)
     int dens = platform_display_scale_pct();
     int d_pct = ((dens + 12) / 25) * 25;
     if (d_pct < 100) d_pct = 100;
+    /* the whole-number scale that comes closest to 1080 lines */
     int h_pct = (src_h / 1080 > 1 ? src_h / 1080 : 1) * 100;
     return d_pct > h_pct ? d_pct : h_pct;
 #endif
@@ -170,8 +179,9 @@ static void compute_scaled(int src_w, int src_h, int percent, int *w, int *h)
     *h = rh;
 }
 
-/* Plain division for the resolution menu buttons: drop scales that fall
- * below 640x480 rather than clamping duplicates. */
+/* The screen at a scale. The width stays a multiple of 8 in case the
+ * renderer copies in larger units. Drops scales below 640x480 rather than
+ * clamping duplicates in the resolution menu. */
 static void scaled_from(int src_w, int src_h, int percent, int *w, int *h)
 {
     *w = src_w * 100 / percent & ~7;
@@ -182,6 +192,21 @@ static int by_area(const void *a, const void *b)
 {
     const Size *x = a, *y = b;
     return x->w * x->h - y->w * y->h;
+}
+
+static void load_res_dat(void)
+{
+    char path[1024];
+    if (!dos_to_host("\\SAVE\\RES.DAT", path, sizeof path, true))
+        return;
+    FILE *f = fopen(path, "rb");
+    if (!f)
+        return;
+    unsigned char c = 0;
+    bool ok = fread(&c, 1, 1, f) == 1;
+    fclose(f);
+    if (ok && c >= '0' && c <= '3')
+        saved_res_dat = (int)(c - '0');
 }
 
 static void load_size(void)
@@ -266,17 +291,45 @@ static bool sync_dynamic_size(bool log_it)
     return true;
 }
 
-/* Finds the game's DisplayManager object on the active call stack by checking
- * its fields against the live SCREEN and game_window pointers, avoiding any
- * build-specific global address. */
+/* Validates that `cand` matches the DisplayManager struct layout (0x26
+ * bytes): +0x00 SCREEN, +0x04 palette object, +0x08/+0x0c colour cyclers,
+ * +0x14/+0x18 game windows (GAME_WINDOW_VTABLE), +0x1c/+0x1e window count
+ * (1 or 2), +0x20/+0x22 resolution indices (0..3), +0x24 rebuild flag (0). */
+static bool is_display_mgr(uint32_t cand, uint32_t scr, uint32_t game_window)
+{
+    if (!dpmi_in_heap(cand, 0x26))
+        return false;
+    if (RD(cand + 0x00) != scr)
+        return false;
+    uint32_t pal = RD(cand + 0x04), c1 = RD(cand + 0x08), c2 = RD(cand + 0x0c);
+    if (!dpmi_in_heap(pal, 0x0a) || !dpmi_in_heap(c1, 0x1a) || !dpmi_in_heap(c2, 0x1a))
+        return false;
+    if (pal == c1 || pal == c2 || c1 == c2 || pal == scr || pal == game_window)
+        return false;
+    uint16_t n1 = RW(cand + 0x1c), n2 = RW(cand + 0x1e);
+    uint16_t r1 = RW(cand + 0x20), r2 = RW(cand + 0x22);
+    if ((n1 != 1 && n1 != 2) || n1 != n2 || r1 > 3 || r1 != r2 || RW(cand + 0x24) != 0)
+        return false;
+    uint32_t w1 = RD(cand + 0x14), w2 = RD(cand + 0x18);
+    if (n1 == 1)
+        return w1 == game_window && w2 == 0;
+    return w1 && w2 && (w1 == game_window || w2 == game_window) &&
+           dpmi_in_heap(w1, 4) && RD(w1) == GAME_WINDOW_VTABLE &&
+           dpmi_in_heap(w2, 4) && RD(w2) == GAME_WINDOW_VTABLE;
+}
+
+/* Finds the game's DisplayManager object without adding a build-specific
+ * global address: checks the global slot immediately before RES_CHOICE
+ * first, then falls back to the active call stack, validating every field
+ * through is_display_mgr(). */
 static uint32_t find_display_mgr(uint32_t game_window, uint32_t esp, uint32_t ebp)
 {
     uint32_t scr = RD(SCREEN);
     if (!scr || !game_window)
         return 0;
-    if (cached_win == game_window && cached_mgr && dpmi_in_heap(cached_mgr, 0x28) &&
-        RD(cached_mgr + 0x00) == scr && RD(cached_mgr + 0x14) == game_window)
-        return cached_mgr;
+    uint32_t direct = RD(RES_CHOICE - 4);
+    if (is_display_mgr(direct, scr, game_window))
+        return direct;
     uint32_t lo = esp;
     uint32_t hi = esp + 0x1e0;
     if (ebp >= esp && ebp - esp < 0x40) {
@@ -286,17 +339,8 @@ static uint32_t find_display_mgr(uint32_t game_window, uint32_t esp, uint32_t eb
     }
     for (uint32_t sp = lo; sp + 4 <= hi; sp += 2) {
         uint32_t cand = RD(sp);
-        if (!dpmi_in_heap(cand, 0x28))
-            continue;
-        if (RD(cand + 0x00) != scr || RD(cand + 0x14) != game_window)
-            continue;
-        uint16_t n1 = RW(cand + 0x1c), n2 = RW(cand + 0x1e);
-        uint16_t r1 = RW(cand + 0x20), r2 = RW(cand + 0x22);
-        if ((n1 != 1 && n1 != 2) || n1 != n2 || r1 > 3 || r1 != r2 || RW(cand + 0x24) != 0)
-            continue;
-        cached_win = game_window;
-        cached_mgr = cand;
-        return cand;
+        if (is_display_mgr(cand, scr, game_window))
+            return cand;
     }
     return 0;
 }
@@ -350,13 +394,14 @@ bool resolution_live_resize(uint32_t game_window, uint32_t esp, uint32_t ebp)
     uint32_t mgr = find_display_mgr(game_window, esp, ebp);
     if (!mgr)
         return false;
-    zoom_save_camera(game_window);
+    zoom_save_camera(RD(mgr + 0x14));
+    if (RD(mgr + 0x18))
+        zoom_save_camera(RD(mgr + 0x18));
     WW(RES_CHOICE, 3);
     WW(mgr + 0x20, 3);
     WW(mgr + 0x22, 0xffff);
     WW(mgr + 0x24, 1);
     pending_since_us = 0;
-    cached_win = cached_mgr = 0;
     INFO("resolution: live resize %dx%d -> %dx%d (window %dx%d)",
          scr_w, scr_h, ww, wh, ow, oh);
     return true;
@@ -373,6 +418,9 @@ static void rebuild_sizes(void)
 {
     int sw = 0, sh = 0;
     target_surface(&sw, &sh);
+    /* A screen larger than the largest size still counts: a 5K monitor or
+     * a scaled Retina display (3420x2214 behind 1710x1107 points) gets its
+     * smaller scales, add_size() drops the ones that do not fit. */
     bool screen = sw >= 640 && sh >= 480;
     nsizes = 0;
 #ifdef __ANDROID__
@@ -445,8 +493,10 @@ static bool event(uint32_t page, uint16_t *item)
         save_size();
         *item = ITEM_CUSTOM;
     } else if (*item >= ITEM_CUSTOM - 3 && *item < ITEM_CUSTOM) {
-        /* Explicit 4:3 pick: turn off dynamic resolution and UI scale
-         * override so the classic choice sticks on the next launch. */
+        /* The game's own buttons need S2R_RES.TXT too: without it FN_RES_MAX
+         * takes every start for the first and goes back to the screen-wide
+         * size. Also turn off dynamic resolution and UI scale override so
+         * the classic 4:3 choice sticks on the next launch. */
         settings_set("dynamic_res", 0);
         settings_set("ui_scale", 0);
         save_size();
@@ -472,20 +522,20 @@ void resolution_apply_ui_scale(int percent)
 {
     if (opt_res)
         return;
-    if (percent <= 0) {
-        if (sync_dynamic_size(true))
-            WW(RES_CHOICE, 3);
+    if (percent <= 0 && sync_dynamic_size(true)) {
+        WW(RES_CHOICE, 3);
         return;
     }
     int sw = 0, sh = 0;
     target_surface(&sw, &sh);
     if (sw <= 0 || sh <= 0)
         return;
+    int pct = percent > 0 ? percent : auto_ui_scale(sh);
     int w, h;
-    compute_scaled(sw, sh, percent, &w, &h);
+    compute_scaled(sw, sh, pct, &w, &h);
     video_custom_w = (uint32_t)w;
     video_custom_h = (uint32_t)h;
-    custom = (Size){w, h, percent, custom_label};
+    custom = (Size){w, h, pct, custom_label};
     WW(RES_CHOICE, 3);
     save_size();
 }
@@ -497,6 +547,10 @@ static void init(void)
     custom_label = mod_alloc(LABEL_SIZE);
     descs = mod_alloc(DESC_SIZE * MAX_SIZES);
 
+    load_res_dat();
+    /* A screen larger than the largest size still counts: a 5K monitor or
+     * a scaled Retina display (3420x2214 behind 1710x1107 points) gets its
+     * smaller scales, add_size() drops the ones that do not fit. */
     int sw = 0, sh = 0;
     target_surface(&sw, &sh);
     bool screen = sw >= 640 && sh >= 480;
@@ -519,6 +573,19 @@ static void init(void)
                 video_custom_h = (uint32_t)h;
             }
         }
+    }
+    if (saved_res_dat < 0) {
+        /* When SAVE\RES.DAT does not exist yet, startup skips RET_STARTUP_MAX;
+         * select mode 0x107 here when dynamic resolution or an explicit scale
+         * override is active. */
+        int ui_scale = opt_ui_scale ? opt_ui_scale : settings_get("ui_scale", 0);
+        if (opt_res || (is_dynamic() && sw > 0 && sh > 0) || (screen && ui_scale > 0))
+            WW(RES_CHOICE, 3);
+#ifdef __ANDROID__
+        /* a phone starts at the screen-wide size, not the game's 640x480 */
+        if (!size_saved)
+            WW(RES_CHOICE, 3);
+#endif
     }
 
     rebuild_sizes();
@@ -558,16 +625,21 @@ MOD_REPLACE(FN_RES_MAX)
     }
     MOD_ORIGINAL(FN_RES_MAX);
     if (ret == RET_STARTUP_MAX) {
-        /* Keep a saved index 3 instead of lowering it; start in mode 0x107
-         * when dynamic resolution is active, no size was saved yet, or a UI
-         * scale / --res override is set. */
+        /* keep a saved index 3 instead of lowering it; start in mode 0x107
+         * when dynamic resolution is active or a UI scale / --res override
+         * is set (leaving an upgraded player's saved choice intact when
+         * dynamic_res defaulted off). */
         int sw = 0, sh = 0;
         target_surface(&sw, &sh);
         int ui_scale = opt_ui_scale ? opt_ui_scale : settings_get("ui_scale", 0);
         bool screen = sw >= 640 && sh >= 480;
-        if (opt_res || (is_dynamic() && sw > 0 && sh > 0) ||
-            (screen && (!size_saved || ui_scale > 0)))
+        if (opt_res || (is_dynamic() && sw > 0 && sh > 0) || (screen && ui_scale > 0))
             WW(RES_CHOICE, 3);
+#ifdef __ANDROID__
+        /* a phone starts at the screen-wide size, not the game's 640x480 */
+        if (!size_saved)
+            WW(RES_CHOICE, 3);
+#endif
         EAX = 3;
     }
 }

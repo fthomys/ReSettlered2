@@ -260,27 +260,35 @@ period now and two the next juddered while dragging at 2560x1440 on 240
 Hz, a steady 120 does not.
 
 A patch can also provide a separate high-resolution map buffer
-(`video_frame_map`; `zoom.c` does when `map_scale` is set independently of
-the UI). During `FN_RENDER_MAP`, the main map view temporarily renders into
-larger `mod_alloc` bitmaps and restores its original pointers afterwards so
+(`video_frame_map`; `zoom.c` does in single-player mode when `map_scale` is
+set independently of the UI, while split screen renders in place). During
+`FN_RENDER_MAP`, the main map view temporarily renders into larger reusable
+`mod_alloc` bitmaps (sized to the display or grown geometrically up to
+`VIDEO_MAX_W x VIDEO_MAX_H`) and restores its original pointers afterwards so
 cleanup frees only game-owned memory. The UI's map bitmap holds a sentinel
 palette index (`0xFC`) under the top-right status icons and UI windows;
-`video.c` builds a transparency mask (keeping non-main map views such as
-observation windows opaque), `platform_sdl.c` draws the high-resolution map
-texture behind the alpha-keyed UI texture with GPU zoom and smooth scroll,
-and `FN_MAP_EVENT` maps UI pointer coordinates back into high-resolution map
-coordinates. Live window and display metrics (`platform_output_size` from
-`SDL_GetRenderOutputSize`, `platform_display_size`,
-`platform_display_scale_pct`) let `resolution.c` refresh mode 0x107 via
-`video_set_custom_mode_cb` right before VBE mode query (`4F01`). Mid-match,
-`present.c` checks `resolution_live_resize()` after `FN_WINDOW_RUN` on the
-game window: once a resize settles (150 ms), it saves the camera center
-(`zoom_save_camera`), locates the game's display manager on the active call
-stack (validated via `dpmi_in_heap` and live `SCREEN`/`game_window` pointers,
-requiring no new guest addresses), and triggers the game's own screen and
-window rebuild loop so the border, toolbar and map fill the new window aspect
-ratio with no letterboxing. When dynamic resolution is off and `map_scale` is
-independent, `zoom.c` still resizes the high-resolution map buffer live.
+`video.c` compares the 8-bit map buffer and palette generation against the
+last uploaded frame so static frames skip palette conversion and GPU uploads,
+converts changed frames directly into `platform_sdl.c`'s staging buffer
+(`platform_map_begin`) and swaps buffers under `frame_lock` without copying,
+while updating the transparency mask (keeping non-main map views such as
+observation windows opaque) and crop rectangle every frame. `platform_sdl.c`
+draws the high-resolution map texture behind the alpha-keyed UI texture with
+GPU zoom and smooth scroll, and `FN_MAP_EVENT` maps UI pointer coordinates
+back into high-resolution map coordinates. Live window and display metrics
+(`platform_output_size` from `SDL_GetRenderOutputSize`,
+`platform_display_size`, `platform_display_scale_pct`) let `resolution.c`
+refresh mode 0x107 via `video_set_custom_mode_cb` right before VBE mode query
+(`4F01`). Mid-match, `present.c` checks `resolution_live_resize()` after
+`FN_WINDOW_RUN` on the game window: once a resize settles (150 ms), it saves
+the camera center (`zoom_save_camera`), locates the game's display manager
+(checking the global slot before `RES_CHOICE` first, then the active call
+stack, validating all fields via `dpmi_in_heap` and the live `SCREEN` and
+game window pointers, requiring no new guest addresses), and triggers the
+game's own screen and window rebuild loop so the border, toolbar and map fill
+the new window aspect ratio with no letterboxing. When dynamic resolution is
+off and `map_scale` is independent, `zoom.c` still resizes the
+high-resolution map buffer live.
 
 A patch can also say that a rectangle of the frame shows the map a
 fraction of a game pixel further on than the game drew it

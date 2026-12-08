@@ -1,0 +1,18 @@
+# Split-screen with independent map scale and live resize test:
+# Run with S2R_DESKTOP=2560x1440 --ui-scale 200 --map-scale 100.
+# Starts a two-player split-screen free game, verifying both halves fall back
+# cleanly to in-place rendering (no blank viewport), then live-resizes to
+# 21:9 ultrawide (3440x1440) and confirms both cameras stay centered on their
+# headquarters.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 270
+6.0 click 160 270
+7.5 mouse 490 128
+8.0 click 490 128
+9.5 mouse 125 423
+10.0 click 125 423
+13.5 shot split-start
+14.0 resize 3440 1440
+15.5 shot split-resized
+16.0 quit

@@ -382,7 +382,7 @@ int main(int argc, char **argv)
     for (int k = i; k < argc && guest_argc < 62; k++)
         args[guest_argc++] = argv[k];
     if (!heap_set) {
-        unsigned long heap = 32ul * 1024 * 1024 + 16ul * 3840 * 2160;
+        unsigned long heap = 32ul * 1024 * 1024 + 8ul * VIDEO_MAX_W * VIDEO_MAX_H;
         snprintf(heap_arg, sizeof heap_arg, "HEAP_MAX_SIZE=%lu", heap);
         args[guest_argc++] = heap_arg;
     }

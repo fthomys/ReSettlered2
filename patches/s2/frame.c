@@ -35,11 +35,12 @@ static const int set_h[4] = {480, 600, 768, 1024};
 
 typedef struct {
     uint32_t name, src, obj, data;    /* mask name, game's mask, fitted one, its rows */
+    uint32_t cap;                     /* allocated guest capacity of data */
     int w, h;
     uint32_t *row;              /* offset of each row from data */
 } Fitted;
 
-static Fitted fitted[32];
+static Fitted fitted[16];
 static int nfitted;
 
 static void screen_size(int *w, int *h)
@@ -193,10 +194,24 @@ static uint32_t fit(uint32_t name, uint32_t obj)
     int w = sw * sc_w / set_w[set], h = sh * sc_h / set_h[set];
     if ((w == sw && h == sh) || w < 64 || h < 64)
         return obj;
-    for (int i = 0; i < nfitted; i++)
-        if (fitted[i].name == name && fitted[i].src == obj && fitted[i].w == w && fitted[i].h == h)
-            return fitted[i].obj;
+    for (int i = 0; i < nfitted; i++) {
+        if (fitted[i].name == name && fitted[i].src == obj && fitted[i].w == w && fitted[i].h == h) {
+            /* Keep recently used masks at the back so LRU eviction never
+             * reclaims an active frame mask. */
+            if (i + 1 < nfitted) {
+                Fitted hit = fitted[i];
+                memmove(&fitted[i], &fitted[i + 1], sizeof fitted[0] * (size_t)(nfitted - 1 - i));
+                fitted[nfitted - 1] = hit;
+            }
+            return fitted[nfitted - 1].obj;
+        }
+    }
+    uint32_t o = 0, dobj = 0, data = 0, cap = 0;
     if (nfitted == (int)(sizeof fitted / sizeof fitted[0])) {
+        o = fitted[0].obj;
+        dobj = o + OBJ_SIZE;
+        data = fitted[0].data;
+        cap = fitted[0].cap;
         free(fitted[0].row);
         memmove(&fitted[0], &fitted[1], sizeof fitted[0] * (size_t)(nfitted - 1));
         nfitted--;
@@ -221,8 +236,19 @@ static uint32_t fit(uint32_t name, uint32_t obj)
     }
 
     uint32_t len = table + (uint32_t)rows.n;
-    uint32_t o = mod_alloc(2 * OBJ_SIZE + len);
-    uint32_t dobj = o + OBJ_SIZE, data = o + 2 * OBJ_SIZE;
+    if (!o) {
+        o = mod_alloc(2 * OBJ_SIZE);
+        dobj = o + OBJ_SIZE;
+    }
+    /* Reuse evicted mask storage and grow geometrically from 128 KiB so
+     * repeated live window resizes keep mod_alloc strictly bounded. */
+    if (cap < len) {
+        uint32_t alloc = cap ? cap * 2 : 128u * 1024u;
+        while (alloc < len)
+            alloc *= 2;
+        data = mod_alloc(alloc);
+        cap = alloc;
+    }
     memcpy(MEM + o, MEM + obj, OBJ_SIZE);
     WW(o + 8, (uint16_t)w);
     WW(o + 10, (uint16_t)h);
@@ -235,7 +261,7 @@ static uint32_t fit(uint32_t name, uint32_t obj)
         WW(data + 2 * y, off[y] <= 0xFFFF ? (uint16_t)off[y] : 0);
     memcpy(MEM + data + table, rows.b, rows.n);
 
-    fitted[nfitted++] = (Fitted){name, obj, o, data, w, h, off};
+    fitted[nfitted++] = (Fitted){name, obj, o, data, cap, w, h, off};
     INFO("frame: %s fitted from %dx%d to %dx%d (%u bytes)", (char *)MEM + name, sw, sh, w, h, len);
     free(src);
     free(cost_x);

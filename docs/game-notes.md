@@ -38,7 +38,7 @@ patches use are in `patches/s2/v151_de/addr.h` and `v151_en/addr.h`.
 The game sizes its heap from the `HEAP_MAX_SIZE=` command line argument
 (default 11 MB). Screen buffers come out of that heap. Running out throws
 into the outer main loop's handler (see below), which ends the game, so
-the runtime passes a heap for 3840x2160.
+the runtime passes a heap for 6144x3840.
 
 Measured on Linux with the German 1.51, menu, then a free game at
 2560x1440: the game takes one 2560x1440 screen buffer (3,686,400 bytes)
@@ -115,6 +115,25 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 
 `patches/s2/resolution.c` adds buttons with item IDs from 0x3a00
 (unused by the game) and maps them to item 0x2db9.
+
+The match loop holds a 0x26-byte display manager object on the heap (global
+pointer immediately before `RES_CHOICE`, e.g. `0x601192` in the GOG build,
+and also kept on the outer loop's stack frame):
+
+| Offset | Type | Meaning |
+|---|---|---|
+| +0x00 | ptr | Current screen object (`[SCREEN]`) |
+| +0x04 | ptr | 256-entry palette object (0xa bytes) |
+| +0x08, +0x0c | ptr | Colour cycler objects (0x1a bytes each, cycling palette indices 0xf0-0xf7 and 0xf8-0xfb) |
+| +0x10 | dword | Last colour-cycle tick |
+| +0x14, +0x18 | ptr | Player 1 and player 2 game windows (vtable `GAME_WINDOW_VTABLE`; +0x18 is 0 in single player) |
+| +0x1c, +0x1e | word | Active window count (1 single player, 2 split screen) and last built count |
+| +0x20, +0x22 | word | Requested and active resolution index (0-3; setting +0x22 to 0xffff forces a mode switch in 0x413daa) |
+| +0x24 | word | Rebuild flag: when nonzero after a game window's loop (`FN_WINDOW_RUN`) returns 0, the outer loop tears down the game windows, switches the VESA mode, rebuilds the windows and resumes the match without losing game state |
+
+`patches/s2/resolution.c` uses this flag (via `present.c`) for live mid-match
+window resizes, validating all fields against the live `SCREEN` and game
+window pointers before writing +0x20, +0x22 and +0x24.
 
 ## Menu pages
 
@@ -253,15 +272,39 @@ Pictures of class vtable 0x5cbd14 are run-length coded:
 | 0x4494ac | Screen position → window position (subtracts the window's and its parent's position), then map position |
 
 Window fields: +4 position and size (int16 x, y, w, h; 12, 12, W-24,
-H-24), +0xc parent (the frame window), +0x1b the buffer's bitmap, +0x1f the
-view object, +0x29/+0x2d scroll position in map pixels, +0x39 render flag.
-The bitmap (vtable 0x589a64) has its size at +0x10/+0x12, the row length
-at +0x18 and a pixel data object at +0x14 (vtable 0x5e7960, length at +4,
-data pointer at +9): the map is rendered into its own 8-bit buffer of the
-view's size.
+H-24), +0xc parent (the frame window; parent +0x9b is 0 in single player, 1
+for left and 2 for right in split screen), +0x1b the buffer's bitmap, +0x1f
+the view object, +0x29/+0x2d scroll position in map pixels, +0x39 render
+flag.
 
-`patches/s2/zoom.c` enlarges part of that buffer after 0x477388 and
-moves the event positions back.
+The bitmap object (vtable 0x589a64, 0x27 bytes) holds its clipping rectangle
+at +0x04/+0x06/+0x08/+0x0a, bitmap rectangle at +0x0c/+0x0e/+0x10/+0x12,
+pixel data object at +0x14 (vtable 0x5e7960, 0x18 bytes, length at +4, data
+pointer at +9), row pitch at +0x18, flags at +0x1e and origin at +0x23/+0x25:
+the map is rendered into its own 8-bit buffer of the view's size.
+
+The view object at `[window + 0x1f]` passed to `FN_RENDER_MAP` (0x477388)
+holds:
+
+| Offset | Type | Meaning |
+|---|---|---|
+| +0x04, +0x08 | dword | Rendered scroll origin (read by map click mapping 0x4494ac) |
+| +0x1c, +0x1e | word | Internal terrain scrolling ring-buffer origin |
+| +0x22..+0x28, +0x2a | rect, ptr | Terrain ring-buffer rectangle and bitmap pointer |
+| +0x2e..+0x34, +0x36 | rect, ptr | Output rectangle and bitmap pointer |
+| +0x3a..+0x40, +0x42 | rect, ptr | View rectangle (+0x3e/+0x40 width/height read by clicks and minimap jumps) and output bitmap pointer |
+| +0x46 | dword | Output pixel area (`w * h`) |
+| +0x4f | byte | Full-redraw flag (forces a full terrain render into the ring buffer) |
+
+Across the three landscape palettes (`PAL5` Greenland, `PAL6` Wasteland,
+`PAL7` Winter), palette index 0xFE is the transparency key in `PAL5` and
+`PAL7` but is a visible dark brown in `PAL6`, whereas index 0xFC (252) is an
+unused duplicate black in all three palettes. `patches/s2/zoom.c` either
+enlarges part of the map buffer in place after 0x477388 or (in single player
+with `map_scale` set independently of the UI) temporarily redirects the view
+object's terrain and output bitmaps to larger `mod_alloc` buffers, clears the
+UI map bitmap with 0xFC as a transparency key, composites the high-resolution
+map behind the UI in SDL, and translates mouse event positions back.
 
 ### Map views besides the main one
 
