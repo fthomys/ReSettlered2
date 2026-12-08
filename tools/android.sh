@@ -79,3 +79,4 @@ esac
 for abi in $(printf '%s' "$ABIS" | tr ',' ' '); do
     echo "$OUT/gradle/app/outputs/apk/$BUILD_TYPE/app-$abi-$BUILD_TYPE.apk"
 done
+echo "$OUT/gradle/app/outputs/apk/$BUILD_TYPE/app-universal-$BUILD_TYPE.apk"

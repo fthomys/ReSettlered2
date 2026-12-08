@@ -62,7 +62,9 @@ android {
             enable = true
             reset()
             include(*abis)
-            universalApk = false
+            // Keep the universal APK temporarily so builds before the ABI split
+            // still see -android.apk in the updater.
+            universalApk = true
         }
     }
     packaging {

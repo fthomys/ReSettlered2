@@ -242,6 +242,8 @@ jobs:
             "dist/ReSettlered2-$VERSION-android-arm64.apk"
           cp "build/android/gradle/app/outputs/apk/$BUILD_TYPE/app-x86_64-$BUILD_TYPE.apk" \
             "dist/ReSettlered2-$VERSION-android-x86_64.apk"
+          cp "build/android/gradle/app/outputs/apk/$BUILD_TYPE/app-universal-$BUILD_TYPE.apk" \
+            "dist/ReSettlered2-$VERSION-android.apk"
       - uses: actions/upload-artifact@v7
         with:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-android-arm64.apk
@@ -250,6 +252,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-android-x86_64.apk
+          archive: false
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          path: dist/ReSettlered2-${{ needs.version.outputs.version }}-android.apk
           archive: false
           if-no-files-found: error
 

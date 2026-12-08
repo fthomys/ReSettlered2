@@ -45,7 +45,8 @@ extracts `libclang.so`, `liblld.so` and their shared libraries into
 
 The CI's `android` job builds one split APK per ABI
 (`ReSettlered2-<version>-android-arm64.apk` for phones and
-`ReSettlered2-<version>-android-x86_64.apk` for emulators; debug for
+`ReSettlered2-<version>-android-x86_64.apk` for emulators, plus a
+universal `-android.apk` for updates from older builds; debug for
 pushes/nightlies so `adb run-as` works, release for `v*` tags) into
 the nightly and the releases, and the launcher's update check picks
 the matching file for its architecture. Android installs an update only over an app signed with
