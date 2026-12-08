@@ -181,11 +181,7 @@ bool dsmusic_open(void)
         WARN("cannot open audio for the DS music: %s", SDL_GetError());
         return false;
     }
-    if (opt_wav) {
-        char wpath[1024];
-        snprintf(wpath, sizeof wpath, "%s.music.wav", opt_wav);
-        wav = wav_open(wpath, pieces[PIECE_MENU].rate, 1, 16);
-    }
+    wav = wav_open_music(pieces[PIECE_MENU].rate, 1);
     SDL_ResumeAudioStreamDevice(stream);
     INFO("music: Die Siedler DS");
     return true;

@@ -165,11 +165,7 @@ static void music_open(void)
         synth = NULL;
         return;
     }
-    if (opt_wav) {
-        char wpath[1024];
-        snprintf(wpath, sizeof wpath, "%s.music.wav", opt_wav);
-        wav = wav_open(wpath, MUSIC_RATE, 2, 16);
-    }
+    wav = wav_open_music(MUSIC_RATE, 2);
     SDL_ResumeAudioStreamDevice(stream);
     INFO("music: SoundFont %s", path);
 }
