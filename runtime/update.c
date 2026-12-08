@@ -93,9 +93,10 @@ bool update_possible(void)
 #endif
 }
 
-/* Runs a program in the background and waits for it; false when it could
- * not start. */
-static bool run(const char *const *args)
+/* Runs a program in the background, so Windows opens no console window
+ * for it, and waits for it unless it should run on after this program
+ * quits; false when it could not start. */
+static bool spawn(const char *const *args, bool wait)
 {
     SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
@@ -104,9 +105,15 @@ static bool run(const char *const *args)
     SDL_DestroyProperties(props);
     if (!p)
         return false;
-    SDL_WaitProcess(p, true, NULL);
+    if (wait)
+        SDL_WaitProcess(p, true, NULL);
     SDL_DestroyProcess(p);
     return true;
+}
+
+static bool run(const char *const *args)
+{
+    return spawn(args, true);
 }
 
 bool net_fetch(const char *from, const char *out, const char *accept, char *e, size_t esz)
@@ -228,15 +235,7 @@ static int SDLCALL check_thread(void *data)
 
 static bool start_detached(const char *const *args)
 {
-    SDL_PropertiesID props = SDL_CreateProperties();
-    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
-    SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true);
-    SDL_Process *p = SDL_CreateProcessWithProperties(props);
-    SDL_DestroyProperties(props);
-    if (!p)
-        return false;
-    SDL_DestroyProcess(p);      /* it runs on after this program quits */
-    return true;
+    return spawn(args, false);
 }
 
 #if defined(__APPLE__)
