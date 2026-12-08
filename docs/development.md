@@ -213,6 +213,10 @@ while the game's pointer stays put;
 the keyboard camera off, seafaring on and its harbour sites off, then
 shows Einstellungen and the key overview (use a scratch `--user-dir`, it
 changes `settings.ini`);
+`tests/scripts/activity-window.txt` (1360x768, scratch `--user-dir`)
+opens the activity window and closes it over a building button: with
+`pointer_stays` on, the game's pointer stays where the script put it,
+with `pointer_stays=0` in `settings.ini` it jumps as in 1996;
 `tests/scripts/discord.txt` switches the Discord status off and on, run
 against `tests/discord-standin.py`, which stands in for Discord and logs
 what it gets:

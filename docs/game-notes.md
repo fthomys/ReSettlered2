@@ -331,10 +331,28 @@ them.
 | Address | What |
 |---|---|
 | 0x61784f | Mouse object; the pointer position (int16 x, y) is at +0x16 = 0x617865 (`mouse_xy`) |
+| 0x6178c2 | The second mouse object, for the second player of the split screen; a game window with byte +0x87 set uses it |
+| 0x4454b0 | Game window EAX: its pointer's position into the words at EDX and EBX |
+| 0x4454e4 | Game window EAX: puts its pointer at EDX, EBX (CX 1 adds the window's word +0x98 to x) through 0x484346, which writes the mouse object's +0x16 and keeps the point inside the rectangle at +0x1e. Only the activity window calls it (`FN_POINTER_TO`, GOG 0x445230) |
 
 The game's `int 33h` event handler moves the pointer one pixel per mickey
 from SI/DI. Map scrolling with the right button moves about three times
 the mickeys; `--scroll-speed 33` makes it 1:1.
+
+The activity window ("Aktionsfenster", English "Activity window", opened
+by a left click on the land) moves the pointer itself. 0x45b5d9 builds
+it: notes the pointer at +0xd3/+0xd5 (0x4454b0) and sets +0xd1, adds the
+buttons (0x45b846 leaves the one for the pointer in 0x616924) and puts
+the pointer on the middle of that button with 0x4454e4. 0x45b6ca puts it
+back on the noted spot when the window closes. The game window keeps the
+kind of window open at +0xe7 (1 the activity window) and the window at
++0xed; when the clicked spot's options change, 0x444ca8 refreshes the
+activity window with 0x45b76f, which notes the pointer again and puts it
+on the button again. Under DOS the moves held. In ReSettlered II the
+game's pointer follows the host pointer, which the game does not move, so
+the drawn pointer jumped onto the button and back at the next mouse
+movement; the comfort patch "Aktionsfenster: Zeiger bleibt stehen"
+(`patches/s2/pointer.c`, GitHub issue #18) skips all three moves.
 
 | Address | What |
 |---|---|

@@ -113,6 +113,7 @@ const char *const launcher_en[T_COUNT] = {
     [T_P_DRAG_BOARD_TOUCH] = "Finger grabs the map",
     [T_P_WHEEL_ZOOM] = "Wheel zoom",
     [T_P_WHEEL_ZOOM_TOUCH] = "Zoom with two fingers",
+    [T_P_POINTER_STAYS] = "Activity window: pointer stays put",
     [T_P_SMOOTH_SCROLL] = "Smooth scrolling",
     [T_P_SMOOTH_FIGURES] = "Figures walk smoothly",
     [T_P_DISPLAY_PACE] = "Frame rate of the display",

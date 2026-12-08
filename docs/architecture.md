@@ -409,6 +409,7 @@ The patches:
 | `present.c` | Tells the runtime where a frame ends (the return of the window loop 0x486b80), so banked modes present whole frames |
 | `zoom.c` | Wheel zoom of the map view |
 | `geologist.c` | "Geologe" for "Gelehrter" in the German texts of the jobs and the game's buttons (comfort patch "Geologe statt Gelehrter"), through the text filter of `menu.c` (`MenuHook.filter`, after `FN_TEXT`) |
+| `pointer.c` | Comfort patch "Aktionsfenster: Zeiger bleibt stehen": `FN_POINTER_TO`, through which the activity window moves the game's pointer onto its first button and back, does nothing while the patch is on |
 | `motion.c` | Figures between simulation steps: draws each walking figure with its "still to go" byte set between its value a step ago and now, then restores it (comfort patch "Figuren laufen flüssig", off by default) |
 | `shipfix.c` | Fixes of the ship transport, sub-patches of "Seefahrt-Fehler beheben": the load share rounded up and reckoned in full (`FN_WARE_SHARE` replaced), requests deleted while counted at a harbour taken off there (`FN_REQUEST_DELETE`), ships bound for a destroyed harbour's anchorage reset (`FN_SHIPS_HARBOUR_GONE`) |
 | `prodfix.c` | Always on: the productivity window of the GOG build leaves the bar pointers of rows without a bar unset and its refresh writes through them; empty rows get a spare bar nobody draws (`FN_PROD_WINDOW` wrapped). The Gold builds clear and skip those rows themselves, see docs/game-notes.md, "Bugs of the game" |

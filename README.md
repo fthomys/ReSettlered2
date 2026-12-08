@@ -395,6 +395,7 @@ started without it may run into errors. The list is in
 | | Middle button drags the map / Mittlere Maustaste zieht Karte | on | drag the map with the middle button |
 | | Right button grabs the map / Rechte Maustaste greift Karte | on | the map follows the mouse, as in today's games, while the pointer stays where the drag began; off, right-drag moves the camera the way the pointer goes, as in 1996 |
 | | Wheel zoom / Mausrad-Zoom | on | zoom 100% to 600% with the wheel |
+| | Activity window: pointer stays put / Aktionsfenster: Zeiger bleibt stehen | on | the pointer stays where it is when the activity window opens and closes; off, the game puts it on the window's first button and afterwards back on the clicked spot, as in 1996 |
 | | Smooth scrolling / Weiches Scrollen | on | the game scrolls by whole pixels of its own; the map is shown shifted by the fraction the camera has beyond them, so it glides where a game pixel covers several screen pixels (phones, zoom) |
 | | Figures walk smoothly / Figuren laufen flüssig | off | the game moves figures 7.5 times a second; each one is drawn between its place a step ago and its place now, so settlers, donkeys, ships and animals move evenly, one step behind the simulation (their legs still change picture once a step) |
 | | Frame rate of the display / Bildrate wie der Bildschirm | on | the game draws in step with the display, at its refresh rate (or an even half, third, quarter of it when frames take too long); off, it keeps its steady 60 as in 1996 |

@@ -48,3 +48,5 @@ asked for after a Reddit thread) are added as patches in this list, off by
 default. See [[ts2ge-architecture]].
 
 - 2026-12-07 (1.1.2): comfort patch "Geologe statt Gelehrter" (geologist.c, on by default, offered on phones): ONGAME and NAMES texts only, not the campaign letters. Owner put the rest of the 1.1.2 ideas on the roadmap: crash fix for EN/GOG configs, launcher first-start overlap, seafaring route leaks.
+
+- 2026-12-08 (issue #18): comfort patch "Aktionsfenster: Zeiger bleibt stehen" / "Activity window: pointer stays put" (pointer.c, key pointer_stays, on by default, not on phones). FN_POINTER_TO (DE/EN 0x4454e4, GOG 0x445230) is called only by the activity window: onto its first button when it opens or refreshes, back to the clicked spot when it closes; the patch skips all three. It sits after wheel zoom, so the Patches page has one row more (patches-page.txt clicks moved down 25 px). Owner tested it in the German game; EN/GOG built but not played.

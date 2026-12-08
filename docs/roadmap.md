@@ -94,6 +94,12 @@ What is open, roughly in the order the owner asked for it.
   "Gelehrten rufen", "Briefe der Gelehrten" in `ONGAME.GER` read
   "Geologe(n)". The campaign's letters keep "Gelehrte", which there
   sometimes means scholars.
+- **Pointer jump at the activity window** (GitHub issue #18): done
+  (2026-12-08), the comfort patch "Aktionsfenster: Zeiger bleibt
+  stehen" (on by default, not on phones; `pointer.c`). The game moves
+  its pointer onto the window's first button and back when it closes.
+  The owner tried it in the German game; English and GOG build but were
+  not played.
 - **Seafaring fixes**: the five faults in the ship transport found in the
   code ([game-notes.md](game-notes.md#ship-transport)). Three done
   (2026-12-06) as sub-patches of "Seefahrt-Fehler beheben" in the group

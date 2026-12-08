@@ -44,6 +44,7 @@ const char *const lang_de[L_COUNT] = {
     [L_DRAG_BOARD_TOUCH] = "Finger greift Karte",
     [L_WHEEL_ZOOM] = "Mausrad-Zoom",
     [L_WHEEL_ZOOM_TOUCH] = "Zoom mit zwei Fingern",
+    [L_POINTER_STAYS] = "Aktionsfenster: Zeiger bleibt stehen",
     [L_SMOOTH_SCROLL] = "Weiches Scrollen",
     [L_SMOOTH_FIGURES] = "Figuren laufen flüssig",
     [L_SPEED] = "Spieltempo bis 4x (V)",
