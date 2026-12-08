@@ -434,7 +434,8 @@ void input_push_mouse_rel(int dx, int dy, int buttons);
 int input_game_pointer(int *x, int *y);
 /* Where the host pointer is, in the game's screen pixels. The game holds
  * its own pointer still while the right button is down, so a grab of the
- * map follows this one. */
+ * map follows this one. While the right button captures the pointer it
+ * moves by the relative motion and may lie past the screen edge. */
 int input_host_pointer(int *x, int *y);
 /* Mouse wheel steps since the last call, positive away from the player */
 bool input_key_held(int scancode);

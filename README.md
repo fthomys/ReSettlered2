@@ -385,7 +385,7 @@ started without it may run into errors. The list is in
 | Comfort / Komfort | Move the map with keys / Karte mit Tasten bewegen | on | arrow keys and W, A, S, D scroll smoothly while held |
 | | Key scrolling speed / Tempo der Tasten | normal | slow, normal, fast |
 | | Middle button drags the map / Mittlere Maustaste zieht Karte | on | drag the map with the middle button |
-| | Right button grabs the map / Rechte Maustaste greift Karte | on | the map follows the pointer, as in today's games; off, right-drag moves the camera the way the pointer goes, as in 1996 |
+| | Right button grabs the map / Rechte Maustaste greift Karte | on | the map follows the mouse, as in today's games, while the pointer stays where the drag began; off, right-drag moves the camera the way the pointer goes, as in 1996 |
 | | Wheel zoom / Mausrad-Zoom | on | zoom 100% to 600% with the wheel |
 | | Smooth scrolling / Weiches Scrollen | on | the game scrolls by whole pixels of its own; the map is shown shifted by the fraction the camera has beyond them, so it glides where a game pixel covers several screen pixels (phones, zoom) |
 | | Figures walk smoothly / Figuren laufen flüssig | off | the game moves figures 7.5 times a second; each one is drawn between its place a step ago and its place now, so settlers, donkeys, ships and animals move evenly, one step behind the simulation (their legs still change picture once a step) |

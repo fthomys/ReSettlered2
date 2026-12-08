@@ -330,7 +330,11 @@ The game moves its pointer by mickeys from the mouse driver. Without a
 button held, the runtime writes the host position into the game's pointer
 (`mouse_xy` in the config) so pointer and host cursor match exactly. With a
 button held it sends host deltas instead, since the game pins the pointer
-while dragging; right-drag uses SDL relative mode. Keys arrive as PC
+while dragging. Every right-drag captures the pointer in SDL relative
+mode, also when it grabs the map: the game's drawn pointer stays put, and
+a free host pointer would run into the screen edge unseen and stop the
+grab. While captured, `input_host_pointer` moves on by the relative
+motion. Keys arrive as PC
 scancodes through IRQ 1 and port 0x60.
 
 ### Sound

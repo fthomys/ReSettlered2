@@ -166,7 +166,10 @@ What is open, roughly in the order the owner asked for it.
   moved unevenly on diagonals in Windows fullscreen: SDL scales relative
   motion to the frame, and each event's fraction was rounded away on its
   own axis; the fractions now carry over (`platform_sdl.c`). To confirm
-  on Windows.
+  on Windows. Grabbing the map captures the pointer as well since
+  2026-12-08: before, the hidden host pointer could reach the screen
+  edge, which ended the grab without a sign, and the game's pointer
+  jumped to it after the release.
 - **Map editor** (planned, after the updates): translating `S2EDIT.EXE`
   as well, so the launcher can start the editor from its tools page.
 - **The unofficial patch** (later): making the community's unofficial

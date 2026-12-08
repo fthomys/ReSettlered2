@@ -101,8 +101,12 @@ int input_mouse_buttons(void)
 }
 
 /* The host pointer in screen pixels as the guest thread last took it in,
- * -1 before the first event and while the pointer is captured */
+ * -1 before the first event. While the right button holds the pointer
+ * captured, relative motion moves it on, past the screen edge as well;
+ * last_rel says so, and the first absolute event after the capture then
+ * moves the game by nothing. */
 static int last_px = -1, last_py = -1;
+static bool last_rel;
 
 int input_host_pointer(int *x, int *y)
 {
@@ -300,18 +304,23 @@ void input_service(void)
             int sw = video_width(), sh = video_height();
             int nx = mx_min + (sw > 0 ? e.a * w / sw : e.a);
             int ny = my_min + (sh > 0 ? e.b * h / sh : e.b);
-            int dmx = last_px < 0 ? 0 : e.a - last_px;
-            int dmy = last_py < 0 ? 0 : e.b - last_py;
+            int dmx = last_px < 0 || last_rel ? 0 : e.a - last_px;
+            int dmy = last_py < 0 || last_rel ? 0 : e.b - last_py;
             if (game->mouse_xy && !mbuttons && !e.c) {
                 dmx = e.a - (int16_t)RW(game->mouse_xy);
                 dmy = e.b - (int16_t)RW(game->mouse_xy + 2);
             }
             last_px = e.a;
             last_py = e.b;
+            last_rel = false;
             mouse_update(clampi(nx, mx_min, mx_max), clampi(ny, my_min, my_max), e.c, dmx, dmy);
         } else {
             /* relative motion (pointer captured while dragging) */
-            last_px = last_py = -1;
+            if (last_px >= 0) {
+                last_px += e.a;
+                last_py += e.b;
+                last_rel = true;
+            }
             mouse_update(clampi(mx + e.a, mx_min, mx_max), clampi(my + e.b, my_min, my_max), e.c, e.a, e.b);
         }
     }

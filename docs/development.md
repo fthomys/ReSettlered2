@@ -164,6 +164,7 @@ pixels (the menus are 640x480):
 3.0 mouse 320 240        move the pointer
 3.5 click 320 240        left click; "click 320 240 r" for the right button
 4.0 down 500 400 r       press and hold (r right, m middle, else left)
+4.2 rel 20 0             move by 20, 0 as a captured right-drag does
 4.5 up 560 400 r         release
 5.0 key 1c               press and release a set-1 scancode (hex, 14b = left arrow)
 5.5 wheel 2              mouse wheel, two steps away from the player
@@ -202,6 +203,9 @@ launcher lays out as a phone of that size, to check the phone's pages on a
 computer (the buttons only Android leaves out stay, and its clicks need the
 phone's coordinates); its scripts know `click X Y`, `key NAME`,
 `choose PATH`, `wheel X Y STEPS` and `shot NAME`;
+`tests/scripts/right-grab.txt` right-drags with relative motion, as a
+captured pointer sends it, and checks that the grabbed map follows
+while the game's pointer stays put;
 `tests/scripts/patches-page.txt` opens the ReSettlered II pages, switches
 the keyboard camera off, seafaring on and its harbour sites off, then
 shows Einstellungen and the key overview (use a scratch `--user-dir`, it

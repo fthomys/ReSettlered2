@@ -110,7 +110,12 @@ Still open:
 2. Right-drag in a game: grabbing the map is the default with the
    ReSettlered II improvements; "Rechts ziehen: Wie im Original" on the
    ReSettlered II page gives the old direction, which in fullscreen
-   should now move evenly on diagonals.
+   should now move evenly on diagonals. Since 2026-12-08 grabbing the
+   map captures the pointer too (tested headless on Linux with
+   `tests/scripts/right-grab.txt`): on Windows, check in the window and
+   in fullscreen that the pointer stays put during a long grab, the map
+   does not stop at the screen edge, and the pointer does not jump after
+   the release.
 3. The installer from the CI (artifact of the latest run on `main`):
    language picked from Windows, the dark pictures, installing over the
    old ReSettlered install (old `ReSettlered.exe` and shortcuts go away),

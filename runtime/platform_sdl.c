@@ -848,6 +848,9 @@ static bool run_script(double t)
         ScriptStep *st = &script[script_pos++];
         if (!strcmp(st->action, "mouse")) {
             input_push_mouse(st->a, st->b, mouse_buttons);
+        } else if (!strcmp(st->action, "rel")) {
+            /* what a captured right-drag sends; headless has no capture */
+            input_push_mouse_rel(st->a, st->b, mouse_buttons);
         } else if (!strcmp(st->action, "click")) {
             int bit = st->arg[0] == 'r' ? 2 : st->arg[0] == 'm' ? 4 : 1;
             input_push_mouse(st->a, st->b, mouse_buttons);
@@ -1019,12 +1022,13 @@ void platform_run(void)
                     input_push_mouse_rel(0, 0, mouse_buttons);
                 else
                     input_push_mouse((int)ev.button.x, (int)ev.button.y, mouse_buttons);
-                /* The game's right-drag scrolls the map. Capture the pointer
-                 * like a DOS mouse driver so dragging can continue past the
-                 * window edge, and put the host cursor back on the game's
-                 * pointer afterwards. Grabbing the map instead keeps the
-                 * pointer free: it stays on the spot it holds. */
-                if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !captured && !input_drag_board()) {
+                /* Right-drag moves the map, the game's way or by grabbing it
+                 * (camera.c). The game holds its drawn pointer still all the
+                 * while, so the host pointer is captured like a DOS mouse
+                 * driver's: it cannot run into the window edge unseen and
+                 * stop the drag, and goes back onto the game's pointer
+                 * afterwards. */
+                if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_DOWN && !captured) {
                     rel_rest_x = rel_rest_y = 0;
                     captured = SDL_SetWindowRelativeMouseMode(window, true);
                 } else if (bit == 2 && ev.type == SDL_EVENT_MOUSE_BUTTON_UP && captured) {

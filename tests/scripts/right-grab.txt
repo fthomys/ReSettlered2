@@ -1,0 +1,22 @@
+# Free game, then a right-drag the way it arrives while the pointer is
+# captured: relative motion only. With "Rechte Maustaste greift Karte" on
+# the map must follow (grab-moved differs from grab-start) while the
+# game's pointer stays where the button went down, also after the release
+# (grab-after). With the patch off the game's own right-drag scrolls.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 270
+6.0 click 160 270
+8.0 mouse 125 423
+8.5 click 125 423
+13.0 mouse 500 400
+13.5 shot grab-start
+14.0 down 500 400 r
+14.2 rel 40 0
+14.4 rel 40 30
+14.6 rel 40 30
+14.8 shot grab-moved
+15.0 up 500 400 r
+15.5 mouse 502 401
+16.0 shot grab-after
+16.5 quit
