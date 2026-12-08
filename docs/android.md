@@ -46,17 +46,20 @@ extracts `libclang.so`, `liblld.so` and their shared libraries into
 The CI's `android` job builds one split APK per ABI
 (`ReSettlered2-<version>-android-arm64.apk` for phones and
 `ReSettlered2-<version>-android-x86_64.apk` for emulators, plus a
-universal `-android.apk` for updates from older builds; debug for
-pushes/nightlies so `adb run-as` works, release for `v*` tags) into
-the nightly and the releases, and the launcher's update check picks
-the matching file for its architecture. Android installs an update only over an app signed with
-the same key. Both `debug` and `release` share the keystore in the
-secret `ANDROID_KEYSTORE` (base64 of a `.jks` with the key alias
-`resettlered`, password in `ANDROID_KEYSTORE_PASSWORD`, the same for
-the store and the key). Both are set since 2026-12-06; the owner keeps
-the keystore. An app from before that has the debug key and must be
-removed once. Without the secrets (a fork), each nightly has to be
-uninstalled before the next one goes on.
+universal `-android.apk` for updates from older builds) into the
+nightly and the releases, and the launcher's update check picks the
+matching file for its architecture. Nightlies and `v*` tags are both
+release builds: a debug build is debuggable, so with adb `run-as` reads
+the app's data (saved games, the copy of the game, settings) and a
+debugger can attach. Android installs an update only over an app
+signed with the same key. Both `debug` and `release` share the keystore
+in `S2R_KEYSTORE`, in the CI the secret `ANDROID_KEYSTORE` (base64 of a
+`.jks` with the key alias `resettlered`, password in
+`ANDROID_KEYSTORE_PASSWORD`, the same for the store and the key). Both
+are set since 2026-12-06; the owner keeps the keystore. An app from
+before that has the debug key and must be removed once. Without the
+secrets (a fork), each nightly has to be uninstalled before the next
+one goes on.
 
 The version code is the CI's run number, which nightlies and tags count
 together, so any newer build, nightly or release, installs over any
@@ -71,9 +74,9 @@ changes that. To go back to an older build:
    ran last (`last_build`, docs/launcher.md).
 
 With a cable, `adb install -r -d app.apk` does it in one step for debug
-APKs (nightlies), since Android lets debug builds go back. Note that
-`adb shell run-as` also works only with debug APKs, not with tagged
-release APKs.
+APKs, since Android lets debug builds go back. Nightlies and releases
+are release builds, which need the steps above. `adb shell run-as` and
+the command line below also work only with debug APKs.
 
 ## How it differs from the desktop
 
