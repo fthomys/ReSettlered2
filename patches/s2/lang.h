@@ -82,7 +82,6 @@ typedef enum {
     L_SPEED_1,
     L_SPEED_2,
     L_SPEED_4,
-    L_GEOLOGIST,
     L_SEAFARING,
     L_HARBOUR_SITES,
     L_GROUP_FIX,

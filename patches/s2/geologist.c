@@ -1,4 +1,4 @@
-/* "Geologe" for "Gelehrter" in the German texts (P_GEOLOGIST).
+/* "Geologe" for "Gelehrter" in the German texts, always on.
  *
  * The German Gold Edition calls the geologist "Gelehrter" (scholar): the
  * job in DATA\TXT\NAMES.GER, and "Gelehrten rufen" and "Briefe der
@@ -13,7 +13,6 @@
 
 #include "features.h"
 #include "menu.h"
-#include "patchlist.h"
 
 #define CAMPAIGN_TEXTS 0x20000u
 #define MAX_CHANGED    32
@@ -61,7 +60,7 @@ static bool rewrite(const char *s, char *out, size_t n)
 
 static uint32_t filter(uint32_t id, uint32_t s)
 {
-    if (id >= CAMPAIGN_TEXTS || !s || !patch_on(P_GEOLOGIST))
+    if (id >= CAMPAIGN_TEXTS || !s)
         return s;
     for (int i = 0; i < nchanged; i++)
         if (changed[i].id == id && changed[i].game == s)

@@ -68,7 +68,6 @@ const char *const lang_en[L_COUNT] = {
     [L_SPEED_1] = "1x",
     [L_SPEED_2] = "2x",
     [L_SPEED_4] = "4x",
-    [L_GEOLOGIST] = "German texts: Geologe for Gelehrter",
     [L_SEAFARING] = "Seafaring in free games",
     [L_HARBOUR_SITES] = "Generate harbour sites",
     [L_GROUP_FIX] = "Fixes",

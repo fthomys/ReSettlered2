@@ -50,7 +50,6 @@ const char *const lang_de[L_COUNT] = {
     [L_SPEED] = "Spieltempo bis 4x (V)",
     [L_SPEED_TOUCH] = "Spieltempo bis 4x",
     [L_SPEED_START] = "Tempo beim Start",
-    [L_GEOLOGIST] = "Geologe statt Gelehrter",
     [L_SEAFARING] = "Seefahrt im freien Spiel",
     [L_HARBOUR_SITES] = "Hafenplätze erzeugen",
     [L_GROUP_FIX] = "Fehlerbehebungen",

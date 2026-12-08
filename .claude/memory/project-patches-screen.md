@@ -13,6 +13,8 @@ overlay and the launcher; `docs/patches.md` describes it for players.
   Discord are settings on a page of their own.
 - The base the project needs (map frame, large resolutions, the name on
   the main menu, the map chooser's buttons) is always on and not listed.
+  So is "Geologe" for "Gelehrter" in the German texts: the owner made it a
+  fixed text fix, not a patch (2026-12-08).
 - Groups: Comfort (on by default, act at once), Game and Fixes (off by
   default, ask before switching on), Cheats (off, ask nothing).
 - Sub-patches stand indented under their patch and are grey while it is

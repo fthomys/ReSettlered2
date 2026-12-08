@@ -343,7 +343,7 @@ The patches:
 | `frame.c` | The map frame at any size |
 | `present.c` | Tells the runtime where a frame ends (the return of the window loop 0x486b80), so banked modes present whole frames |
 | `zoom.c` | Wheel zoom of the map view |
-| `geologist.c` | "Geologe" for "Gelehrter" in the German texts, through the text filter of `menu.c` |
+| `geologist.c` | Always on: "Geologe" for "Gelehrter" in the German texts, through the text filter of `menu.c` |
 | `pointer.c` | Keeps the pointer still at the activity window: `FN_POINTER_TO` does nothing while the patch is on |
 | `motion.c` | Draws each walking figure between its last two steps, then restores it |
 | `shipfix.c` | The ship transport fixes: `FN_WARE_SHARE`, `FN_REQUEST_DELETE`, `FN_SHIPS_HARBOUR_GONE` |

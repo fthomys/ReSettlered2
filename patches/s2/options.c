@@ -187,7 +187,6 @@ static const struct {
     [P_MAX_FPS] = {L_MAX_FPS, 0, {L_FPS_DISPLAY, L_FPS_60, L_FPS_120, L_FPS_144, L_FPS_240}},
     [P_SPEED] = {L_SPEED, L_SPEED_TOUCH, {0}},
     [P_SPEED_START] = {L_SPEED_START, 0, {L_SPEED_1, L_SPEED_2, L_SPEED_4}},
-    [P_GEOLOGIST] = {L_GEOLOGIST, 0, {0}},
     [P_SEAFARING] = {L_SEAFARING, 0, {0}},
     [P_HARBOUR_SITES] = {L_HARBOUR_SITES, 0, {0}},
     [P_SHIP_FIXES] = {L_SHIP_FIXES, 0, {0}},

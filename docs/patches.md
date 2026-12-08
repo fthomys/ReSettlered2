@@ -28,7 +28,6 @@ without them may run into errors.
 | | At most | as the display | or at most 60, 120, 144 or 240 frames a second |
 | | Game speed up to 4x (V) | on | V steps through 1x, 2x and 4x, kept for the next start; off, V switches between 1x and 2x |
 | | Speed at start | 1x | 1x, 2x, 4x |
-| | German texts: Geologe for Gelehrter | on | the German job and its buttons read "Geologe"; the campaign's letters keep their wording |
 | Game | Seafaring in free games | off | the shipyard builds ships on maps with harbour sites |
 | | Generate harbour sites | on | a free game on a map without harbour sites gets some, where the campaign maps have theirs: castle sites by the coast, at least 10 nodes apart |
 | Fixes | Fix the ship transport | off | faults of the game's ship transport ([game-notes.md](game-notes.md#ship-transport)), each a sub-patch |
@@ -37,6 +36,11 @@ without them may run into errors.
 | | No crash when a harbour falls | on | ships bound for a destroyed harbour's anchorage are reset instead of reading its freed record |
 | Cheats | Roman campaign: all chapters open | off | the chapter chooser offers all ten chapters; the real progress (`SAVEMISSION.DAT`) is not touched |
 | | World campaign: all lands open | off | every land of the world map may be played; `SAVEMISSION2.DAT` is not touched |
+
+Always on, without a switch: the German texts call the geologist
+"Geologe" instead of "Gelehrter" (scholar), in the job's name and on its
+buttons; the campaign's letters keep their wording, since there the word
+sometimes means scholars.
 
 The launcher's first start offers two ticks for the whole groups: comfort
 patches (on) and game patches (off). On a phone the page leaves out what

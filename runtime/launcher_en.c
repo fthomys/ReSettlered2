@@ -122,7 +122,6 @@ const char *const launcher_en[T_COUNT] = {
     [T_P_SPEED] = "Game speed up to 4x (V)",
     [T_P_SPEED_TOUCH] = "Game speed up to 4x",
     [T_P_SPEED_START] = "Speed at start: %dx",
-    [T_P_GEOLOGIST] = "German texts: Geologe for Gelehrter",
     [T_P_SEAFARING] = "Seafaring in free games",
     [T_P_HARBOUR_SITES] = "Generate harbour sites",
     [T_P_SHIP_FIXES] = "Fix the ship transport",
