@@ -166,7 +166,7 @@ so the game starts without it.
 | `wav.c` | `--wav` recording |
 | `discord.c` | Discord's Rich Presence over the Discord client's local socket (a named pipe on Windows), on a thread of its own; the patches say what to show (`discord_show`) |
 | `icon.h` | The window icon in several sizes, from `build/icon.c`; `platform_sdl.c` sets it |
-| `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new or empty save directory from the game's |
+| `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new or empty save directory from the game's; writes the files the game cannot start without when they are still missing (config `save_defaults`) |
 | `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered II pages, the launcher and the patches read and write them, from any thread. The game runs as its own process on the desktop, so the launcher reads the file again when the game ends; `settings_set` writes the whole file from memory and would otherwise put back the values from before the game |
 | `patchlist.h` | The patches a player can switch: key in `settings.ini`, group (comfort or game), parent, default, values, whether a phone offers it; shared by the game's Patches page and the launcher, header only so TinyCC needs no export |
 | `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |

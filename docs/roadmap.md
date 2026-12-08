@@ -67,7 +67,9 @@ What is open, roughly in the order the owner asked for it.
   game's `SAVE` (or GOG's `__support/save/SAVE`) while it is new or
   empty. Empty counts too since issue #15: the launcher's button for the
   saved games had created the folder before the first start, and the
-  game stopped at every start without `MISSION.DAT`.
+  game stopped at every start without `MISSION.DAT`. A copy with no
+  `SAVE` folder at all (GOG's from Heroic) gets `MISSION.DAT` with its
+  initial content from the config (`user_data` `save_defaults`).
 - **Gameplay mods** that can be switched on on the ReSettlered II page; the
   original rules stay the default.
 - **Fixes for known bugs of 1.51**: the config's `fixes` swap bytes of

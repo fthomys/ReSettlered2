@@ -19,9 +19,11 @@ typedef struct GameModule {
     /* What the game writes and the runtime keeps in the player's data
      * folder (config "user_data", userdata.c): the folder's name for this
      * version, the game's save directory and where a new one is filled
-     * from, and single files. Empty strings and lists when not configured. */
+     * from, and single files; the files the game cannot start without,
+     * as name, content, name, content, ... (save_defaults). Empty strings
+     * and lists when not configured. */
     const char *user_dir, *save_dir;
-    const char *const *save_from, *const *user_files;
+    const char *const *save_from, *const *user_files, *const *save_defaults;
     const GuestFunc *funcs;
     unsigned func_count;
     const RmDriver *const *drivers;

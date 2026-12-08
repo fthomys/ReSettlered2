@@ -31,7 +31,7 @@
     "patches": "C fixes and features written with runtime/mod.h, shared by every version that has an address table (patch_addresses, patches/s2/<version>/addr.h)",
     "music_drivers": "Miles FM drivers recompiled from DRIVERS/ for FM music; they drive the OPL chip core in runtime/opl.c. ADLIBG.MDI is left out: it looks for the AdLib Gold control chip, which opl.c does not model, so that setting falls back to General MIDI.",
     "0x4a8b74": "float formatting helper passed as pointer (mov edx, imm); its call tree falls into a powers-of-ten table",
-    "user_data": "What the game writes goes to the player's data folder (SDL's pref path: ~/.local/share/ReSettlered2 on Linux), in a folder per version: the save directory, filled from the game's own while it is new or empty, and the files it rewrites (the colour remap table at every start, the logs on errors). The game directory is only read. GOG's installer keeps the initial SAVE folder in __support\\save\\SAVE."
+    "user_data": "What the game writes goes to the player's data folder (SDL's pref path: ~/.local/share/ReSettlered2 on Linux), in a folder per version: the save directory, filled from the game's own while it is new or empty (save_from) and given the files the game cannot start without when they are missing (save_defaults: SAVE\\MISSION.DAT, the campaign progress), and the files it rewrites (the colour remap table at every start, the logs on errors). The game directory is only read. GOG's installer keeps the initial SAVE folder in __support\\save\\SAVE; Heroic leaves it in its own config folder (gogdlConfig/heroic_gogdl/gog-support), so a copy from Heroic has none. GOG's MISSION.DAT opens the first four chapters, the CD's two."
   },
   "mouse_xy": "0x61778d",
   "runtime_imm": {
@@ -62,6 +62,9 @@
       "SAVE",
       "__support\\save\\SAVE"
     ],
+    "save_defaults": {
+      "MISSION.DAT": "1111000000\r\n\u001a"
+    },
     "files": [
       "DATA\\REMAP.DAT",
       "HEAP.LOG",

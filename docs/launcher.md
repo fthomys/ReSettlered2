@@ -363,6 +363,8 @@ builds a small module with the bundle as a check.
      image). It copies into `game.new/` and replaces `game/` only once
      the copy is complete; missing folders are reported before anything
      is written (`runtime/install.c`). The window copies the same way.
+     A GOG folder from Heroic has neither `SAVE` nor `__support`; the
+     game still starts, since `userdata.c` writes its `MISSION.DAT`.
    - Done: `--ds-maps FILE` (`runtime/dsmaps.c`, in both programs)
      copies the maps of a Die Siedler DS cartridge image into `dsmaps/`
      (and its two music pieces into `dsmusic/`) in the data folder and

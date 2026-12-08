@@ -126,7 +126,10 @@ its own, outside MSYS2 too. `make soundfont` puts the SoundFont into
 
 The GOG installer (unpacked with `innoextract`, for example) puts the
 game's `SAVE` folder under `__support/save/SAVE`; ReSettlered II takes it
-from there on the first start (see below).
+from there on the first start (see below). A GOG copy installed with
+Heroic has no `SAVE` folder at all, because Heroic keeps it in its own
+config folder. Choose the folder with `S2.EXE` all the same: ReSettlered
+II then writes the one file the game cannot start without.
 
 ### macOS
 
@@ -243,11 +246,15 @@ first start, while the new one is still empty (`runtime/userdata.c`):
 | `resettlered.log` | what happened at the last start, for bug reports; the start before is in `resettlered-previous.log` |
 | `game/`, `gen/` | the launcher window's copy of the game and its translation of `S2.EXE` |
 
-On the first start of a version its `SAVE` folder is filled from the game
-directory's (for GOG from `__support/save/SAVE`), so saved games and
-campaign progress come along; the game directory keeps its copy. Each
-version has its own folder: whether saved games carry over between builds
-is not tested. Which paths go there is set in the config (`user_data`).
+On the first start of a version, and at every start while it is empty,
+its `SAVE` folder is filled from the game directory's (for GOG from
+`__support/save/SAVE`), so saved games and campaign progress come along;
+the game directory keeps its copy. When `SAVE\MISSION.DAT`, the campaign
+progress, is still missing after that (a copy without a `SAVE` folder,
+such as GOG's from Heroic), ReSettlered II writes it as a new game has
+it; the game stops at start without it. Each version has its own folder:
+whether saved games carry over between builds is not tested. Which paths
+go there is set in the config (`user_data`).
 
 ### Sound and music
 

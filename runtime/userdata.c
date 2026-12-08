@@ -129,6 +129,24 @@ static void fill_save_dir(const char *save)
     WARN("no save directory in the game directory to fill %s from", save);
 }
 
+/* Not every copy has a save directory to fill from: Heroic keeps GOG's in
+ * its own config folder, not in the game's. The files the game cannot
+ * start without are then written with their initial content (config
+ * "save_defaults"). */
+static void write_save_defaults(void)
+{
+    for (const char *const *p = game->save_defaults; p && p[0] && p[1]; p += 2) {
+        char dos[256], host[1536];
+        snprintf(dos, sizeof dos, "%s\\%s", game->save_dir, p[0]);
+        if (dos_to_host(dos, host, sizeof host, true))
+            continue;
+        if (dos_to_host(dos, host, sizeof host, false) && SDL_SaveFile(host, p[1], strlen(p[1])))
+            INFO("wrote %s with its initial content", host);
+        else
+            WARN("cannot write %s: %s", dos, SDL_GetError());
+    }
+}
+
 void user_data_init(void)
 {
     if (!game->user_dir[0])
@@ -157,6 +175,7 @@ void user_data_init(void)
         if (!used)
             fill_save_dir(save);
         dos_mount(game->save_dir, save);
+        write_save_defaults();
     }
     for (const char *const *f = game->user_files; *f; f++) {
         const char *name = strrchr(*f, '\\');

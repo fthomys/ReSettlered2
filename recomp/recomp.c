@@ -101,11 +101,17 @@ static char *jtext(const Json *j)
     return xstrdup(buf);
 }
 
-/* Python's '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"' */
+/* Python's '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"', and
+ * control characters as octal escapes: a file's content in the config
+ * (save_defaults) has line ends, which a C string may not hold raw */
 static void c_str(Buf *b, const char *s)
 {
     buf_add(b, "\"");
     for (; *s; s++) {
+        if ((unsigned char)*s < 0x20) {
+            buf_addf(b, "\\%03o", (unsigned char)*s);
+            continue;
+        }
         if (*s == '\\' || *s == '"')
             buf_add(b, "\\");
         buf_addn(b, s, 1);
@@ -119,6 +125,20 @@ static void c_list(Buf *b, const char *name, const Json *items)
     for (size_t i = 0; items && i < items->n; i++) {
         buf_add(b, "\n    ");
         c_str(b, items->items[i]->str);
+        buf_add(b, ",");
+    }
+    buf_add(b, "\n    0,\n};");
+}
+
+/* a JSON object of strings as key, value, key, value, ... and 0 */
+static void c_pairs(Buf *b, const char *name, const Json *obj)
+{
+    buf_addf(b, "\nstatic const char *const %s[] = {", name);
+    for (size_t i = 0; obj && obj->type == J_OBJ && i < obj->n; i++) {
+        buf_add(b, "\n    ");
+        c_str(b, obj->keys[i]);
+        buf_add(b, ", ");
+        c_str(b, obj->items[i]->str);
         buf_add(b, ",");
     }
     buf_add(b, "\n    0,\n};");
@@ -533,6 +553,7 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
     buf_add(&b, "\n};");
     c_list(&b, "save_from", json_get(ud, "save_from"));
     c_list(&b, "user_files", json_get(ud, "files"));
+    c_pairs(&b, "save_defaults", json_get(ud, "save_defaults"));
     /* where the game's longjmp may land: behind each call to setjmp */
     size_t nresume = 0;
     buf_add(&b, "\n\nstatic const uint32_t resume_points[] = {");
@@ -565,6 +586,7 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
     buf_addf(&b, ","
                  "\n    .save_from = save_from,"
                  "\n    .user_files = user_files,"
+                 "\n    .save_defaults = save_defaults,"
                  "\n    .funcs = guest_funcs,"
                  "\n    .func_count = %zu,"
                  "\n    .drivers = rm_drivers,"

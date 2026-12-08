@@ -655,7 +655,14 @@ German and English Gold Edition executables (1997).
 - The main menu is laid out as in the English Gold build.
 - The GOG installer keeps the initial `SAVE` folder (with `MISSION.DAT`,
   which the game needs at start) in `__support/save/SAVE`; GOG's DOSBox
-  setup puts it in place.
+  setup puts it in place. Its `MISSION.DAT` reads `1111000000`: the
+  first four chapters open, where the CD versions open two.
+- Heroic (gogdl, tried with the Flatpak) installs the game without that
+  step: the game's folder has no `SAVE` and no `__support`, and the
+  support files stay in Heroic's config folder, under
+  `gogdlConfig/heroic_gogdl/gog-support/1207658786/1207658786/` (`app/`
+  with the DOSBox configs, `save/SAVE`). The config's `save_defaults`
+  gives such a copy its `MISSION.DAT` (issue #15).
 
 ## Rendering
 
