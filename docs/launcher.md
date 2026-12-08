@@ -290,8 +290,9 @@ builds a small module with the bundle as a check.
      SoundFont (owner's wish, 2026-12-07: a button that fetches one, with
      a window that says under which license) opens a window above the
      page: Herunterladen fetches GeneralUser GS 2.0.3 by S. Christian
-     Collins (31 MB) with `net_fetch` (`update.c`, the updates' curl or
-     Java), checks its sha256 and keeps its license text beside it; Datei
+     Collins (31 MB) with `net_fetch` (`net.c`, the updates' curl or
+     Java), checks its sha256 and keeps its license text beside it
+     (`soundfont.c`); Datei
      wählen takes a `.sf2` of the player's own (checked for the RIFF form
      `sfbk`); Lizenz lesen opens the license on the author's GitHub. Either
      goes into `soundfonts/` of the data folder in place of what was there,
