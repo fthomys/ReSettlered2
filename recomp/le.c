@@ -215,12 +215,6 @@ size_t le_read(LEFile *le, uint32_t addr, uint8_t *out, size_t n)
     return n;
 }
 
-static int cmp_u32(const void *a, const void *b)
-{
-    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
-    return x < y ? -1 : x > y;
-}
-
 /* Move [lo, hi) to a new object at new_base with room to grow (le.py's
  * relocate_range): same alignment modulo 64, scale times the size, cut at
  * every referenced address with split; all fixups into the range follow. */

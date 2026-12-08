@@ -154,6 +154,16 @@ int dos_count(const char *dir, const char *pattern);
 /* n bytes of DOS text (code page 437) as UTF-8, cut to fit outsz */
 void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz);
 
+/* little-endian numbers in a file read into memory (the DS image) */
+static inline uint16_t le16(const uint8_t *p)
+{
+    return (uint16_t)(p[0] | p[1] << 8);
+}
+static inline uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
+
 /* runtime/dsmaps.c: copies the maps of a Die Siedler DS cartridge image
  * into out_dir and lists them on stdout and in the log. Returns how many
  * it wrote, or with the reason in err LAUNCH_NOT_DS when the file is no

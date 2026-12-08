@@ -59,6 +59,12 @@ void map_clear(Map *m);
 void map_free(Map *m);
 /* keys in ascending order; the caller frees the array */
 uint32_t *map_sorted_keys(const Map *m, size_t *n);
+/* qsort's comparison for uint32_t */
+int cmp_u32(const void *a, const void *b);
+/* the index of x in the ascending v[0..n), or -1 */
+long find_u32(const uint32_t *v, size_t n, uint32_t x);
+/* whether s is one of the NULL-terminated list */
+bool str_in(const char *s, const char *const *list);
 #define SET_ADD(m, k) map_put((m), (k), (void *)1)
 
 /* a new copy of s with every old replaced by rep */

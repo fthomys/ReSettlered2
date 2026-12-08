@@ -19,16 +19,8 @@ static const char *const JUNK[] = {"arpl", "bound", "into", "insb", "insw", "ins
                                    "cmc", "lds", "verr", "lar", "lsl", "enter_bad", NULL};
 static const uint32_t PLAUSIBLE_INTS[] = {0x03, 0x10, 0x15, 0x16, 0x1a, 0x21, 0x2f, 0x31, 0x33, 0x386};
 
-static bool in_list(const char *const *list, const char *s)
-{
-    for (; *list; list++)
-        if (!strcmp(*list, s))
-            return true;
-    return false;
-}
-
-bool is_jcc(const char *mn) { return in_list(JCC, mn); }
-bool is_loop(const char *mn) { return in_list(LOOPS, mn); }
+bool is_jcc(const char *mn) { return str_in(mn, JCC); }
+bool is_loop(const char *mn) { return str_in(mn, LOOPS); }
 
 static Insn none_insn;          /* decode cache entry for "not decodable" */
 #define NONE_INSN (&none_insn)
@@ -132,12 +124,6 @@ static bool img_straddles(const Image *img, uint32_t a, uint32_t e)
             return true;
     }
     return false;
-}
-
-static int cmp_u32(const void *a, const void *b)
-{
-    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
-    return x < y ? -1 : x > y;
 }
 
 static void image_init(Image *img, LEFile *le)
@@ -387,7 +373,7 @@ static bool bad_abs(const Analyzer *an, const Insn *ins)
 
 static bool looks_junk(const Insn *ins)
 {
-    if (in_list(JUNK, ins->mn))
+    if (str_in(ins->mn, JUNK))
         return true;
     if (ins->mn[0] == '.' || !strcmp(ins->mn, "(bad)"))
         return true;

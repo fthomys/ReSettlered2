@@ -42,15 +42,7 @@ static const char *const STRING_OPS[] = {"movsb", "movsw", "movsd", "stosb", "st
                                          "lodsw", "lodsd", "scasb", "scasw", "scasd", "cmpsb", "cmpsw",
                                          "cmpsd", NULL};
 
-static bool is_one_of(const char *s, const char *const *list)
-{
-    for (; *list; list++)
-        if (!strcmp(s, *list))
-            return true;
-    return false;
-}
-
-#define MN(...) is_one_of(mn, (const char *const[]){__VA_ARGS__, NULL})
+#define MN(...) str_in(mn, (const char *const[]){__VA_ARGS__, NULL})
 
 static bool is_fpu_prefix(uint8_t b)
 {
@@ -152,28 +144,12 @@ static unsigned seg_bit(const char *seg)
 
 static long body_index(const Body *b, uint32_t a)
 {
-    size_t lo = 0, hi = b->n;
-    while (lo < hi) {
-        size_t mid = (lo + hi) / 2;
-        if (b->addrs[mid] < a)
-            lo = mid + 1;
-        else
-            hi = mid;
-    }
-    return lo < b->n && b->addrs[lo] == a ? (long)lo : -1;
+    return find_u32(b->addrs, b->n, a);
 }
 
 static long entry_index(const Program *p, uint32_t t)
 {
-    size_t lo = 0, hi = p->nentries;
-    while (lo < hi) {
-        size_t mid = (lo + hi) / 2;
-        if (p->sorted_entries[mid] < t)
-            lo = mid + 1;
-        else
-            hi = mid;
-    }
-    return lo < p->nentries && p->sorted_entries[lo] == t ? (long)lo : -1;
+    return find_u32(p->sorted_entries, p->nentries, t);
 }
 
 static int *retlive_arr;        /* per sorted entry */
@@ -237,12 +213,6 @@ static void raw_succs(const Program *p, const Insn *ins, U32Vec *out)
     if (MN("ret", "retf", "iretd", "iret", "ljmp", "ud2"))
         return;
     vec_push(out, INSN_END(ins));
-}
-
-static int cmp_u32(const void *a, const void *b)
-{
-    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
-    return x < y ? -1 : x > y;
 }
 
 static Body *build_body(Program *p, uint32_t F)
@@ -1846,7 +1816,7 @@ static void insn(Em *e, const Insn *ins, int live)
         return emit(e, af("if (%s) %s", CONDS[c].expr, go(e, ins, OPS[0].imm)));
     if (c >= 0)
         return emit(e, wr(e, &OPS[0], ins, af("(uint8_t)(%s ? 1 : 0)", CONDS[c].expr), 0));
-    if (is_one_of(mn, STRING_OPS))
+    if (str_in(mn, STRING_OPS))
         return string_op(e, ins);
     NOTIMPL(e, "unsupported");
 }
