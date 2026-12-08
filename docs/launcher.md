@@ -475,7 +475,10 @@ builds a small module with the bundle as a check.
      an asset name with `/`, `\` or `..` counts as no asset.
    - Windows: the installer runs with `/SILENT /RELAUNCH=1` over the
      installed program, which it finds by its AppId, and starts it again
-     (`installer.iss`, the `Relaunch` check). Only a program the
+     (`installer.iss`, the `Relaunch` check). The update of an
+     `/ALLUSERS` install asks for administrator rights again; the program
+     still starts with the rights of the user who clicked Update
+     (`runasoriginaluser`), not as administrator. Only a program the
      installer put there updates itself (`unins000.exe` next to it), not
      the zip.
    - Linux: the AppImage (`$APPIMAGE`) is downloaded next to itself and
