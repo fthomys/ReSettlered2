@@ -1,12 +1,16 @@
 # Notes on the game (German version 1.51)
 
-What is known about `S2.EXE` with sha256
-`9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392`.
+What is known about `S2.EXE` 1.51, German, sha256
+`9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392`:
+addresses, structures, formats and how the game's systems work.
 Addresses are after relocation by 0x400000, as in `gen/code_*.c`,
-`config/s2_v151.json` and `tools/peek.py`. Another executable has other
-addresses; the findings carry over, the numbers do not. For the English
-1.51 see [The English build](#the-english-build); the addresses the
-patches use are in `patches/s2/v151_de/addr.h` and `v151_en/addr.h`.
+`config/s2_v151.json` and `tools/peek.py`. The findings carry over to the
+other builds, the numbers do not: see [The English build](#the-english-build),
+[The GOG build](#the-gog-build) and `patches/s2/<version>/addr.h`.
+
+A finding goes in once, in the section it belongs to, and is corrected
+there when it turns out wrong. Not here: what our patches do (the code
+and [patches.md](patches.md)), test runs, dates and history (git).
 
 ## Conventions of the code
 
@@ -64,8 +68,7 @@ There are two handlers:
 
 A missing file is such an error: "CRITICAL ERROR: FILE::RESET: <path>!",
 then the throw. The recompiled code resumes behind those calls (config
-`setjmp`, `CALLR`, `rt_ret_mismatch`); before that, the `longjmp` ended
-the program with "guest stack out of sync".
+`setjmp`, `CALLR`, `rt_ret_mismatch`).
 
 `main` returns what the outer main loop returns, and the C library passes
 it to DOS as the exit code: 1 when the player quits and after an error, 2
@@ -73,12 +76,8 @@ when the main menu's "Intro" was chosen, 3 in a third case, probably
 after a won campaign. `SIEDLER2.EXE`, the small DOS program `START.BAT`
 runs, starts `S2.EXE` and acts on that code: it plays `VIDEO\INTRO.SMK`
 (or `CREDITS.SMK`) with `SMACKPLY.EXE` from the CD or the game folder and
-starts `S2.EXE` again. ReSettlered II has no video player yet; the
-launcher window starts the game again on 2 and 3 (`runtime/launcher.c`),
-and with `-g` "Intro" ends the program. The game prints its two error
-lines to the DOS console, so the launcher window, reading the game's
-output, shows them when the game has ended after "OUTER MAIN LOOP
-ERROR"; a quit and an error both end with 1.
+starts `S2.EXE` again. The game prints its two error lines to the DOS
+console; a quit and an error both end with 1.
 
 The German and the English (UK) installation leave the intro and the
 credits picture `GFX\PICS2\CREDIT00.LBM` on the CD, which the game finds
@@ -100,7 +99,8 @@ stand in for it.
 | 0x490cfc | Mode → screen size. The 0x107 entry (`push 0x400` at 0x490d35, `mov ecx, 0x500` at 0x490d3a) reads `video_custom_h/w` through `runtime_imm`. |
 | `[0x618a0c]` | Screen object: int16 width at +4, height at +6 |
 
-The menu "Optionen > Bildschirm-Auflösung im Spiel":
+The in-game resolution menu (Options, "Bildschirm-Auflösung im Spiel" in
+the German texts):
 
 | Address | What |
 |---|---|
@@ -108,10 +108,10 @@ The menu "Optionen > Bildschirm-Auflösung im Spiel":
 | 0x460cb3 | Builds the page from those four descriptors: `0x47fba4(0x23)` allocates, `0x44e258(this, descriptor)` constructs, `0x46101f(page, widget)` adds. Then it disables the buttons above the 0x4236f4 limit and prints the memory line. |
 | 0x45ee7a | Menu event handler: item ID in BX, `ret 4`. IDs are looked up in a word list at 0x45ed7a (43 entries), with the jump table at 0x45edce. |
 | 0x2db6-0x2db9 | Resolution items for index 0-3 (0x2db9 has no button in the game). The case at 0x45f29c stores the index, writes `SAVE\RES.DAT` and returns to the options page (`0x461338(page, 4)`). |
-| 0x2dba | "Zurück" |
+| 0x2dba | Back ("Zurück") |
 | 0x4508a8 | Text by ID in EAX; the high word picks the text table (`[0x601276]`, `[0x60127a]`, `[0x60127e]`) |
 | 0xd4-0xd7 | Texts "640*480 Pixel" to "1280*1024 Pixel" in `DATA\TXT\ONGAME.GER` |
-| 0x188 | Format of the line "... Bytes alloziert. Maximale Auflösung: %s" |
+| 0x188 | Format of the line with the allocated bytes and the highest resolution ("... Bytes alloziert. Maximale Auflösung: %s") |
 
 `patches/s2/resolution.c` adds buttons with item IDs from 0x3a00
 (unused by the game) and maps them to item 0x2db9.
@@ -156,7 +156,7 @@ IDs from 0x3a00 are free: `patches/s2/resolution.c` uses 0x3a00 up,
 `patches/s2/options.c` 0x3b00 up (settings 0x3b10 up, patches 0x3b40 up,
 their boxes 0x3b80 up and names 0x3ba0 up, 32 each; scroll buttons 0x3b09/0x3b0a), and `maps.c` 0x3c00 and
 0x3c01, and page numbers from 12 (12 the ReSettlered II page, 13 the key
-overview, 14 Patches, 15 Einstellungen)
+overview, 14 Patches, 15 Settings)
 (`menu.h`). Texts are in code page 437 (ü 0x81, ö 0x94, ß 0xe1).
 
 The text lookup 0x4508a8 (`FN_TEXT`) takes the ID's high word as the
@@ -167,7 +167,7 @@ read by 0x4795fd, and an unknown one gives the empty string at
 0x5fc6cc. The German files call the geologist "Gelehrter" (job 0x1xxxx,
 "Gelehrten rufen", "Briefe der Gelehrten"); the letters use the word
 for scholars too ("Unsere Gelehrten haben bereits einen Bauplan
-entworfen", MISS_002).
+entworfen", our scholars have drawn up a plan, MISS_002).
 
 The main menu's nine buttons (descriptors at 0x5fd6f0) are 200 by 20
 from x 60; only the first has its y (140), the game places the others 30
@@ -178,8 +178,8 @@ buttons, since its background has no logo; the German one has the logo
 in the picture.
 
 On the main menu, text 0x163 ("© BlueByte 1997 - Deutsch - V1.51") is a
-text widget at x 0, y 460, 270 wide, style 0. Text 0x164 ("Datiert am:
-%s - %s") is formatted with the build time and date at 0x571045 and
+text widget at x 0, y 460, 270 wide, style 0. Text 0x164, the date line
+("Datiert am: %s - %s"), is formatted with the build time and date at 0x571045 and
 0x57104e and shown at x 420. Text widgets centre their text in the
 rectangle (draw method 0x44fb50); the width comes from 0x494b7c, which
 adds up the glyph widths of the style's font (style table 0x5fc702, 34
@@ -206,10 +206,9 @@ The language is the word at 0x5f7924: 1 for German (`.GER` text files,
 In the original, V toggles the speed factor between 1 and 2; with the
 cheat on, Alt+1 to Alt+6 set 1, 2, 5, 10, 25 and 100.
 
-The game draws as often as it is let. Measured on 2026-12-06 with the
-frame cap of `video.c` at 60 and at 240: it made 60 and 239 frames a
-second, and the game time went on at 7.5 a second both times, so more
-frames do not speed the game up. Without scrolling, only 15 of 120 frames
+The game draws as often as it is let: capped at 60 and at 240 it made 60
+and 239 frames a second, and the game time went on at 7.5 a second both
+times, so more frames do not speed the game up. Without scrolling, only 15 of 120 frames
 (60 cap) and 15 of 480 (240 cap) differed from the one before: the map
 changes 7.5 times a second, once per simulation step, so figures move in
 steps of a whole step, whatever the frame rate. Frames above 60 only make
@@ -217,9 +216,6 @@ the pointer and scrolling smoother.
 `patches/s2/speed.c` makes V step through 1, 2 and 4.
 
 ## Figures on the map
-
-Read from `gen/` on 2026-12-06 (with a helper agent); the hook built on it
-(`patches/s2/motion.c`) is not yet seen working with walking figures.
 
 | Address | What |
 |---|---|
@@ -348,11 +344,9 @@ back on the noted spot when the window closes. The game window keeps the
 kind of window open at +0xe7 (1 the activity window) and the window at
 +0xed; when the clicked spot's options change, 0x444ca8 refreshes the
 activity window with 0x45b76f, which notes the pointer again and puts it
-on the button again. Under DOS the moves held. In ReSettlered II the
-game's pointer follows the host pointer, which the game does not move, so
-the drawn pointer jumped onto the button and back at the next mouse
-movement; the comfort patch "Aktionsfenster: Zeiger bleibt stehen"
-(`patches/s2/pointer.c`, GitHub issue #18) skips all three moves.
+on the button again. Under DOS the moves held. With a host pointer the
+game cannot move, the drawn pointer jumps onto the button and back at the
+next mouse movement; `patches/s2/pointer.c` skips all three moves.
 
 | Address | What |
 |---|---|
@@ -379,7 +373,7 @@ free game:
 |---|---|---|
 | Harbour sites | the map: bit 0x40 of a node's first terrain byte (WLD block 1) | Only `MISS203.WLD` (IV, 13 sites), `MISS205.WLD` (VI, 15) and `MISS207.WLD` (VIII, 8) have any; no map in `MAPS2`-`MAPS4` does |
 | Ship graphics | 0x416518 loads `DATA\BOOT_Y.LST` or `BOOT_Z.LST` into `[0x601244]` | only if the game type is 1 |
-| Shipyard "Schiffe/Boote" button | building window 0x45633b, building type 0x10 (shipyard) | only if the game type is 1; without it the shipyard builds boats only |
+| Shipyard's ships/boats button ("Schiffe/Boote") | building window 0x45633b, building type 0x10 (shipyard) | only if the game type is 1; without it the shipyard builds boats only |
 | Harbour building in the build menu | action window, large buildings | no game type check: offered at a flagged castle site next to water (an inland flagged site shows the anchor symbol but offers no harbour) |
 | Expedition button | building window, building type 0x17 (harbour) | no game type check |
 
@@ -387,8 +381,8 @@ The game type is the word 0x5f7c7a, set by the menus (0x45f515 sets 0,
 0x45f600 sets 1, 0x45f39d sets 2): 0 for a free game (measured), 1 for the
 Roman campaign (the type ships are loaded for), 2 presumably the world
 campaign. 0x5f7c7c is the mission number (0xffff in a free game) and picks
-`DATA\MIS%dBOBS.LST`. The game's message list draws "Ein Schiff ist
-fertig" with a picture from `[0x601244]` (0x466a5d), so ships without the
+`DATA\MIS%dBOBS.LST`. The game's message list draws "a ship is ready" ("Ein Schiff ist
+fertig") with a picture from `[0x601244]` (0x466a5d), so ships without the
 graphics would crash it; the map draws ships from a table at `[0x5fab00]`
 with records of `[0x5fab04]` bytes (0x41b174).
 
@@ -440,7 +434,7 @@ with 0x415660; the game loads a map as an archive of blocks with
 
 ### Ship transport
 
-Read from `gen/` on 2026-12-06 and not yet tried in a game. Players
+Read from the code, not confirmed in play. Players
 report that ships bring nothing to islands, that figures vanish from
 storehouses and that it gets worse with more ships. The code has no
 limit of 6 ships (the ship window, 0x46891d, takes text 0x100c8 + index
@@ -466,8 +460,7 @@ count, set up by 0x4798c8.
 | 0x440b57 | A harbour destroyed: resets its ships and requests (0x443541) |
 
 What follows from that, each to be confirmed in play:
-(`patches/s2/shipfix.c` fixes the first, third and fifth as sub-patches of
-"Seefahrt-Fehler beheben"; the second and fourth are still open.)
+(`patches/s2/shipfix.c` fixes the first, third and fifth.)
 
 - Choosing and loading disagree. A trip scores with min(stock, want),
   the load rounds down (1 ware for 2 wanting harbours is 0) and holds back
@@ -507,7 +500,7 @@ be played: won, the first one, or next to a won one by the table at
 0x5f9bf4 (0x3f bytes a land); the world map uses it for clicks (0x45ecbd)
 and to grey out lands (0x462335). `patches/s2/unlock.c` opens every chapter by
 setting the window's copy before each page is built. With
-"Welt-Kampagne: alle Länder frei" 0x417411 answers yes for every land.
+"World campaign: all lands open" 0x417411 answers yes for every land.
 
 ## Files the game writes
 
@@ -522,18 +515,18 @@ them in the player's data folder.
 
 ## The map chooser
 
-The free game's "Szenario" button opens a window (0x4521e4, built by the
+The free game's scenario button ("Szenario") opens a window (0x4521e4, built by the
 page builder at 0x460980; it is `this` in EAX and the function returns
 no window) with three buttons that fill its list through 0x4525bc
 (EAX window, DL section):
 
 | Button | Item | Text | Section | Pattern and directory |
 |---|---|---|---|---|
-| Eigene | 0x320a | 0x23f | 0 | `*.swd` in `worlds` (0x570ce9, 0x570cef) |
-| Alte | 0x320b | 0x240 | 1 | `*.wld` in `data\maps3` |
-| Neue | 0x320c | 0x241 | 2 | `*.wld` in `data\maps4` (the default) |
+| Own ("Eigene") | 0x320a | 0x23f | 0 | `*.swd` in `worlds` (0x570ce9, 0x570cef) |
+| Old ("Alte") | 0x320b | 0x240 | 1 | `*.wld` in `data\maps3` |
+| New ("Neue") | 0x320c | 0x241 | 2 | `*.wld` in `data\maps4` (the default) |
 
-Ok is 0x3206 (text 0x17e), Zurück 0x3207 (0x17f). 0x4525bc copies the
+Ok is 0x3206 (text 0x17e), Back 0x3207 (0x17f). 0x4525bc copies the
 pattern to window +0x77 and the directory to +0x187, which the window
 keeps to build the map's path. Buttons sit at x 0x72, from y 0x19 in
 steps of 0x16, 0x53 by 0x14; they are made with 0x44e1d4 (EAX memory of
@@ -542,7 +535,7 @@ steps of 0x16, 0x53 by 0x14; they are made with 0x44e1d4 (EAX memory of
 to 0x452bbc (vtable 0x5cbcd0, BX item, `ret 4`), which hands items it does
 not know to its base class. `.swd` and `.wld` are the same format.
 
-Ok sits at x 0x72, y 0x85, 0x53 by 0x1e, so below "Neue" there is room
+Ok sits at x 0x72, y 0x85, 0x53 by 0x1e, so below "New" there is room
 for one button at the game's size, or for two at 0x13 pixels high with
 the game's two-pixel gaps.
 
@@ -609,7 +602,7 @@ there are no songs in XMIDI.
 
 ## Music volume
 
-"Midi Lautstärke" in the in-game options window is AIL's sequence volume:
+The MIDI volume ("Midi Lautstärke") in the in-game options window is AIL's sequence volume:
 every channel's volume (controller 7) goes out again as the song's value
 times the volume / 127, for all channels at once. One click of the arrow
 is 8 steps (127, 119, 111, ...). Each of the 14 songs (SNG_0001 to
@@ -680,7 +673,7 @@ German and English Gold Edition executables (1997).
   support files stay in Heroic's config folder, under
   `gogdlConfig/heroic_gogdl/gog-support/1207658786/1207658786/` (`app/`
   with the DOSBox configs, `save/SAVE`). The config's `save_defaults`
-  gives such a copy its `MISSION.DAT` (issue #15).
+  gives such a copy its `MISSION.DAT`.
 
 ## Rendering
 
@@ -701,7 +694,7 @@ patch in `patches/s2/`.
 | Address | Bug | Fix |
 |---|---|---|
 | 0x4666c1 | Widget draw 0x4665f9 loads a 16-bit index with `movzx eax, word [eax+0x12]` and checks it with `cmp eax, -1`, which can never match: the "none" value 0xFFFF goes on as 0xFFFF * 0x1b into the table of 27-byte records at `[0x601d08]` (0x5fb00c) and reads 1.7 MB past it, for a text ID (`0xfa + word * 5`). Seen as a fault at guest 0x7aaff2 in the message window after a geologist's report. | `movsx` (0F B7 to 0F BF at 0x4666c2): 0xFFFF becomes -1 and the check skips the table, keeping the default text. In every config: English 0x466692, GOG 0x4661da. |
-| 0x4639d9, 0x463d46 | The productivity window (main selection, text 0x93 "Produktivität") builds a row for each of 20 production buildings (types from the table 0x5fae80, values the bytes at player + 0x26d6 + type) and keeps the rows' bars in an array at window + 0x6b. In the Roman campaign a building the chapter does not allow (word player + 2 * type is 0, game type 1) gets the picture `io170` ("?") and no bar. The Gold builds set its entry to 0 (0x463aa0) and the refresh, vtable +0x64 at 0x463d46, skips 0. The GOG build (0x463519, refresh 0x46386c) does neither: the entry keeps the heap's leftovers, and when the sum of the values changes (0x463dba) the refresh stores a byte at that pointer + 0x12 (0x4515e8). A player's GOG game crashed this way (fault at guest 0x5f294412, the entry of row 6); an entry that happens to be 0 writes into the low megabyte and goes unnoticed. With a stale pointer planted by hand and the refresh forced, the same fault comes back at once. | `patches/s2/prodfix.c` wraps the constructor (`FN_PROD_WINDOW`): it clears the array before, and points each entry still 0 afterwards at a spare bar from `mod_alloc` that is on no child list. Nothing else reads the array. Always on, in every build. |
+| 0x4639d9, 0x463d46 | The productivity window (main selection, text 0x93 "Produktivität") builds a row for each of 20 production buildings (types from the table 0x5fae80, values the bytes at player + 0x26d6 + type) and keeps the rows' bars in an array at window + 0x6b. In the Roman campaign a building the chapter does not allow (word player + 2 * type is 0, game type 1) gets the picture `io170` ("?") and no bar. The Gold builds set its entry to 0 (0x463aa0) and the refresh, vtable +0x64 at 0x463d46, skips 0. The GOG build (0x463519, refresh 0x46386c) does neither: the entry keeps the heap's leftovers, and when the sum of the values changes (0x463dba) the refresh stores a byte at that pointer + 0x12 (0x4515e8). A player's GOG game crashed this way (fault at guest 0x5f294412, the entry of row 6); an entry that happens to be 0 writes into the low megabyte unnoticed. | `patches/s2/prodfix.c` wraps the constructor (`FN_PROD_WINDOW`): it clears the array before, and points each entry still 0 afterwards at a spare bar from `mod_alloc` that is on no child list. Nothing else reads the array. Always on, in every build. |
 
 ## Sound (Miles AIL 3.03)
 

@@ -3,7 +3,8 @@
 Settlers II maps (`.SWD`, the format of the game's own maps in `WORLDS\`)
 that ReSettlered II brings along. `make` copies them next to the program
 (`build/maps/`), and the free game's map chooser lists them under its own
-button, "ReSettlered II" (`patches/s2/maps.c`).
+button, "ReSettlered" (`patches/s2/maps.c`; the chooser's buttons are too
+narrow for the full name).
 
 | File | Map | Size | Players | Harbour sites |
 |---|---|---|---|---|

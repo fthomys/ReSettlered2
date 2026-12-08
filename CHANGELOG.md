@@ -1,0 +1,111 @@
+# Changelog
+
+What changed for players in each release, built from the commits between
+the release tags. The packages are on the
+[releases page](https://github.com/fthomys/ReSettlered2/releases).
+
+## v1.2.5 (2026-12-08)
+
+- New comfort patch "Activity window: pointer stays put", on by default:
+  the pointer no longer jumps onto the window's first button and back
+  (#18).
+
+## v1.2.4 (2026-12-08)
+
+- An update is installed only when its sha256 matches the one GitHub lists
+  for the file (#4).
+- After a silent update on Windows the program starts with the rights of
+  the user who ran it, not as administrator (#6).
+- A game that cannot be started says so, instead of "stopped with code -1"
+  (#9).
+- Release APKs are no longer debuggable, and only debug builds take a
+  command line from other apps (#2, #3).
+- The Discord status can no longer hang on a peer that stops halfway (#8).
+- Fixes in DOS and DPMI memory handling and in the flags of chained
+  services (#7), and a cleanup of the code (#10).
+
+## v1.2.3 (2026-12-08)
+
+- GOG copies installed with Heroic start: their missing `MISSION.DAT` is
+  written as a new game has it.
+
+## v1.2.2 (2026-12-08)
+
+- Pressing "Open saved games" before the first start no longer leaves the
+  game without its campaign progress.
+
+## v1.2.1 (2026-12-08)
+
+- Android builds the game with clang and lld at `-O2` on the phone;
+  TinyCC stays as the fallback.
+- Separate APKs for phones (arm64) and the emulator (x86_64).
+- Dynamic resolution and UI scale on Android; percentages instead of the
+  4:3 sizes.
+
+## v1.2.0 (2026-12-08)
+
+- Dynamic resolution: the game fills the window at any size and aspect,
+  also when you resize it in a running game; UI and map scale apart (#12).
+- The ReSettlered II overlay in a game, with Alt+O or a button in the game
+  menu (#13).
+- On Windows and Linux the bundled gcc builds the game, which then runs as
+  fast as a build with make (#14).
+- Grabbing the map with the right button keeps the pointer where it is,
+  also at the screen's edge.
+
+## v1.1.7 (2026-12-08)
+
+- Fixed the GOG version's crash in the productivity window of the Roman
+  campaign, and the crash after a geologist's report in the English and
+  GOG versions.
+- Paths with umlauts and spaces work on Windows (#11).
+
+## v1.1.6 (2026-12-07)
+
+- The launcher links to the other ReSettlered projects, for now
+  ReSettlered IV.
+
+## v1.1.5 (2026-12-07)
+
+- The launcher downloads a SoundFont for General MIDI (GeneralUser GS,
+  with its license) or takes a file of your own.
+
+## v1.1.4 (2026-12-07)
+
+- The language window in the launcher no longer closes as it opens.
+
+## v1.1.3 (2026-12-07)
+
+- Android: settings changed after the first game start take effect again.
+
+## v1.1.2 (2026-12-07)
+
+- New comfort patch "German texts: Geologe for Gelehrter".
+- Android looks for updates too.
+
+## v1.1.1 (2026-12-06)
+
+- Android can keep its data when the app is removed, and says once when an
+  older build starts.
+
+## v1.1.0 (2026-12-06)
+
+- The ReSettlered II page became a list of patches with groups and
+  sub-patches, shared with the launcher.
+- A smoother picture: drawing at the display's refresh rate, scrolling by
+  fractions of a pixel, and figures that walk smoothly (off by default).
+- Fixes for three faults of the ship transport, off by default.
+- Cheats: every chapter of the Roman campaign and every land of the world
+  campaign open.
+- "Show frame rate" in the game's and the launcher's settings.
+- A Linux tar.gz next to the AppImage, and the launcher on phones.
+- Fixed a crash when ending a game.
+
+## v1.0.0 (2026-12-05)
+
+The first release: the launcher for Windows, macOS, Linux and Android
+(early test) translates your own copy of the German, English or GOG 1.51.
+It brings modern resolutions, wheel zoom, borderless fullscreen, game
+speed up to 4x, keyboard scrolling, seafaring in free games, the maps and
+music of Die Siedler DS, Korobo, the Discord status, saved games in a
+data folder of their own, and updates from GitHub.

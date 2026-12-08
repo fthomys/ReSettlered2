@@ -1,5 +1,5 @@
 - [ts2ge-recomp project](project-ts2ge-recomp.md): ReSettlered II, Settlers II Gold static recompiler; no DOS emulation; players supply the game files
-- [ts2ge architecture and state](ts2ge-architecture.md): what works, non-obvious decisions, what comes next
-- [antislop always](feedback-antislop.md): load antislop + copywriting before writing code/docs; mode DURING
+- [ts2ge architecture and state](ts2ge-architecture.md): where the state lives, and the owner's standing preferences the docs do not record
+- [antislop always](feedback-antislop.md): load antislop + copywriting before writing code/docs, mode DURING, and run the check on every draft
 - [one-line commits](feedback-commits.md): commit messages are a single line, no body or trailers
-- [Patches page decisions](project-patches-screen.md): settings page becomes Patches; unchecked = original; groups, sub-patches, defaults, Android
+- [Patches page decisions](project-patches-screen.md): what is a patch, groups, defaults, sub-patches, phones

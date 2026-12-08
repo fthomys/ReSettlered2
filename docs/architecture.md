@@ -18,11 +18,9 @@ the player's game files and never committed.
 ## The recompiler (recomp/)
 
 `build/recomp/recomp`, built from `recomp/` with Capstone 5.0.9 (x86
-only, `third_party/capstone`), translates `S2.EXE` into `gen/`. It began
-as a port of a Python recompiler and wrote the same `gen/` byte for byte
-for the German, English and GOG 1.51 before the Python version was
-removed. A few of its quirks stay on purpose, because every build was
-tested with the code they produce; comments in `an.c` mark them.
+only, `third_party/capstone`), translates `S2.EXE` into `gen/`. A few
+quirks of the Python recompiler it replaced stay on purpose, since every
+build was tested with the code they produce; comments in `an.c` mark them.
 
 | File | Job |
 |---|---|
@@ -160,53 +158,34 @@ so the game starts without it.
 | File | Replaces or provides |
 |---|---|
 | `main.c` | Options, guest memory, loading the image, the guest thread, `fatal` |
-| `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls (`rt_int_rm`, `rm_driver_call`), native callback slots (`rt_register_cb`) |
-| `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered II in its root (`maps/` as `RSMAPS`, the data folder's `dsmaps/` as `DSMAPS`); `dos_count` tells the patches how many files the game would list in one |
-| `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
+| `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls, native callback slots (`rt_register_cb`) |
+| `dos.c` | DOS `int 21h` and `int 2Fh`. Paths map case-insensitively into the game directory; `dos_mount` adds `maps/` as `RSMAPS` and the data folder's `dsmaps/` as `DSMAPS` |
+| `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS and extended memory, interrupt vectors, real-mode calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
-| `framestats.c` | Frame times: game frames (work, colour conversion) from `video.c`, presents (new or repeated, upload, gaps) from the presenting side; once a second a summary, drawn in the window with SDL's debug font when `show_fps` or `--fps` is on, and logged at debug level |
-| `input.c` | Keyboard controller and the mouse driver `int 33h`; which keys and buttons are held, for patches. The window thread queues events for the guest thread; motion with unchanged buttons is merged into the motion still waiting, so a busy guest cannot lose a key or button release behind a full queue |
+| `framestats.c` | Frame times for "Show frame rate" and `--fps` |
+| `input.c` | Keyboard controller and mouse driver `int 33h`; which keys and buttons are held, for the patches. Motion with unchanged buttons merges into the motion still queued, so a busy guest cannot lose a release |
 | `irq.c` | Timer chip (PIT), interrupt controller (PIC), IRQ delivery |
-| `sound.c` | Miles AIL `int 66h` drivers: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
-| `music.c` | General MIDI synthesis with TinySoundFont |
-| `dsmusic.c` | the two recorded pieces of Die Siedler DS (`--music ds`): the menu piece in menus, the game piece in a game, faded out when the game's MIDI stops |
-| `opl.c` | The OPL2/OPL3 FM chip, with Nuked OPL3 |
-| `wav.c` | `--wav` recording |
-| `discord.c` | Discord's Rich Presence over the Discord client's local socket (a named pipe on Windows), on a thread of its own; the patches say what to show (`discord_show`) |
-| `icon.h` | The window icon in several sizes, from `build/icon.c`; `platform_sdl.c` sets it |
-| `userdata.c` | The player's data folder (SDL's pref path or `--user-dir`): mounts what the game writes there (config `user_data`) and fills a new or empty save directory from the game's; writes the files the game cannot start without when they are still missing (config `save_defaults`) |
-| `settings.c` | The runtime's own preferences, `settings.ini` in the player's data folder; the ReSettlered II pages, the launcher and the patches read and write them, from any thread. The game runs as its own process on the desktop, so the launcher reads the file again when the game ends; `settings_set` writes the whole file from memory and would otherwise put back the values from before the game |
-| `patchlist.h` | The patches a player can switch: key in `settings.ini`, group (comfort or game), parent, default, values, whether a phone offers it; shared by the game's Patches page and the launcher, header only so TinyCC needs no export |
-| `version.c` | Git revision, OS and CPU for the main menu line; the Makefile writes `build/version.h` |
-| `mod.c`, `mod.h` | Mod and patch interface |
-| `platform_sdl.c` | Window, presenting frames (pixel art or smooth scaling), fullscreen, screenshots, input capture, headless mode, input scripts |
-| `png.c` | Screenshots |
-| `dsmaps.c` | `--ds-maps`: the maps of a Die Siedler DS cartridge image into `dsmaps/` in the data folder, with 8.3 names, repaired headers and no map twice, and its music into `dsmusic/`. A file whose title is not THE SETTLERS is turned away before its tables are read, lengths past the end of the file are refused, and each directory of the name table is entered once, so a damaged image cannot make the walk run for ever |
-| `host.h`, `host_posix.c`, `host_win32.c` | Operating system services: address space, threads, faults, time; POSIX for Linux and macOS, Win32 for Windows |
-| `cpu.h`, `fpu.h` | CPU state and helpers used by the generated code |
-| `rt.h`, `image.h` | Shared declarations, memory map |
-| `module.h`, `module_static.c` | The game module (`game`): what the runtime takes from `gen/`; the build with make links it in |
-| `launcher.c`, `launcher.h` | The launcher window of `resettlered-tcc`: first start (game folder, the original-or-ReSettlered II tick, copy, DS image, translation), the main page and the Maps, Settings and Tools pages, error windows, the game as a process of its own that it hides for, its fatal error or the game's own message afterwards, a new start on exit code 2 and 3; copying, maps and translating on a thread of their own; test scripts |
-| `ui.c`, `ui.h`, `truetype.c` | The shared drawing kit (used by the launcher window, phone HUD and live in-game overlay) in the look of the game's menus: its pictures behind the pages, buttons with mottled faces and stone edges made from noise in the game's colours, framed windows, checkboxes, scrollable lists, modal dialogs over a dimmed page; text in Alegreya Sans, UnifrakturCook and Cinzel for Roman numerals (built in by `tools/bin2c.c`, rendered by stb_truetype at the screen's pixel size); keyboard focus |
-| `overlay.c` | Live in-game ReSettlered II options overlay (Settings, Patches and Keys tabs, localized in English and German) drawn over the running game via `ui.c` using the game's `patter01` window texture (captured in `frame.c` via `FN_PICTURE`, with a procedural fallback), triggered from the button injected into Settlers II's in-game Options window or via Alt+O |
-| `lbm.c` | Reads the game's menu pictures (IFF "PBM ", ByteRun1) from the player's copy for the launcher window |
-| `launcher_de.c`, `launcher_en.c` | The launcher window's texts, one UTF-8 table per language, picked by the system's language with English as the fallback |
-| `update.c`, `update.h` | The launcher's updates: reads the channel's release through the GitHub API, compares the commit line in its notes with this build, downloads the asset for the system, checks it against the sha256 GitHub lists for it and installs it (silent installer, AppImage or app swapped) |
-| `net.c`, `net.h` | Downloads with the system's curl (Android: Java's HTTPS), HTTPS only, and the background processes the launcher and its updates start |
-| `soundfont.c` | The SoundFont for General MIDI in `soundfonts/` of the data folder: one the player chose, checked to be a SoundFont 2, or GeneralUser GS downloaded and checked against its sha256; a new one replaces the old only once it is complete |
-| `install.c` | The game's copy in `game/` of the data folder: checks the `S2.EXE`'s sha256 against the configs and copies what the game opens, for the launcher window and `--install DIR`, reporting its progress |
-| `module_tcc.c`, `tcclibc/` | `resettlered-tcc`: translates `S2.EXE` into the data folder by starting itself as `--translate` (the recompiler is linked in), builds `gen/` and the patches with the gcc beside the program into `gen/gcc/game.dll` or `game.so` and loads that (Windows and Linux, [launcher.md](launcher.md#the-gcc-module)), else compiles them with libtcc at start; hands the runtime and C library functions to either (`exports`), runs the constructors; `tcclibc/` are the only C headers the game code sees there |
+| `sound.c` | Miles AIL `int 66h`: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
+| `music.c`, `opl.c`, `dsmusic.c`, `wav.c` | General MIDI with TinySoundFont; the OPL chip with Nuked OPL3; the DS music; `--wav` |
+| `discord.c` | Discord's Rich Presence over the client's local socket or named pipe, on a thread of its own |
+| `userdata.c` | The data folder: mounts what the game writes there (config `user_data`), fills an empty save folder from the game's, writes files the game cannot start without (`save_defaults`) |
+| `settings.c` | `settings.ini`, from any thread. `settings_set` writes the whole file from memory, so the launcher reads it again after the game ended |
+| `patchlist.h` | The switchable patches: key, group, parent, default, values, whether a phone offers it. Header only, so TinyCC needs no export |
+| `version.c` | Git revision, OS and CPU for the main menu line |
+| `mod.c`, `mod.h` | The mod and patch interface |
+| `platform_sdl.c`, `png.c`, `icon.h` | Window, presenting frames, fullscreen, screenshots, input capture, headless mode, input scripts, the window icon |
+| `dsmaps.c` | `--ds-maps`: maps and music of a DS cartridge image, with 8.3 names and repaired headers; a damaged image is refused instead of walked for ever |
+| `host.h`, `host_posix.c`, `host_win32.c` | Address space, threads, faults, time |
+| `cpu.h`, `fpu.h`, `rt.h`, `image.h` | CPU state, helpers for the generated code, shared declarations, the memory map |
+| `module.h`, `module_static.c`, `module_tcc.c`, `tcclibc/` | The game module: linked in by make, or translated and compiled at start ([launcher.md](launcher.md#compiling-the-game)) |
+| `launcher.c`, `launcher_de.c`, `launcher_en.c`, `lbm.c` | The launcher window, its texts and the game's menu pictures ([launcher.md](launcher.md)) |
+| `ui.c`, `truetype.c` | The drawing kit of the launcher, the overlay and the phone's buttons, in the look of the game's menus |
+| `overlay.c` | The ReSettlered II overlay in a game (Settings, Patches, Keys), opened by Alt+O or the button `options.c` adds to the game menu |
+| `update.c`, `net.c`, `soundfont.c`, `install.c` | Updates, downloads, the SoundFont, the copy of the game ([launcher.md](launcher.md)) |
+| `touch.c`, `hud.c`, `android.c` | Android only ([android.md](android.md)) |
 
-### Processes
-
-`resettlered-tcc` started without a game to play opens the launcher
-window. That process never runs game code: for Play it starts itself
-again with `-g`, `--gen` and `--launched`, hides its window and reads what
-the game prints until it ends. To translate `S2.EXE` it starts itself with
-`--translate`, since the recompiler keeps its memory to the end. All of
-them write to the same `resettlered.log`, in append mode; a game started
-with `--launched` leaves fatal errors to the window instead of opening a
-message box.
+How the launcher, the game and the translation run as processes:
+[launcher.md](launcher.md#the-game-as-a-process).
 
 ### Threads
 
@@ -267,85 +246,41 @@ and not DOS 48h, 49h or 4Ah (traced during a free game with seafaring).
 
 ### Video and frame pacing
 
-Banked VESA modes copy the 64 KB window to and from a VRAM buffer on every
+Banked VESA modes copy the 64 KB window to and from a VRAM buffer at every
 bank switch. A patch marks the end of a frame with `video_frame_end()`
-(`patches/s2/present.c`): the runtime presents it, then waits until the
-main thread has taken the picture (woken by a condition variable the
-moment it is) and a shortest interval has passed, servicing interrupts
-meanwhile. So the game draws in step with the display, at its refresh
-rate (measured: 238 to 239 frames on a 240 Hz monitor, one or two shown
-twice a second), instead of at 60 beside it. That is the comfort patch
-`display_pace` (off: the old steady 60); its value `max_fps` (0, the
-default, follows the display; 60, 120, 144, 240) sets the interval;
-headless runs keep 60. The game's speed does not depend on it. A frame
-that takes longer than 80% of the display's period moves the pace to every
-second (third, fourth) period, back only below 60% of the faster one: one
-period now and two the next juddered while dragging at 2560x1440 on 240
-Hz, a steady 120 does not.
+(`patches/s2/present.c`, at the return of the window loop 0x486b80). The
+runtime presents it, then waits until the main thread has taken the
+picture and a shortest interval has passed, servicing interrupts
+meanwhile. So the game draws in step with the display (238 to 239 frames
+on a 240 Hz monitor) instead of at 60; the comfort patch `display_pace`
+switches that, and `max_fps` caps it. A frame that takes longer than 80%
+of the display's period moves the pace to every second (third, fourth)
+period, back only below 60% of the faster one. The game's speed does not
+depend on any of it. Without `video_frame_end` marks for a quarter second,
+a switch back to bank 0 counts as the end of a frame.
 
-A patch can also provide a separate high-resolution map buffer
-(`video_frame_map`; `zoom.c` does in single-player mode when `map_scale` is
-set independently of the UI, while split screen renders in place). During
-`FN_RENDER_MAP`, the main map view temporarily renders into larger reusable
-`mod_alloc` bitmaps (sized to the display or grown geometrically up to
-`VIDEO_MAX_W x VIDEO_MAX_H`) and restores its original pointers afterwards so
-cleanup frees only game-owned memory. The UI's map bitmap holds a sentinel
-palette index (`0xFC`) under the top-right status icons and UI windows;
-`video.c` compares the 8-bit map buffer and palette generation against the
-last uploaded frame so static frames skip palette conversion and GPU uploads,
-converts changed frames directly into `platform_sdl.c`'s staging buffer
-(`platform_map_begin`) and swaps buffers under `frame_lock` without copying,
-while updating the transparency mask (keeping non-main map views such as
-observation windows opaque) and crop rectangle every frame. `platform_sdl.c`
-draws the high-resolution map texture behind the alpha-keyed UI texture with
-GPU zoom and smooth scroll, and `FN_MAP_EVENT` maps UI pointer coordinates
-back into high-resolution map coordinates. Live window and display metrics
-(`platform_output_size` from `SDL_GetRenderOutputSize`,
-`platform_display_size`, `platform_display_scale_pct`) let `resolution.c`
-refresh mode 0x107 via `video_set_custom_mode_cb` right before VBE mode query
-(`4F01`). Mid-match, `present.c` checks `resolution_live_resize()` after
-`FN_WINDOW_RUN` on the game window: once a resize settles (150 ms), it saves
-the camera center (`zoom_save_camera`), locates the game's display manager
-(checking the global slot before `RES_CHOICE` first, then the active call
-stack, validating all fields via `dpmi_in_heap` and the live `SCREEN` and
-game window pointers, requiring no new guest addresses), and triggers the
-game's own screen and window rebuild loop so the border, toolbar and map fill
-the new window aspect ratio with no letterboxing. When dynamic resolution is
-off and `map_scale` is independent, `zoom.c` still resizes the
-high-resolution map buffer live.
+Two more layers can come with a frame:
 
-A patch can also say that a rectangle of the frame shows the map a
-fraction of a game pixel further on than the game drew it
-(`video_frame_shift`; `zoom.c` does, with the camera's position beyond
-whole map pixels from `camera.c`). The presenting side draws the picture,
-then that rectangle again from a source moved by the fraction, so on a
-scaled display the map moves in screen pixels instead of game pixels.
-Zoomed in, `zoom.c` takes whole buffer pixels of the fraction into its
-enlargement and passes on only the rest. What lies over the map stays in
-place: `video.c` compares the screen with the map's own picture and hands
-on a mask, and the presenting side draws only the map's pixels shifted,
-from a second texture with the rest transparent, over the unshifted
-picture. The toolbar, the frame's corners, windows and the pointer differ
-from the map's picture and keep still. In a frame where the map was drawn
-anew but not yet copied to the screen (more than a quarter differs, every
-frame while scrolling) the screen is compared with the last frame's map
-and gets that frame's shift. All this only where a game pixel covers more
-than one and a half of the display's; at one to one the shift would not be
-seen and costs a few milliseconds a frame. Pictures handed over between
-the game's frames (`video_frame_tick`: menus, loading, a new video mode)
-carry no shift, and the presenting side drops a rectangle that does not
-fit the picture. Before that, ending a 1280x720 game left the last shift
-standing; the slower TinyCC build handed over the new 640x480 menu from
-the tick while the menu was being set up, and the layer was read from
-past the end of the smaller picture (a host fault while the guest was in
-0x462188).
+- **A separate map** (`video_frame_map`). With `map_scale` set apart from
+  the UI, `zoom.c` lets the main map view render into a larger `mod_alloc`
+  bitmap during `FN_RENDER_MAP` and puts the game's pointers back after.
+  The UI's map area holds palette index 0xFC as a transparency key.
+  `video.c` converts only frames that changed, straight into the staging
+  buffer of `platform_sdl.c`, which draws the map texture behind the UI
+  with GPU zoom and smooth scrolling. `FN_MAP_EVENT` maps clicks back.
+- **A shift** (`video_frame_shift`). The map is drawn a fraction of a game
+  pixel further on than the game drew it, where a game pixel covers more
+  than one and a half of the display's. `video.c` compares the screen with
+  the map's own picture and hands on a mask, so the toolbar, windows and
+  the pointer stay still. Pictures handed over between the game's frames
+  (`video_frame_tick`) carry no shift.
 
-Without `video_frame_end` marks for a quarter second, a switch back to
-bank 0 is taken as the end of a frame instead. That guess breaks for games that copy only changed rectangles: at
-2560 pixels a bank holds 25 rows, and with the pointer near the top edge
-one frame returned to bank 0 several times, each time showing half a frame
-and waiting up to 16 ms. Mode 0x107 has the size in `video_custom_w/h`; see
-[game-notes.md](game-notes.md#screen-modes-and-the-resolution-menu).
+A resize in a running game: `resolution.c` sets mode 0x107 from the live
+window size before each VBE mode query. After `FN_WINDOW_RUN`,
+`present.c` checks `resolution_live_resize()`; once a resize has settled
+(150 ms) it saves the camera, finds the game's display manager and sets
+its rebuild flag, and the game rebuilds its screen and windows itself
+([game-notes.md](game-notes.md#screen-modes-and-the-resolution-menu)).
 
 ### Input
 
@@ -401,26 +336,26 @@ The patches:
 | File | What |
 |---|---|
 | `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
-| `options.c` | The ReSettlered II pages on the main menu (Patches, Einstellungen and key overview) plus the `FN_WINDOW_ADD` hook that expands Settlers II's in-game Options window and adds a green "ReSettlered II" button above End Game whose cloned vtable click slot (`rt_register_cb`) opens the live overlay (`runtime/overlay.c`), syncing setting changes back to the guest thread each frame |
+| `options.c` | The ReSettlered II pages on the main menu (Patches, Settings, Keys), and the green button it adds to the game menu (`FN_WINDOW_ADD`) that opens the overlay through a cloned vtable slot |
 | `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c` | The texts of the patches, one UTF-8 table per language, picked by the game's language word with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
 | `name.c` | The ReSettlered II line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |
 | `frame.c` | The map frame at any size |
 | `present.c` | Tells the runtime where a frame ends (the return of the window loop 0x486b80), so banked modes present whole frames |
 | `zoom.c` | Wheel zoom of the map view |
-| `geologist.c` | "Geologe" for "Gelehrter" in the German texts of the jobs and the game's buttons (comfort patch "Geologe statt Gelehrter"), through the text filter of `menu.c` (`MenuHook.filter`, after `FN_TEXT`) |
-| `pointer.c` | Comfort patch "Aktionsfenster: Zeiger bleibt stehen": `FN_POINTER_TO`, through which the activity window moves the game's pointer onto its first button and back, does nothing while the patch is on |
-| `motion.c` | Figures between simulation steps: draws each walking figure with its "still to go" byte set between its value a step ago and now, then restores it (comfort patch "Figuren laufen flüssig", off by default) |
-| `shipfix.c` | Fixes of the ship transport, sub-patches of "Seefahrt-Fehler beheben": the load share rounded up and reckoned in full (`FN_WARE_SHARE` replaced), requests deleted while counted at a harbour taken off there (`FN_REQUEST_DELETE`), ships bound for a destroyed harbour's anchorage reset (`FN_SHIPS_HARBOUR_GONE`) |
-| `prodfix.c` | Always on: the productivity window of the GOG build leaves the bar pointers of rows without a bar unset and its refresh writes through them; empty rows get a spare bar nobody draws (`FN_PROD_WINDOW` wrapped). The Gold builds clear and skip those rows themselves, see docs/game-notes.md, "Bugs of the game" |
-| `unlock.c` | The cheat "Römische Kampagne: alle Kapitel frei": keeps the menu window's copy of `SAVEMISSION.DAT` (read by `FN_MENU_INIT`) and sets all ten chapters open before each page is built (called from `menu.c`), or puts the real flags back; and "Welt-Kampagne: alle Länder frei": `FN_WORLD_OPEN` answers yes for every land |
-| `camera.c`, `keys.c` | Keyboard scrolling, and grabbing the map with the middle button and, with `drag_board` on, the right one (`zoom.c` then stops the game's own right-drag); `keys.c` owns the game window's key handler |
+| `geologist.c` | "Geologe" for "Gelehrter" in the German texts, through the text filter of `menu.c` |
+| `pointer.c` | Keeps the pointer still at the activity window: `FN_POINTER_TO` does nothing while the patch is on |
+| `motion.c` | Draws each walking figure between its last two steps, then restores it |
+| `shipfix.c` | The ship transport fixes: `FN_WARE_SHARE`, `FN_REQUEST_DELETE`, `FN_SHIPS_HARBOUR_GONE` |
+| `prodfix.c` | Always on: gives the GOG build's productivity window a spare bar for rows without one ([game-notes.md](game-notes.md#bugs-of-the-game)) |
+| `unlock.c` | The campaign cheats: the menu window's copy of `SAVEMISSION.DAT` set open before each page, and `FN_WORLD_OPEN` answering yes |
+| `camera.c`, `keys.c` | Keyboard scrolling and grabbing the map with the middle or right button; `keys.c` owns the game window's key handler |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |
 | `maps.c` | The map chooser's "ReSettlered" section (the short name: its buttons are narrow), listing `maps/`, and "Siedler DS", listing the maps `--ds-maps` (`runtime/dsmaps.c`) put into the data folder |
 | `heap.c` | Large requests to the game's heap (a quarter megabyte and up) with their caller in the log at the debug level, for "HEAP: Out of memory" |
-| `discord.c` | What the Discord status says: main menu, or kind of game, map title and start time; switched under ReSettlered II, Einstellungen |
+| `discord.c` | What the Discord status says |
 | `features.h` | What these files call in each other |
 
 ## Configuration (config/*.json)
