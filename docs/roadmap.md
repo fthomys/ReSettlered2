@@ -75,8 +75,9 @@ is in [CHANGELOG.md](../CHANGELOG.md).
       Android APKs, built by the CI
 - [x] Updates from GitHub, checked against the sha256 GitHub lists
 - [x] The gcc module on Windows and Linux
-- [ ] The DMG tried on a Mac; the Intel DMG on an Intel Mac, then into
-      releases (remove the `rm` in the release job)
+- [x] The DMG on a Mac with Apple Silicon
+- [ ] The Intel DMG on an Intel Mac, then into releases (remove the `rm`
+      in the release job)
 - [ ] A compiler for the game module on macOS
 - [ ] The first start in a small window: the last line under "Turn on the
       game patches" runs under the buttons

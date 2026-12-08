@@ -135,10 +135,9 @@ itself.
    System Settings, Privacy & Security, **Open Anyway**.
 3. Choose your game folder, then press **Play**.
 
-The launcher has not been tried on a Mac yet; the game itself has. A DMG
-for Intel Macs is in the
-[nightly](https://github.com/fthomys/ReSettlered2/releases/tag/nightly)
-only.
+The launcher and the game run on Apple Silicon. A DMG for Intel Macs is
+in the [nightly](https://github.com/fthomys/ReSettlered2/releases/tag/nightly)
+only, as it has not been tried on an Intel Mac yet.
 
 ### Linux
 1. Download `ReSettlered2-<version>-linux-x86_64.AppImage`, make it
