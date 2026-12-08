@@ -8,7 +8,9 @@
  * the commit and its time, so a build knows whether a release is newer than
  * itself: a commit other than its own, made later than its own. The asset
  * for this system is the installer on Windows, the AppImage on Linux and
- * the DMG on macOS.
+ * the DMG on macOS. A download runs only when its sha256 matches the
+ * digest GitHub lists for the asset, so a file changed on the way or in
+ * the CDN's cache is refused; one put into the release itself is not.
  *
  * The system's curl talks to GitHub: Windows 10 and 11 and macOS ship it,
  * Linux systems nearly always have it, and the program needs no TLS code of
@@ -62,6 +64,7 @@ static int channel;
 static char dir[1100];              /* <data folder>/update/ */
 static char version[96], err[600];
 static char url[1200], file[1400];
+static char digest[65];             /* the asset's sha256 as GitHub lists it */
 static long long size;
 
 static void fail(const char *fmt, const char *arg)
@@ -189,7 +192,7 @@ static int SDLCALL check_thread(void *data)
         fail("%s", "the release does not say which build it is");
         return 0;
     }
-    url[0] = 0;
+    url[0] = digest[0] = 0;
     size = 0;
     for (size_t i = 0; assets && assets->type == J_ARR && i < assets->n; i++) {
         const Json *name = json_get(assets->items[i], "name"), *link = json_get(assets->items[i], "browser_download_url");
@@ -202,6 +205,11 @@ static int SDLCALL check_thread(void *data)
             snprintf(url, sizeof url, "%s", link->str);
             size = json_int(json_get(assets->items[i], "size"));
             snprintf(file, sizeof file, "%s%s", dir, name->str);
+            const Json *d = json_get(assets->items[i], "digest");
+            digest[0] = 0;
+            if (d && d->type == J_STR && !strncmp(d->str, "sha256:", 7) && strlen(d->str + 7) == 64)
+                for (int k = 0; k <= 64; k++)
+                    digest[k] = (char)SDL_tolower((unsigned char)d->str[7 + k]);
         }
     }
     json_free(j);
@@ -329,6 +337,24 @@ static int SDLCALL install_thread(void *data)
     SDL_PathInfo info;
     if (size > 0 && (!SDL_GetPathInfo(file, &info) || (long long)info.size != size)) {
         fail("%s", "the download is incomplete");
+        return 0;
+    }
+    /* Releases made before GitHub listed digests have none; an update
+     * that cannot be checked is not installed. */
+    if (!digest[0]) {
+        SDL_RemovePath(file);
+        fail("%s", "the release lists no sha256 for the download");
+        return 0;
+    }
+    size_t n;
+    void *bytes = SDL_LoadFile(file, &n);
+    char got[65] = "";
+    if (bytes)
+        sha256_hex(bytes, n, got);
+    SDL_free(bytes);
+    if (strcmp(got, digest)) {
+        SDL_RemovePath(file);
+        fail("%s", "the download's sha256 does not match the release");
         return 0;
     }
     SDL_SetAtomicInt(&state, UPD_INSTALLING);

@@ -473,6 +473,13 @@ builds a small module with the bundle as a check.
      included (`file://` too while `S2R_UPDATE_URL` or `S2R_SOUNDFONT_URL`
      is set), gives up when less than 1 KB/s arrives for 30 seconds, and
      an asset name with `/`, `\` or `..` counts as no asset.
+   - The download is installed only when its sha256 matches the
+     `digest` (`sha256:...`) GitHub lists for the asset in the release's
+     JSON; with another hash or no digest, the file is deleted and the
+     update fails. That catches a file changed on the way or in a cache,
+     not a release made with the GitHub account itself (signed releases
+     would; not done). Tested with the stand-in: a wrong, a missing and
+     a matching digest in upper case.
    - Windows: the installer runs with `/SILENT /RELAUNCH=1` over the
      installed program, which it finds by its AppId, and starts it again
      (`installer.iss`, the `Relaunch` check). The update of an
