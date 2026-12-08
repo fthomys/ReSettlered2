@@ -176,8 +176,15 @@ VERSION ?= $(REV)
 dist: tcc
 	tools/package.sh $(VERSION) dist
 
+# The game module gcc builds on Linux (module_tcc.c) takes the runtime from
+# the program, where dlopen finds it only in the dynamic symbol table; on
+# Windows the program hands it over through a table of its own.
+ifeq ($(shell uname -s 2>/dev/null),Linux)
+TCC_LDFLAGS := -rdynamic
+endif
+
 $(TCC_BIN): $(TCC_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(FONT_OBJ) $(RC_OBJ)
-	$(CC) $(LDFLAGS) -o $@ $^ $(LIBS)
+	$(CC) $(LDFLAGS) $(TCC_LDFLAGS) -o $@ $^ $(LIBS)
 
 $(BUILD)/third_party/libtcc.o: third_party/tinycc/libtcc.c $(wildcard third_party/tinycc/*.[ch]) | $(BUILD)/third_party
 	$(CC) $(CFLAGS) -w -Ithird_party/tinycc -c -o $@ $<

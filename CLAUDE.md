@@ -61,6 +61,7 @@ build/resettlered --headless --user-dir $SCRATCH/user --ds-maps orig-nintendo-ds
 python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # then S2R_DISCORD_DIR=$SCRATCH/dc
 python3 tools/logo.py                              # redraw assets/ (needs Pillow)
 make tcc                                           # build/resettlered-tcc: translates S2.EXE and compiles it with TinyCC at start
+tools/gcc-bundle.sh build/gcc                      # gcc beside it: builds the game module with gcc after translating (docs/launcher.md)
 build/resettlered-tcc -g orig --headless --nosound --user-dir $SCRATCH/user --script tests/scripts/free-game.txt
 build/resettlered-tcc --headless --user-dir $SCRATCH/user --install orig   # copy the game in without the window
 SDL_VIDEO_DRIVER=offscreen build/resettlered-tcc --user-dir $SCRATCH/user --shots $SCRATCH/s \

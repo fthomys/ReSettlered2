@@ -6,6 +6,7 @@
 #define S2R_HOST_H
 
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 /* Reserve 4 GiB + 64 KiB of address space at MEMBASE, inaccessible. */
@@ -20,5 +21,11 @@ uint64_t host_time_us(void);
 void host_sleep_us(uint64_t us);
 /* Sleep until an absolute host_time_us() deadline. */
 void host_sleep_until_us(uint64_t deadline);
+
+#ifdef _WIN32
+/* Runs a console program to its end without a console window, dir_first (or NULL) ahead of
+ * PATH; standard output and error together in *out (free()), false with the error in *code. */
+bool host_run_hidden(const char *const *args, const char *dir_first, char **out, size_t *n, int *code);
+#endif
 
 #endif

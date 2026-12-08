@@ -416,6 +416,7 @@ static struct {
     Progress progress;
     bool play_after;            /* translating because Play was pressed */
     Page back;                  /* the page after translating */
+    bool gcc_failed;            /* the game runs on TinyCC's slower code */
 } work;
 
 /* A file's own name, the last part of its path. Android's file picker
@@ -666,7 +667,16 @@ static int SDLCALL worker(void *data)
         work.result = map_import(arg, worlds, work.name, sizeof work.name, work.err, sizeof work.err);
         break;
     case JOB_TRANSLATE:
-        work.result = module_translate(game_path, gen_path, work.err, sizeof work.err) ? 0 : -1;
+        /* "gcc": the translation is current, only gcc's module is missing */
+        work.result = strcmp(arg, "gcc") && !module_translate(game_path, gen_path, work.err, sizeof work.err)
+                    ? -1 : 0;
+        /* without the module the game runs on TinyCC's code, so a failed
+         * build stops nothing; module_build_gcc logs why */
+        work.gcc_failed = false;
+        if (!work.result && module_gcc_wanted(gen_path)) {
+            char err[1400];
+            work.gcc_failed = !module_build_gcc(gen_path, &work.progress, err, sizeof err);
+        }
         break;
     case JOB_SOUNDFONT:
         work.result = soundfont_import(work.arg, work.name, sizeof work.name, work.err, sizeof work.err);
@@ -721,6 +731,16 @@ static void translate(bool play_after, Page back)
     start_job(JOB_TRANSLATE, "");
 }
 
+/* the translation is current, gcc's module is not (docs/launcher.md, "The
+ * GCC module") */
+static void optimize(bool play_after, Page back)
+{
+    work.play_after = play_after;
+    work.back = back;
+    page = PAGE_TRANSLATE;
+    start_job(JOB_TRANSLATE, "gcc");
+}
+
 static void job_done(void)
 {
     switch (work.job) {
@@ -768,10 +788,12 @@ static void job_done(void)
             show_error(tr(T_TRANSLATE_FAILED), work.err);
             break;
         }
+        if (work.back == PAGE_TOOLS)
+            say("%s", tr(T_TRANSLATED));
+        if (work.gcc_failed)
+            say("%s", tr(T_GCC_FAILED));
         if (work.play_after)
             start_game();
-        else if (work.back == PAGE_TOOLS)
-            say("%s", tr(T_TRANSLATED));
         break;
     case JOB_SOUNDFONT:
     case JOB_SOUNDFONT_GET:
@@ -1115,10 +1137,12 @@ static void poll_game(void)
 
 static void play(void)
 {
-    if (module_translated(game_path, gen_path))
-        start_game();
-    else
+    if (!module_translated(game_path, gen_path))
         translate(true, PAGE_MAIN);
+    else if (module_gcc_wanted(gen_path))
+        optimize(true, PAGE_MAIN);
+    else
+        start_game();
 }
 
 /* ---- updates (update.c) ---- */
@@ -1468,18 +1492,27 @@ static float busy_window(Text title, const char *text)
 
 static void page_translate(void)
 {
+    /* gcc's step counts its files; the translation has no count */
+    int total = SDL_GetAtomicInt(&work.progress.total), done = SDL_GetAtomicInt(&work.progress.done);
+    Text title = total > 0 ? T_GCC_TITLE : T_TRANSLATE_TITLE;
+    char text[400];
+    if (total > 0)
+        snprintf(text, sizeof text, tr(T_GCC_TEXT), done, total);
+    else
+        snprintf(text, sizeof text, "%s", tr(T_TRANSLATE_TEXT));
+    float fraction = total > 0 ? (float)done / (float)total : -1;
     if (first_start) {
         header();
-        float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_TRANSLATE_TITLE));
-        y += 14 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, tr(T_TRANSLATE_TEXT));
-        ui_progress(IN_X, y + 16, IN_W, 28, -1);
+        float y = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(title));
+        y += 14 + ui_paragraph(FONT_BODY, IN_X, y, IN_W, UI_TEXT, text);
+        ui_progress(IN_X, y + 16, IN_W, 28, fraction);
         return;
     }
     /* later, over the game's picture */
     set_backdrop(&pic_main);
-    float y = busy_window(T_TRANSLATE_TITLE, tr(T_TRANSLATE_TEXT));
+    float y = busy_window(title, text);
     float x = L.phone ? 90 : 160;
-    ui_progress(x, y + 6, (L.phone ? L.w : UI_W) - 2 * x, 22, -1);
+    ui_progress(x, y + 6, (L.phone ? L.w : UI_W) - 2 * x, 22, fraction);
 }
 
 static void page_update(void)

@@ -27,6 +27,14 @@ const char *module_installed_dir(void);
  * message of that process in err when it fails. */
 bool module_translated(const char *game_dir, const char *gen_dir);
 bool module_translate(const char *game_dir, const char *gen_dir, char *err, size_t errsz);
+/* The game module gcc builds from gen_dir after a translation, with the gcc
+ * beside the program (Windows and Linux; docs/launcher.md, "The GCC
+ * module"). module_gcc_wanted tells whether there is a gcc and gen_dir has
+ * no module yet, nor a failed attempt; module_build_gcc counts the files
+ * in progress (or NULL) and returns false with the reason in err, and the
+ * game then runs on TinyCC's code. */
+bool module_gcc_wanted(const char *gen_dir);
+bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t errsz);
 
 /* lbm.c: a picture of the game (GFX/PICS/SETUP010.LBM and the others) as w * h ARGB pixels,
  * malloc'd; NULL when the file is missing or not such a picture */
@@ -58,6 +66,9 @@ typedef enum {
     T_SKIP,
     T_TRANSLATE_TITLE,
     T_TRANSLATE_TEXT,
+    T_GCC_TITLE,
+    T_GCC_TEXT,
+    T_GCC_FAILED,
     T_PLAY,
     T_MAPS,
     T_SETTINGS,

@@ -39,6 +39,9 @@ const char *const launcher_de[T_COUNT] = {
     [T_TRANSLATE_TEXT] = "S2.EXE wird in Code für dieses Gerät übersetzt. Das dauert "
         "ein paar Sekunden und passiert erneut, wenn sich ReSettlered II oder das Spiel "
         "ändert.",
+    [T_GCC_TITLE] = "Das Spiel wird optimiert",
+    [T_GCC_TEXT] = "GCC optimiert das übersetzte Spiel: %d von %d.",
+    [T_GCC_FAILED] = "Der schnellere Code ließ sich nicht bauen. Das Spiel läuft, nur langsamer.",
     [T_PLAY] = "Spielen",
     [T_MAPS] = "Karten",
     [T_SETTINGS] = "Einstellungen",

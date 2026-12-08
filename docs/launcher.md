@@ -11,7 +11,8 @@ decisions and the state.
 |---|---|
 | Runtime (DOS services, video, sound, input) | `gen/`, the translated `S2.EXE` |
 | Recompiler, in C | the machine code TinyCC makes from it |
-| libtcc (TinyCC as a library) | the game data the launcher copies |
+| libtcc (TinyCC as a library) | the game module gcc builds from it (Windows, Linux) |
+| gcc and binutils of the build system (Windows, Linux) | the game data the launcher copies |
 | Launcher interface | maps exported from a Die Siedler DS cartridge |
 | Patches, configs, headers (addresses, no game bytes) | |
 
@@ -33,7 +34,9 @@ ours, with the DS cartridge in the place of the DLC.
    Optionally choose a Die Siedler DS cartridge image for its maps and
    music (can be added later).
 3. The launcher copies the game files into the data folder, so the game
-   does not depend on a CD or USB stick, translates `S2.EXE` and starts.
+   does not depend on a CD or USB stick, translates `S2.EXE`, lets the
+   gcc it brings optimize the result (Windows and Linux, 15 to 30 s, once
+   per version) and starts.
 4. Afterwards: play, settings, add DS maps, change the game folder, open
    the log.
 
@@ -41,8 +44,10 @@ ours, with the DS cartridge in the place of the DLC.
 
 - **TinyCC, in the program.** It compiles the 415,000 lines of `gen/` in
   0.45 s on an M4, so the program compiles them at every start and keeps
-  no compiled cache. Its code is about twice as slow as clang `-O2`; see
-  the measurement below.
+  no compiled cache. Its code is about twice as slow as clang `-O2` on an
+  M4 and up to twelve times on Windows; see the measurements below. On
+  Windows and Linux gcc builds the game module instead (owner,
+  2026-12-08), and TinyCC stays for macOS, Android and as the fallback.
 - **Recompiler in C.** The Python recompiler (2600 lines) moves to C
   with Capstone linked in. The C version must write the same `gen/` byte
   for byte. Afterwards the build needs no Python; `tools/addrmap.py`,
@@ -106,6 +111,71 @@ functions, so every `RD`/`WD` in the generated code is a call; emitting
 those as macros is the first thing to try if a slower machine needs it.
 TinyCC's ARM64 assembler has no `.incbin`, so the module reads
 `image.bin` from the file instead.
+
+On Windows (Ryzen 7 5800X3D, 240 Hz, 2048x1152 window, German 1.51) the
+gap was far larger. After the dynamic resolution of #12 the game draws in
+the window's full size, and the TinyCC program fell to 33 frames a
+second in a free game and 16 to 18 with the action window open while the
+map was dragged (28 to 54 ms of work per frame), where the GCC program
+stayed at 1.8 ms. The same TinyCC code before #12 at the same size was as
+slow; it had only run at the saved 1024x768 before. A sampling profile
+put the time into the game's own renderer: the landscape (0x477388 and
+what it calls) and the sprite routines at 0x4e0000 to 0x560000, spread
+over many functions. `RD`/`WD` as macros for TinyCC brought 6.9 ms to 4.4
+and the slow phases from 28 ms to 17, too little on their own (TinyCC
+also folds a constant `MEM + address` into a 32-bit displacement, so
+constant addresses would have to stay calls).
+
+## The GCC module
+
+With `gcc/` beside the program, the program builds the game module with
+gcc after each translation (`module_build_gcc`, `runtime/module_tcc.c`):
+every file of `gen/` and of the version's patches with `-O2` and the
+headers TinyCC gets, on three quarters of the cores, largest file first,
+into `gen/gcc/game.dll` (Windows) or `game.so` (Linux). The whole game
+takes 15 s on 12 threads and about 25 s on 4 here; with it the game runs
+as fast as the program of a plain make (122 to 126 frames a second in
+the scene above, 2 to 5 ms of work). `gen/gcc/built.txt` or `failed.txt`
+then hold `gen/source.txt`'s text: a module from other code is not
+loaded, and a failed build is not tried again until the next translation
+(Tools, Translate again). The game then runs on TinyCC's code as before,
+and the launcher says so once.
+
+- **Everything, not only hot functions.** ReSettlered IV builds only the
+  functions its config lists as hot and reaches the rest through slots;
+  Siedler II's `gen/` is small enough for gcc to take all of it, with no
+  list per version and no slots.
+- **Imports on Windows.** The module takes the runtime and the C library
+  through the same `exports` table as TinyCC: the program writes
+  `gen/gcc/imports.c` with a pointer `__imp_NAME` per name, a jump
+  through it per function, and a table the program fills in after
+  loading (`gcc_open`); variables are read through the pointers
+  (`RT_DATA`, `S2R_GCC_MODULE` in `runtime/cpu.h`). An import library as
+  in IV would not do: `ucrtbase.dll` has no `snprintf` or `fprintf` under
+  those names, which the patches call. The file also holds the module's
+  entry point, the call of the constructors between `__CTOR_LIST__`'s
+  ends (the patches register in theirs) and `___chkstk_ms`, the stack
+  probe gcc calls for frames of 4 KiB and more.
+- **Linux** takes the runtime from the program's dynamic symbols
+  (`-rdynamic` for `make tcc`) and links with `-Bsymbolic`; the
+  constructors run when the module is loaded.
+- **macOS and Android** have no gcc and keep TinyCC.
+- **Zig instead of gcc** (Recompia ships Zig, that is clang, and builds
+  the whole game on the player's machine) was weighed on 2026-12-08: one
+  compiler for macOS too, but several hundred MB against 53 MB, and IV
+  already ships gcc. The module code does not depend on the compiler.
+- **gcc starts hidden** on Windows (`host_run_hidden`, from IV): started
+  through SDL, every gcc opened a console window. Paths with umlauts and
+  spaces work in both the data folder and the program's folder.
+- **Builds from uncommitted changes** carry the program file's time in
+  the stamp, so each translates (and builds its module) once, not at
+  every start.
+
+`tools/gcc-bundle.sh OUT` copies the gcc of the build system with what
+it loads into `OUT` (53 MB from MSYS2 UCRT64), `tools/gcc-licenses.sh`
+records the packages, their licence notices and source downloads, and
+`tools/package.sh` puts both into the Windows and Linux packages and
+builds a small module with the bundle as a check.
 
 ## Steps
 

@@ -5,36 +5,39 @@
 # The paths are answers to the folder and file dialogs, which do not open.
 # A folder without S2.EXE is refused (an error window, closed with OK),
 # orig/ is copied in, the DS maps come from orig-nintendo-ds/s2.nds, S2.EXE
-# is translated; then the pages Maps, Settings, Patches and Tools, the window
-# of the other ReSettlered projects (closed with Escape), and Play, which
-# starts the game until the 14 s given above. The coordinates are design
-# pixels of the 800x600 window.
+# is translated and, with build/gcc/ beside the program (tools/gcc-bundle.sh),
+# optimized by gcc, which the 28 s from 12 on leave room for; then the pages
+# Maps, Settings, Patches and Tools, the window of the other ReSettlered
+# projects (closed with Escape), and Play, which starts the game until the
+# 14 s given above. The coordinates are design pixels of the 800x600 window.
 1.0 shot welcome
 1.5 choose tests
 1.6 click 580 524
 2.5 shot refused
-2.8 key Return
+2.8 click 570 354
 3.0 choose orig
 3.1 click 580 524
 6.0 shot ds
 6.5 choose orig-nintendo-ds/s2.nds
 6.6 click 580 524
-12.0 shot main
-12.5 click 200 225
-13.0 shot maps
-13.5 click 400 563
-14.0 click 200 263
-14.5 shot settings
-14.7 click 400 563
-15.0 click 200 338
-15.3 shot patches
-15.6 click 400 563
-15.8 click 200 300
-16.2 shot tools
-16.5 click 400 563
-16.8 click 700 573
-17.1 shot projects
-17.3 key Escape
-17.6 click 200 188
-45.0 shot back
-45.5 quit
+9.0 shot translating
+16.0 shot optimizing
+40.0 shot main
+40.5 click 200 225
+41.0 shot maps
+41.5 click 400 563
+42.0 click 200 263
+42.5 shot settings
+42.7 click 400 563
+43.0 click 200 338
+43.3 shot patches
+43.6 click 400 563
+43.8 click 200 300
+44.2 shot tools
+44.5 click 400 563
+44.8 click 700 573
+45.1 shot projects
+45.3 key Escape
+45.6 click 200 188
+73.0 shot back
+73.5 quit

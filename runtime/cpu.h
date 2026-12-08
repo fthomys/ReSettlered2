@@ -13,9 +13,11 @@
 /* The runtime's variables the game code uses. On Windows TinyCC links the
  * game code like a program that takes them from a DLL (tccpe.c), and such
  * variables have to be declared as imports there; it then reads them
- * through a table, as it does through the GOT on Linux and macOS. Empty for
- * the runtime itself and for the build with make. */
-#if defined(__TINYC__) && defined(_WIN32)
+ * through a table, as it does through the GOT on Linux and macOS. The DLL
+ * gcc builds (S2R_GCC_MODULE, module_tcc.c) reads them the same way, through
+ * the __imp_ pointers the program fills in. Empty for the runtime itself
+ * and for the build with make. */
+#if defined(_WIN32) && (defined(__TINYC__) || defined(S2R_GCC_MODULE))
 #define RT_DATA __declspec(dllimport)
 #else
 #define RT_DATA

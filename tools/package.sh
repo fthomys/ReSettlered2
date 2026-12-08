@@ -13,7 +13,9 @@
 #
 # Only the launcher program goes in, which holds no code of the game: the
 # player's S2.EXE is translated on their machine. Never pack the program of
-# a plain make, it carries a translated game.
+# a plain make, it carries a translated game. On Linux and Windows this
+# system's gcc comes along (tools/gcc-bundle.sh), which builds the game
+# module on the player's machine (docs/launcher.md, "The GCC module").
 set -euo pipefail
 
 version=${1:?usage: tools/package.sh VERSION [OUTDIR]}
@@ -72,7 +74,43 @@ Cinzel and UnifrakturCook (SIL Open Font License 1.1). The source code of all
 of them, with the changes ReSettlered II made, is at
 https://github.com/fthomys/ReSettlered2
 EOF
+    if [ -d "$d/gcc" ]; then
+        cat >> "$d/README.txt" <<EOF
+
+The gcc/ folder beside the program contains GCC, GNU binutils and the
+libraries they need. See gcc/sources.txt in this directory for the packaged
+versions and their source downloads, including the distribution patches.
+The licence notices are in the same folder as that list.
+EOF
+    fi
 }
+
+# GCC and binutils of this system for the game module (runtime/module_tcc.c),
+# their licences and sources into licenses/gcc; a small module built with
+# them the way the program builds the game's shows that the bundle works
+bundle_gcc() (
+    local dir=$1 bin=$1/gcc/bin smoke suffix=so gcc=$1/gcc/bin/gcc prefix
+    local -a compile_flags=(-fPIC) link_flags=(-Wl,-Bsymbolic)
+    "$root/tools/gcc-bundle.sh" "$dir/gcc" "$dir/licenses/gcc"
+    smoke=$(mktemp -d)
+    trap 'rm -rf "$smoke"' EXIT
+    cd "$smoke"
+    unset LD_LIBRARY_PATH
+    prefix=$bin
+    printf 'int smoke(void) { return 42; }
+' > smoke.c
+    if [ "$system" = windows ]; then
+        gcc=$gcc.exe
+        prefix=$(cygpath -m "$bin")
+        suffix=dll
+        compile_flags=()
+        printf 'int __stdcall DllMainCRTStartup(void *d, unsigned r, void *x) { return 1; }
+' >> smoke.c
+        link_flags=(-Wl,-e,DllMainCRTStartup)
+    fi
+    PATH="$bin" "$gcc" "-B$prefix/" -nostdinc -O2 "${compile_flags[@]}" -c smoke.c -o smoke.o
+    PATH="$bin" "$gcc" "-B$prefix/" -nostdlib -shared -fno-use-linker-plugin "${link_flags[@]}"         -o "smoke.$suffix" smoke.o
+)
 
 readme() {
     sed "s/@VERSION@/$version/" "$root/packaging/README.txt" > "$1"
@@ -85,6 +123,11 @@ linux)
         "$app/usr/share/icons/hicolor/256x256/apps" "$app/usr/share/doc/resettlered2"
     cp "$exe" "$app/usr/bin/resettlered2"
     resources "$app/usr/bin"
+    bundle_gcc "$app/usr/bin"
+    # the licences go with the others into the documentation
+    mkdir -p "$app/usr/share/doc/resettlered2/licenses"
+    mv "$app/usr/bin/licenses/gcc" "$app/usr/share/doc/resettlered2/licenses/gcc"
+    rmdir "$app/usr/bin/licenses"
     licenses "$app/usr/share/doc/resettlered2"
     readme "$app/usr/share/doc/resettlered2/README.txt"
     # SDL3 comes along, found through the program's run path
@@ -107,6 +150,7 @@ linux)
     mkdir -p "$dir/lib"
     cp "$exe" "$dir/resettlered2"
     resources "$dir"
+    bundle_gcc "$dir"
     licenses "$dir"
     readme "$dir/README.txt"
     cp -L "$sdl" "$dir/lib/$(basename "$sdl")"
@@ -168,6 +212,7 @@ windows)
     [ -e "$dir/SDL3.dll" ] || { echo "package.sh: SDL3.dll not found in $bin" >&2; exit 1; }
     echo "package.sh: DLLs: $(cd "$dir" && ls *.dll | tr '\n' ' ')"
     resources "$dir"
+    bundle_gcc "$dir"
     licenses "$dir"
     readme "$dir/README.txt"
     (cd "$out" && rm -f "ReSettlered2-$version-windows-x86_64.zip" &&
