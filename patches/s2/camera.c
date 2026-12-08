@@ -68,10 +68,9 @@ static void scroll(uint32_t window, int dx, int dy)
     WW(window + 0x39, 1);   /* render again */
 }
 
-void camera_frame(uint32_t window, int percent, bool inside)
+void camera_frame(uint32_t window, double per_map, bool inside)
 {
     CPU saved = cpu;
-    double per_map = 100.0 / percent;   /* map pixels per screen pixel */
 
     if (window == key_view) {
         uint64_t now = host_time_us();

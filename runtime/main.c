@@ -21,6 +21,8 @@
 CPU cpu;
 int log_level = LOG_WARN;
 bool opt_res;
+int opt_ui_scale;
+int opt_map_scale;
 int opt_fullscreen = -1;
 const char *game_dir;
 static const char *opt_gen_dir;
@@ -241,7 +243,10 @@ static void usage(const char *prog)
             "              opens its launcher window instead, unless headless)\n"
             "  -v          more log output (repeat for more)\n"
             "  -q          errors only\n"
-            "  --res WxH   start in WxH, e.g. 1920x1080 (the resolution menu offers modern sizes too)\n"
+            "  --res WxH   start in WxH, e.g. 1920x1080 or 3440x1440 (the resolution menu offers\n"
+            "              modern widescreen sizes too)\n"
+            "  --ui-scale P  override UI scale percentage (100 to 300)\n"
+            "  --map-scale P override map scale percentage (50 to 300, independent of UI)\n"
             "  --scroll-speed P  right-drag map scrolling in percent (default 100 = original)\n"
             "  --fullscreen, --window  start that way (Alt+Enter switches and is remembered)\n"
             "  --fps       show frame rates and times in the window (also a setting)\n"
@@ -333,11 +338,23 @@ int main(int argc, char **argv)
         }
         else if (!strcmp(argv[i], "--res") && i + 1 < argc) {
             unsigned w, h;
-            if (sscanf(argv[++i], "%ux%u", &w, &h) != 2 || w < 640 || h < 480 || w > 3840 || h > 2160)
-                fatal("--res expects WIDTHxHEIGHT between 640x480 and 3840x2160");
+            if (sscanf(argv[++i], "%ux%u", &w, &h) != 2 || w < 640 || h < 480 ||
+                w > VIDEO_MAX_W || h > VIDEO_MAX_H)
+                fatal("--res expects WIDTHxHEIGHT between 640x480 and %dx%d",
+                      VIDEO_MAX_W, VIDEO_MAX_H);
             video_custom_w = w;
             video_custom_h = h;
             opt_res = true;
+        }
+        else if (!strcmp(argv[i], "--ui-scale") && i + 1 < argc) {
+            opt_ui_scale = atoi(argv[++i]);
+            if (opt_ui_scale < 100 || opt_ui_scale > 300)
+                fatal("--ui-scale expects a percentage between 100 and 300");
+        }
+        else if (!strcmp(argv[i], "--map-scale") && i + 1 < argc) {
+            opt_map_scale = atoi(argv[++i]);
+            if (opt_map_scale < 50 || opt_map_scale > 300)
+                fatal("--map-scale expects a percentage between 50 and 300");
         }
         else if (!strcmp(argv[i], "--headless")) opt_headless = true;
         else if (!strcmp(argv[i], "--launched")) opt_launched = true;
@@ -365,7 +382,7 @@ int main(int argc, char **argv)
     for (int k = i; k < argc && guest_argc < 62; k++)
         args[guest_argc++] = argv[k];
     if (!heap_set) {
-        unsigned long heap = 32ul * 1024 * 1024 + 12ul * 3840 * 2160;
+        unsigned long heap = 32ul * 1024 * 1024 + 8ul * VIDEO_MAX_W * VIDEO_MAX_H;
         snprintf(heap_arg, sizeof heap_arg, "HEAP_MAX_SIZE=%lu", heap);
         args[guest_argc++] = heap_arg;
     }

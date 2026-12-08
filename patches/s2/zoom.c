@@ -1,31 +1,45 @@
-/* Zooming into the map with the mouse wheel.
+/* Zooming into the map with the mouse wheel, and independent map resolution
+ * (UI scale vs map scale).
  *
  * The map view (a window with vtable 0x5b496c, drawn by 0x448b58) renders
  * the landscape into its own 8-bit buffer through 0x477388, draws a few
  * icons on top and lets the window system copy the buffer to the screen.
- * Right after the renderer, this file enlarges a part of the buffer in
- * place, so the landscape and everything on it grows while the windows,
+ *
+ * When Map scale matches the UI (map_scale == 0), or in split screen, this
+ * file works in place: right after the renderer, it enlarges a part of the
+ * buffer, so the landscape and everything on it grows while the windows,
  * the frame and the pointer keep their size. The game still renders the
  * whole view at its own scale, so zooming shows less of the map, never
- * more: 100% is the farthest out.
+ * more: 100% is the farthest out. The renderer may build on what it left in
+ * the buffer, so the buffer gets its unzoomed content back before every
+ * render.
  *
- * The renderer may build on what it left in the buffer, so the buffer gets
- * its unzoomed content back before every render. Mouse events on the map
- * are moved to the spot the enlarged picture shows under the pointer, and
- * right-drag scrolling slows down by the zoom so the map still follows the
- * mouse. Zoom is per map view (split screen has two); the last level used
- * is remembered in the runtime's settings.ini.
+ * When Map scale is set independently (map_scale > 0) in single-player mode,
+ * the game's UI keeps running at the chosen UI resolution while the main
+ * map view renders into a separate high-resolution guest bitmap (cloning
+ * the view's internal terrain and output bitmaps during FN_RENDER_MAP and
+ * restoring the original pointers right after, so destruction always frees
+ * the game's own buffers). The UI's own map bitmap is filled with a
+ * sentinel palette index before the game draws its top-right status icons
+ * and UI windows on top; the SDL compositor draws the high-resolution map
+ * behind the UI with matching pixels made transparent, handling both wheel
+ * zoom and sub-pixel smooth scrolling directly on the GPU.
  *
- * Only the game window's own map view is zoomed. The observation window
- * and one other dialog have map views of the same class, and the game already
- * enlarges the observation window by itself (it has its own magnifier), so
- * zooming it as well showed everything far too close. Those views are left
- * as the game draws them, and while the pointer is on one of their windows
- * the wheel and the middle button do nothing to the map behind it. */
+ * Mouse events on the map are moved to the spot the shown picture puts
+ * under the pointer, and right-drag scrolling slows down by the zoom so the
+ * map still follows the mouse. Zoom is per map view (split screen has two);
+ * the last level used is remembered in the runtime's settings.ini.
+ *
+ * Only the game window's own map view is zoomed or scaled. The observation
+ * window and one other dialog have map views of the same class, and the
+ * game already enlarges the observation window by itself (it has its own
+ * magnifier), so zooming it as well showed everything far too close. Those
+ * views are left as the game draws them, stay opaque over the
+ * high-resolution map, and while the pointer is on one of their windows the
+ * wheel and the middle button do nothing to the map behind it. */
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
-
-#include <math.h>
 
 #include "features.h"
 #include "host.h"
@@ -36,23 +50,65 @@ MOD("zoom", NULL);
 static const int levels[] = {100, 125, 150, 175, 200, 250, 300, 400, 500, 600};
 #define NLEVELS (int)(sizeof levels / sizeof levels[0])
 
+/* Palette index 254 (0xFE) is the game's transparency key in PAL5/PAL7 and
+ * never appears in UI widgets; index 252 (0xFC) is an unused duplicate black
+ * across all three biome palettes. We use 0xFC so Wasteland (PAL6, where
+ * 0xFE is dark brown) stays artifact-free too. */
+#define MAP_KEY_BYTE 0xFCu
+
+/* Guest bitmap object (0x27 bytes) and its pixel data object (0x18 bytes),
+ * sized at least to the display or grown geometrically up to
+ * VIDEO_MAX_W * VIDEO_MAX_H so repeated resizes keep mod_alloc bounded. */
+#define HR_MAX_PIXELS ((uint32_t)VIDEO_MAX_W * (uint32_t)VIDEO_MAX_H)
+typedef struct {
+    uint32_t bmp_obj;           /* 0x30 bytes */
+    uint32_t data_obj;          /* 0x20 bytes */
+    uint32_t pixels;            /* pixel buffer in guest memory */
+    uint32_t cap;               /* allocated pixel buffer capacity */
+} GuestBmp;
+
 typedef struct {
     uint32_t window;
-    uint32_t pixels;            /* guest address of the buffer */
+    uint32_t pixels;            /* guest address of the UI map buffer */
     int w, h, pitch;
-    uint8_t *copy;              /* the renderer's unzoomed picture */
-    bool zoomed;                /* the buffer holds the enlarged picture */
+    uint8_t *copy;              /* the renderer's unzoomed picture (in-place mode) */
+    bool zoomed;                /* the UI buffer holds the enlarged picture */
     int level;
-    double ox, oy;              /* top left of the shown part, buffer pixels */
+    double ox, oy;              /* top left of the shown part, map pixels */
     double fx, fy;              /* camera_fraction at the last render, map pixels */
     double sub_x, sub_y;        /* what enlarge left of it, in buffer pixels */
     uint64_t drawn_us;          /* when FN_MAP_DRAW last drew it */
+
+    /* High-resolution map state (independent UI scale vs map scale) */
+    bool hr_active;             /* true when rendering into hr_out instead of UI buffer */
+    bool hr_inited;             /* true once hr_terrain has been rendered for current geometry */
+    bool ui_keyed;              /* true once UI map buffer was filled with MAP_KEY_BYTE */
+    int hr_w, hr_h;             /* dimensions of high-res map buffer */
+    int prev_map_w, prev_map_h; /* dimensions last baked into the view's scroll origin */
+    bool pending_hr_active;     /* debounce target while dragging a window border */
+    int pending_hr_w, pending_hr_h;
+    uint64_t pending_hr_us;
+    uint16_t hr_ring_x, hr_ring_y;   /* saved [view + 0x1c/0x1e] */
 } View;
 
+typedef struct {
+    int x, y, w, h;
+    uint64_t seen_us;
+} OtherWin;
+
 static View views[2];
+static GuestBmp hr_terrain;     /* internal scrolling ring buffer ([view + 0x2a]) */
+static GuestBmp hr_out;         /* rendered map output ([view + 0x36/0x42]) */
 static View *cur;               /* the view being drawn */
 static int pending;             /* wheel steps not applied yet */
 static uint64_t covered_us;     /* when the pointer was last on another view's window */
+static OtherWin others[4];
+/* World pixel at screen center saved right before a live window resize,
+ * indexed by split-screen slot (0 single-player / left, 1 right). */
+static struct {
+    bool valid;
+    int32_t x, y;
+} saved_cam[2];
 
 static int percent(const View *v)
 {
@@ -86,23 +142,154 @@ static void screen_pos(uint32_t window, int *x, int *y)
     }
 }
 
-/* Called while the game draws another map view: notes whether the pointer
- * is on the window around it (title, buttons and all). The note lapses
- * once the window is no longer drawn, that is, once it is closed. */
+/* Called while the game draws another map view: notes its frame rectangle
+ * (for opaque UI masking) and whether the pointer is on the window around
+ * it (title, buttons and all). The note lapses once the window is no longer
+ * drawn, that is, once it is closed. */
 static void note_other(uint32_t window)
 {
     uint32_t frame = RD(window + 0xc);
-    int x, y, px, py;
-    if (!frame || !input_game_pointer(&px, &py))
+    int x, y, w, h, px, py;
+    if (!frame)
         return;
     screen_pos(frame, &x, &y);
-    if (px >= x && py >= y && px < x + (int16_t)RW(frame + 8) && py < y + (int16_t)RW(frame + 0xa))
-        covered_us = host_time_us();
+    w = (int16_t)RW(frame + 8);
+    h = (int16_t)RW(frame + 0xa);
+    uint64_t now = host_time_us();
+    int slot = 0;
+    uint64_t oldest = ~(uint64_t)0;
+    for (int i = 0; i < 4; i++) {
+        if (others[i].x == x && others[i].y == y && others[i].w == w && others[i].h == h) {
+            slot = i;
+            break;
+        }
+        if (others[i].seen_us < oldest) {
+            oldest = others[i].seen_us;
+            slot = i;
+        }
+    }
+    others[slot] = (OtherWin){x, y, w, h, now};
+    if (input_game_pointer(&px, &py) && px >= x && py >= y && px < x + w && py < y + h)
+        covered_us = now;
 }
 
 static bool pointer_on_other(void)
 {
     return covered_us && host_time_us() - covered_us < 200000;
+}
+
+static void screen_size(int *w, int *h)
+{
+    uint32_t s = RD(SCREEN);
+    *w = s ? (int16_t)RW(s + 4) : 640;
+    *h = s ? (int16_t)RW(s + 6) : 480;
+}
+
+/* Split-screen game windows carry 1 (left) or 2 (right) at parent + 0x9b
+ * and fill half the screen width; single-player carries 0. The compositor
+ * has one high-res map layer, so split screen renders in place. */
+static bool is_split_screen(uint32_t window, int ui_w, int scr_w)
+{
+    uint32_t parent = RD(window + 0xc);
+    if (parent && RB(parent + 0x9b) != 0)
+        return true;
+    return scr_w > 0 && ui_w * 2 <= scr_w;
+}
+
+/* Desired high-resolution map dimensions for the current UI viewport,
+ * returning false when the map should render at the UI's own scale. */
+static bool target_hr_size(uint32_t window, int ui_w, int ui_h, int *out_w, int *out_h)
+{
+    int map_scale = opt_map_scale ? opt_map_scale : settings_get("map_scale", 0);
+    if (map_scale <= 0 || ui_w <= 0 || ui_h <= 0)
+        return false;
+    int scr_w, scr_h;
+    screen_size(&scr_w, &scr_h);
+    if (scr_w <= 0 || scr_h <= 0 || is_split_screen(window, ui_w, scr_w))
+        return false;
+    double rx, ry;
+    int ow = 0, oh = 0;
+    platform_output_size(&ow, &oh);
+    if (ow <= 0 || oh <= 0) {
+        ow = desktop_w;
+        oh = desktop_h;
+    }
+    if (ow > 0 && oh > 0) {
+        double sx = (double)ow / scr_w;
+        double sy = (double)oh / scr_h;
+        double fit = sx < sy ? sx : sy;
+        rx = ry = fit * (100.0 / map_scale);
+    } else {
+        /* Without a known window or desktop size, treat map_scale relative to 100% */
+        rx = ry = 100.0 / map_scale;
+    }
+    int mw = ((int)floor(ui_w * rx + 0.5)) & ~3;
+    int mh = ((int)floor(ui_h * ry + 0.5)) & ~1;
+    if (mw < 320) mw = 320;
+    if (mh < 200) mh = 200;
+    if (mw > VIDEO_MAX_W) mw = VIDEO_MAX_W;
+    if (mh > VIDEO_MAX_H) mh = VIDEO_MAX_H;
+    /* Keep dimensions within the game's pixel bounds for the current map
+     * if smaller than the screen, no extra work when already 1:1. */
+    if (mw == ui_w && mh == ui_h)
+        return false;
+    *out_w = mw;
+    *out_h = mh;
+    return true;
+}
+
+/* Ensures a reusable guest bitmap has room for w * h pixels, cloning the
+ * vtables and header fields from the game's original bitmap `tmpl`. Starts
+ * at the display's pixel count (at least 4 MiB) and doubles geometrically
+ * up to VIDEO_MAX_W * VIDEO_MAX_H so dragging a window never exhausts
+ * mod_alloc's arena. */
+static void prepare_guest_bmp(GuestBmp *b, uint32_t tmpl, int w, int h)
+{
+    uint32_t need = (uint32_t)w * (uint32_t)h;
+    if (!b->bmp_obj)
+        b->bmp_obj = mod_alloc(0x30);
+    if (!b->data_obj)
+        b->data_obj = mod_alloc(0x20);
+    if (b->cap < need) {
+        uint32_t cap = b->cap ? b->cap * 2 : 4u * 1024u * 1024u;
+        int dw = 0, dh = 0;
+        platform_display_size(&dw, &dh);
+        if (dw > 0 && dh > 0) {
+            uint64_t disp = (uint64_t)dw * (uint64_t)dh;
+            if (disp > HR_MAX_PIXELS)
+                disp = HR_MAX_PIXELS;
+            if (cap < (uint32_t)disp)
+                cap = (uint32_t)disp;
+        }
+        while (cap < need && cap < HR_MAX_PIXELS)
+            cap = cap > HR_MAX_PIXELS / 2 ? HR_MAX_PIXELS : cap * 2;
+        if (cap < need)
+            cap = need;
+        if (cap > HR_MAX_PIXELS)
+            cap = HR_MAX_PIXELS;
+        b->pixels = mod_alloc(cap);
+        b->cap = cap;
+    }
+    memcpy(MEM + b->bmp_obj, MEM + tmpl, 0x27);
+    uint32_t tmpl_data = RD(tmpl + 0x14);
+    if (tmpl_data)
+        memcpy(MEM + b->data_obj, MEM + tmpl_data, 0x18);
+    WD(b->data_obj + 0x04, need);
+    WD(b->data_obj + 0x09, b->pixels);
+    /* Both clipping rect (+0x04) and bitmap rect (+0x0c) must cover w x h */
+    WW(b->bmp_obj + 0x04, 0);
+    WW(b->bmp_obj + 0x06, 0);
+    WW(b->bmp_obj + 0x08, (uint16_t)w);
+    WW(b->bmp_obj + 0x0a, (uint16_t)h);
+    WW(b->bmp_obj + 0x0c, 0);
+    WW(b->bmp_obj + 0x0e, 0);
+    WW(b->bmp_obj + 0x10, (uint16_t)w);
+    WW(b->bmp_obj + 0x12, (uint16_t)h);
+    WD(b->bmp_obj + 0x14, b->data_obj);
+    WW(b->bmp_obj + 0x18, (uint16_t)w);
+    WB(b->bmp_obj + 0x1e, 0);
+    WW(b->bmp_obj + 0x23, 0);
+    WW(b->bmp_obj + 0x25, 0);
 }
 
 /* At most two map views exist at a time. A window the table does not know
@@ -132,6 +319,70 @@ static void origin(const View *v, int *x, int *y)
     *y = (int16_t)RW(v->window + 6) + (parent ? (int16_t)RW(parent + 6) : 0);
 }
 
+static int map_w(const View *v) { return v->hr_active ? v->hr_w : v->w; }
+static int map_h(const View *v) { return v->hr_active ? v->hr_h : v->h; }
+
+static double map_per_ui_x(const View *v)
+{
+    if (v->w <= 0)
+        return 1.0;
+    return ((double)map_w(v) / v->w) * 100.0 / percent(v);
+}
+
+static double map_per_ui_y(const View *v)
+{
+    if (v->h <= 0)
+        return 1.0;
+    return ((double)map_h(v) / v->h) * 100.0 / percent(v);
+}
+
+static void update_drag_percent(const View *v)
+{
+    int p = (int)floor(100.0 * map_per_ui_x(v) + 0.5);
+    input_drag_percent = p < 10 ? 10 : p > 1000 ? 1000 : p;
+}
+
+static void clamp_origin(View *v)
+{
+    double mw = map_w(v), mh = map_h(v);
+    double vw = mw * 100.0 / percent(v), vh = mh * 100.0 / percent(v);
+    v->ox = v->ox < 0 ? 0 : v->ox > mw - vw ? mw - vw : v->ox;
+    v->oy = v->oy < 0 ? 0 : v->oy > mh - vh ? mh - vh : v->oy;
+}
+
+static int cam_slot(uint32_t game_window)
+{
+    return game_window && RB(game_window + 0x9b) == 2 ? 1 : 0;
+}
+
+void zoom_save_camera(uint32_t game_window)
+{
+    uint32_t map_win = game_window ? RD(game_window + 0xd9) : 0;
+    if (!map_win)
+        return;
+    const View *v = find(map_win, false);
+    int mw = 0, mh = 0;
+    double ox = 0, oy = 0;
+    int p = 100;
+    if (v && v->w > 0 && v->h > 0) {
+        mw = map_w(v);
+        mh = map_h(v);
+        ox = v->ox;
+        oy = v->oy;
+        p = percent(v);
+    } else {
+        uint32_t surf = RD(map_win + 0x1b);
+        if (!surf)
+            return;
+        mw = (int16_t)RW(surf + 0x10);
+        mh = (int16_t)RW(surf + 0x12);
+    }
+    int slot = cam_slot(game_window);
+    saved_cam[slot].x = (int32_t)RD(map_win + 0x29) + (int32_t)floor(ox + (mw * 100.0 / p) / 2.0 + 0.5);
+    saved_cam[slot].y = (int32_t)RD(map_win + 0x2d) + (int32_t)floor(oy + (mh * 100.0 / p) / 2.0 + 0.5);
+    saved_cam[slot].valid = true;
+}
+
 /* Window +0x1b is the buffer's bitmap: size at +0x10, row length at +0x18,
  * pixel data object at +0x14 whose data pointer is at +9. */
 static void update_geometry(View *v)
@@ -141,23 +392,101 @@ static void update_geometry(View *v)
         return;
     int w = (int16_t)RW(surf + 0x10), h = (int16_t)RW(surf + 0x12), pitch = (int16_t)RW(surf + 0x18);
     uint32_t pixels = RD(RD(surf + 0x14) + 9);
-    if (w == v->w && h == v->h && pitch == v->pitch && pixels == v->pixels)
+    if (w != v->w || h != v->h || pitch != v->pitch || pixels != v->pixels) {
+        v->w = w;
+        v->h = h;
+        v->pitch = pitch;
+        v->pixels = pixels;
+        free(v->copy);
+        v->copy = malloc((size_t)pitch * h);
+        v->zoomed = false;
+        v->ui_keyed = false;
+        v->hr_inited = false;
+        v->prev_map_w = w;
+        v->prev_map_h = h;
+        v->pending_hr_us = 0;
+        v->ox = v->oy = 0;
+    }
+    int hr_w = 0, hr_h = 0;
+    bool want_hr = target_hr_size(v->window, v->w, v->h, &hr_w, &hr_h);
+    if (v->hr_inited && resolution_resize_pending()) {
+        /* A full live screen rebuild is pending; skip an intermediate map
+         * reallocation that will be replaced right away. */
+        update_drag_percent(v);
         return;
-    v->w = w;
-    v->h = h;
-    v->pitch = pitch;
-    v->pixels = pixels;
-    free(v->copy);
-    v->copy = malloc((size_t)pitch * h);
-    v->zoomed = false;
-    v->ox = v->oy = 0;
+    }
+    if (want_hr != v->hr_active || (want_hr && (hr_w != v->hr_w || hr_h != v->hr_h))) {
+        /* While already running in-match, wait briefly for a drag-resize to
+         * settle so dragging a window border does not rebuild every pixel. */
+        if (v->hr_inited) {
+            uint64_t now = host_time_us();
+            if (!v->pending_hr_us || want_hr != v->pending_hr_active ||
+                hr_w != v->pending_hr_w || hr_h != v->pending_hr_h) {
+                v->pending_hr_active = want_hr;
+                v->pending_hr_w = hr_w;
+                v->pending_hr_h = hr_h;
+                v->pending_hr_us = now;
+                update_drag_percent(v);
+                return;
+            }
+            if (now - v->pending_hr_us < 120000) {
+                update_drag_percent(v);
+                return;
+            }
+        }
+        v->pending_hr_us = 0;
+        int old_mw = map_w(v), old_mh = map_h(v);
+        if (v->hr_active && !want_hr) {
+            uint32_t view = RD(v->window + 0x1f);
+            if (view) {
+                WW(view + 0x3e, (uint16_t)v->w);
+                WW(view + 0x40, (uint16_t)v->h);
+                WB(view + 0x4f, 1);
+            }
+        }
+        v->hr_active = want_hr;
+        v->hr_w = hr_w;
+        v->hr_h = hr_h;
+        v->hr_inited = false;
+        v->ui_keyed = false;
+        v->zoomed = false;
+        if (old_mw > 0 && old_mh > 0 && percent(v) > 100) {
+            double new_mw = map_w(v), new_mh = map_h(v);
+            double old_cx = v->ox + (old_mw * 100.0 / percent(v)) / 2.0 - old_mw / 2.0;
+            double old_cy = v->oy + (old_mh * 100.0 / percent(v)) / 2.0 - old_mh / 2.0;
+            v->ox = new_mw / 2.0 + old_cx - (new_mw * 100.0 / percent(v)) / 2.0;
+            v->oy = new_mh / 2.0 + old_cy - (new_mh * 100.0 / percent(v)) / 2.0;
+            clamp_origin(v);
+        } else {
+            v->ox = v->oy = 0;
+        }
+        WW(v->window + 0x39, 1);    /* trigger a fresh render */
+        if (want_hr)
+            INFO("map: high-res %dx%d inside UI viewport %dx%d", hr_w, hr_h, v->w, v->h);
+    } else {
+        v->pending_hr_us = 0;
+    }
+    update_drag_percent(v);
 }
 
-static void clamp_origin(View *v)
+/* In high-res mode, the UI map bitmap carries MAP_KEY_BYTE everywhere the
+ * map shows through. Clearing the top-right status icon strip each frame
+ * lets the game's pause/speed/cheat icons draw and vanish cleanly on top of
+ * the UI layer. */
+static void key_ui_buffer(View *v)
 {
-    double vw = v->w * 100.0 / percent(v), vh = v->h * 100.0 / percent(v);
-    v->ox = v->ox < 0 ? 0 : v->ox > v->w - vw ? v->w - vw : v->ox;
-    v->oy = v->oy < 0 ? 0 : v->oy > v->h - vh ? v->h - vh : v->oy;
+    if (!v->pixels || v->w <= 0 || v->h <= 0)
+        return;
+    if (!v->ui_keyed) {
+        memset(MEM + v->pixels, MAP_KEY_BYTE, (size_t)v->pitch * v->h);
+        v->ui_keyed = true;
+        return;
+    }
+    int strip_w = v->w < 180 ? v->w : 180;
+    int strip_h = v->h < 72 ? v->h : 72;
+    int x0 = v->w - strip_w;
+    for (int y = 0; y < strip_h; y++)
+        memset(MEM + v->pixels + (size_t)y * v->pitch + x0, MAP_KEY_BYTE, (size_t)strip_w);
 }
 
 static void enlarge(View *v)
@@ -169,14 +498,14 @@ static void enlarge(View *v)
         xmap_len = v->w;
     }
     double step = 100.0 / percent(v);
+    double ox = v->ox, oy = v->oy;
     /* the camera's fraction goes in here in whole buffer pixels; what is
      * left below one is shown by the runtime (smooth scrolling) */
-    double ox = v->ox, oy = v->oy;
     v->sub_x = v->sub_y = 0;
     if (patch_on(P_SMOOTH_SCROLL)) {
+        double gx = (v->ox + v->fx) / step, gy = (v->oy + v->fy) / step;
         /* the zoom's own origin is fractional too; a position a hair below
          * a whole pixel counts as that pixel, or the rows would flicker */
-        double gx = (v->ox + v->fx) / step, gy = (v->oy + v->fy) / step;
         double ix = floor(gx + 1e-3), iy = floor(gy + 1e-3);
         double nx = ix * step, ny = iy * step;
         if (nx >= 0 && nx <= v->w - v->w * step) {
@@ -221,14 +550,15 @@ static void apply_wheel(View *v, int steps)
         rx = px - x0;
         ry = py - y0;
     }
-    double bx = v->ox + rx * 100.0 / percent(v), by = v->oy + ry * 100.0 / percent(v);
+    double bx = v->ox + rx * map_per_ui_x(v), by = v->oy + ry * map_per_ui_y(v);
     v->level = level;
-    v->ox = bx - rx * 100.0 / percent(v);
-    v->oy = by - ry * 100.0 / percent(v);
+    v->ox = bx - rx * map_per_ui_x(v);
+    v->oy = by - ry * map_per_ui_y(v);
     clamp_origin(v);
-    input_drag_percent = 100 * 100 / percent(v);
+    update_drag_percent(v);
     settings_set("zoom", percent(v));
-    WW(v->window + 0x39, 1);    /* render again */
+    if (!v->hr_active)
+        WW(v->window + 0x39, 1);    /* render again (GPU crops directly in high-res mode) */
 }
 
 static bool has_pointer(const View *v)
@@ -241,6 +571,40 @@ static bool has_pointer(const View *v)
         return false;
     origin(v, &x0, &y0);
     return px >= x0 && py >= y0 && px < x0 + v->w && py < y0 + v->h;
+}
+
+static void submit_hr_layer(const View *v, bool smooth)
+{
+    int x0, y0;
+    origin(v, &x0, &y0);
+    double vw = (double)v->hr_w * 100.0 / percent(v);
+    double vh = (double)v->hr_h * 100.0 / percent(v);
+    double sx = v->ox + (smooth ? v->fx : 0.0);
+    double sy = v->oy + (smooth ? v->fy : 0.0);
+    if (sx < 0) sx = 0;
+    if (sy < 0) sy = 0;
+    if (sx > v->hr_w - vw) sx = v->hr_w - vw;
+    if (sy > v->hr_h - vh) sy = v->hr_h - vh;
+
+    VideoMapLayer layer = {
+        .x = x0, .y = y0, .w = v->w, .h = v->h,
+        .pixels = hr_out.pixels,
+        .map_w = v->hr_w, .map_h = v->hr_h, .pitch = v->hr_w,
+        .src_x = (float)sx, .src_y = (float)sy,
+        .src_w = (float)vw, .src_h = (float)vh,
+        .key = MAP_KEY_BYTE,
+    };
+    uint64_t now = host_time_us();
+    for (int i = 0; i < 4 && layer.nexcl < 4; i++) {
+        if (others[i].seen_us && now - others[i].seen_us < 200000 && others[i].w > 0 && others[i].h > 0) {
+            layer.excl[layer.nexcl][0] = others[i].x;
+            layer.excl[layer.nexcl][1] = others[i].y;
+            layer.excl[layer.nexcl][2] = others[i].w;
+            layer.excl[layer.nexcl][3] = others[i].h;
+            layer.nexcl++;
+        }
+    }
+    video_frame_map(&layer);
 }
 
 /* Map view drawing: renders if +0x39 says so, adds icons, copies out */
@@ -260,14 +624,15 @@ MOD_REPLACE(FN_MAP_DRAW)
     v->drawn_us = host_time_us();
     update_geometry(v);
     if (v->w > 0)
-        camera_frame(v->window, percent(v), has_pointer(v));
+        camera_frame(v->window, map_per_ui_x(v), has_pointer(v));
     /* smooth scrolling: a changed fraction needs a new enlargement when
-     * zoomed in; at 100% the runtime alone shifts the picture */
+     * zoomed in; at 100% (or in high-res mode) the runtime alone shifts
+     * the picture */
     double fx = 0, fy = 0;
     bool smooth = patch_on(P_SMOOTH_SCROLL);
     if (smooth)
         camera_fraction(v->window, &fx, &fy);
-    if (percent(v) > 100 && (fx != v->fx || fy != v->fy))
+    if (!v->hr_active && percent(v) > 100 && (fx != v->fx || fy != v->fy))
         WW(v->window + 0x39, 1);
     v->fx = fx;
     v->fy = fy;
@@ -287,22 +652,142 @@ MOD_REPLACE(FN_MAP_DRAW)
         apply_wheel(v, pending);
         pending = 0;
     }
+    if (v->hr_active)
+        key_ui_buffer(v);
     View *saved = cur;
     cur = v;
     MOD_ORIGINAL(FN_MAP_DRAW);
     cur = saved;
-    if (smooth && v->w > 0) {
-        int x0, y0;
-        origin(v, &x0, &y0);
-        double dx = percent(v) > 100 ? v->sub_x : fx, dy = percent(v) > 100 ? v->sub_y : fy;
-        video_frame_shift(x0, y0, v->w, v->h, (float)dx, (float)dy, v->pixels, v->pitch);
+    if (v->hr_active && v->hr_inited && v->w > 0) {
+        submit_hr_layer(v, smooth);
+    } else {
+        video_frame_map(NULL);
+        if (smooth && v->w > 0) {
+            int x0, y0;
+            origin(v, &x0, &y0);
+            double dx = percent(v) > 100 ? v->sub_x : fx, dy = percent(v) > 100 ? v->sub_y : fy;
+            video_frame_shift(x0, y0, v->w, v->h, (float)dx, (float)dy, v->pixels, v->pitch);
+        }
     }
 }
 
-/* The landscape renderer, called by 0x448b58 */
+/* The landscape renderer, called by 0x448b58: EAX view, EDX &scroll_x, EBX &scroll_y */
 MOD_REPLACE(FN_RENDER_MAP)
 {
     View *v = cur;
+    if (v && v->hr_active && v->hr_w > 0 && v->hr_h > 0) {
+        uint32_t view = EAX;
+        uint32_t scroll_x_ptr = EDX, scroll_y_ptr = EBX;
+        uint32_t orig_terrain = RD(view + 0x2a);
+        uint32_t orig_out36 = RD(view + 0x36);
+        uint32_t orig_out42 = RD(view + 0x42);
+        if (orig_terrain && orig_out42) {
+            prepare_guest_bmp(&hr_terrain, orig_terrain, v->hr_w, v->hr_h);
+            prepare_guest_bmp(&hr_out, orig_out42, v->hr_w, v->hr_h);
+
+            /* Save game-owned pointers and internal ring-buffer state so the
+             * destructor always frees the original allocations cleanly. */
+            uint16_t orig_ring_x = RW(view + 0x1c), orig_ring_y = RW(view + 0x1e);
+            uint8_t orig_rect22[8], orig_rect2e[8];
+            memcpy(orig_rect22, MEM + view + 0x22, 8);
+            memcpy(orig_rect2e, MEM + view + 0x2e, 8);
+            uint32_t orig_area = RD(view + 0x46);
+
+            /* Keep the same world point centered when switching map buffer
+             * size (on initial match entry or a live window resize). */
+            if (!v->hr_inited) {
+                int slot = cam_slot(RD(v->window + 0xc));
+                if (saved_cam[slot].valid) {
+                    WD(scroll_x_ptr, (uint32_t)(saved_cam[slot].x - v->hr_w / 2));
+                    WD(scroll_y_ptr, (uint32_t)(saved_cam[slot].y - v->hr_h / 2));
+                    if (percent(v) > 100) {
+                        v->ox = (v->hr_w - v->hr_w * 100.0 / percent(v)) / 2.0;
+                        v->oy = (v->hr_h - v->hr_h * 100.0 / percent(v)) / 2.0;
+                        clamp_origin(v);
+                    }
+                    saved_cam[slot].valid = false;
+                } else {
+                    int32_t sx = (int32_t)RD(scroll_x_ptr) - (v->hr_w - v->prev_map_w) / 2;
+                    int32_t sy = (int32_t)RD(scroll_y_ptr) - (v->hr_h - v->prev_map_h) / 2;
+                    WD(scroll_x_ptr, (uint32_t)sx);
+                    WD(scroll_y_ptr, (uint32_t)sy);
+                }
+                v->prev_map_w = v->hr_w;
+                v->prev_map_h = v->hr_h;
+                WB(view + 0x4f, 1);     /* force full terrain render into hr_terrain */
+                v->hr_ring_x = v->hr_ring_y = 0;
+            } else {
+                WW(view + 0x1c, v->hr_ring_x);
+                WW(view + 0x1e, v->hr_ring_y);
+            }
+
+            WW(view + 0x22, 0); WW(view + 0x24, 0);
+            WW(view + 0x26, (uint16_t)v->hr_w); WW(view + 0x28, (uint16_t)v->hr_h);
+            WD(view + 0x2a, hr_terrain.bmp_obj);
+            WW(view + 0x2e, 0); WW(view + 0x30, 0);
+            WW(view + 0x32, (uint16_t)v->hr_w); WW(view + 0x34, (uint16_t)v->hr_h);
+            WD(view + 0x36, hr_out.bmp_obj);
+            WW(view + 0x3a, 0); WW(view + 0x3c, 0);
+            WW(view + 0x3e, (uint16_t)v->hr_w); WW(view + 0x40, (uint16_t)v->hr_h);
+            WD(view + 0x42, hr_out.bmp_obj);
+            WD(view + 0x46, (uint32_t)v->hr_w * (uint32_t)v->hr_h);
+
+            /* Ensure any temporary sub-bitmap created during rendering sees
+             * clipping bounds at least as large as the high-res map. */
+            uint32_t scr = RD(SCREEN);
+            uint16_t scr_w = scr ? RW(scr + 4) : 0, scr_h = scr ? RW(scr + 6) : 0;
+            if (scr) {
+                if (scr_w < v->hr_w) WW(scr + 4, (uint16_t)v->hr_w);
+                if (scr_h < v->hr_h) WW(scr + 6, (uint16_t)v->hr_h);
+            }
+
+            MOD_ORIGINAL(FN_RENDER_MAP);
+
+            if (scr) {
+                WW(scr + 4, scr_w);
+                WW(scr + 6, scr_h);
+            }
+            v->hr_ring_x = RW(view + 0x1c);
+            v->hr_ring_y = RW(view + 0x1e);
+            v->hr_inited = true;
+
+            /* Restore original bitmap pointers and ring state, keeping
+             * +0x04/+0x08 (rendered scroll origin) and +0x3e/+0x40 (view size)
+             * at the high-res values so map clicks (0x4494ac) and minimap/HQ
+             * jumps (0x4491f4) map accurately. */
+            WW(view + 0x1c, orig_ring_x);
+            WW(view + 0x1e, orig_ring_y);
+            memcpy(MEM + view + 0x22, orig_rect22, 8);
+            WD(view + 0x2a, orig_terrain);
+            memcpy(MEM + view + 0x2e, orig_rect2e, 8);
+            WD(view + 0x36, orig_out36);
+            WD(view + 0x42, orig_out42);
+            WD(view + 0x46, orig_area);
+            return;
+        }
+    }
+    int slot = v ? cam_slot(RD(v->window + 0xc)) : 0;
+    if (v && saved_cam[slot].valid) {
+        WD(EDX, (uint32_t)(saved_cam[slot].x - v->w / 2));
+        WD(EBX, (uint32_t)(saved_cam[slot].y - v->h / 2));
+        if (percent(v) > 100) {
+            v->ox = (v->w - v->w * 100.0 / percent(v)) / 2.0;
+            v->oy = (v->h - v->h * 100.0 / percent(v)) / 2.0;
+            clamp_origin(v);
+        }
+        v->prev_map_w = v->w;
+        v->prev_map_h = v->h;
+        WB(EAX + 0x4f, 1);
+        saved_cam[slot].valid = false;
+    } else if (v && (v->prev_map_w != v->w || v->prev_map_h != v->h)) {
+        int32_t sx = (int32_t)RD(EDX) - (v->w - v->prev_map_w) / 2;
+        int32_t sy = (int32_t)RD(EBX) - (v->h - v->prev_map_h) / 2;
+        WD(EDX, (uint32_t)sx);
+        WD(EBX, (uint32_t)sy);
+        v->prev_map_w = v->w;
+        v->prev_map_h = v->h;
+        WB(EAX + 0x4f, 1);
+    }
     if (v && v->zoomed)
         memcpy(MEM + v->pixels, v->copy, (size_t)v->pitch * v->h);
     MOD_ORIGINAL(FN_RENDER_MAP);
@@ -331,7 +816,7 @@ MOD_REPLACE(FN_MAP_EVENT)
         WW(window + MAP_RIGHT_DRAG, 0);
         return;
     }
-    if (!v || percent(v) == 100 || (type != 1 && type != 2 && type != 8)) {
+    if (!v || (!v->hr_active && percent(v) == 100) || (type != 1 && type != 2 && type != 8)) {
         MOD_ORIGINAL(FN_MAP_EVENT);
         return;
     }
@@ -339,8 +824,8 @@ MOD_REPLACE(FN_MAP_EVENT)
     origin(v, &x0, &y0);
     uint16_t sx = RW(ev + 0x11), sy = RW(ev + 0x13);
     double rx = (int16_t)sx - x0, ry = (int16_t)sy - y0;
-    WW(ev + 0x11, (uint16_t)(x0 + (int)(v->ox + rx * 100.0 / percent(v))));
-    WW(ev + 0x13, (uint16_t)(y0 + (int)(v->oy + ry * 100.0 / percent(v))));
+    WW(ev + 0x11, (uint16_t)(x0 + (int)floor(v->ox + rx * map_per_ui_x(v))));
+    WW(ev + 0x13, (uint16_t)(y0 + (int)floor(v->oy + ry * map_per_ui_y(v))));
     MOD_ORIGINAL(FN_MAP_EVENT);
     WW(ev + 0x11, sx);
     WW(ev + 0x13, sy);

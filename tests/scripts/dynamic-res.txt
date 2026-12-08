@@ -1,0 +1,23 @@
+# Dynamic live resolution test:
+# Run with S2R_DESKTOP=1600x900 --ui-scale 150 --map-scale 100.
+# Starts a free game in 16:9 (1600x900), scrolls slightly off-center, then
+# resizes live mid-match across three different aspect ratios: 21:9 ultrawide
+# (3440x1440), 1:1 square (1440x1440), and 16:10 (2560x1600). Each resize
+# rebuilds the screen, marble frame, toolbar and high-res map to fill the
+# window with no letterboxing while keeping the camera on the same spot.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 270
+6.0 click 160 270
+8.0 mouse 125 423
+8.5 click 125 423
+12.5 keydown 14d
+12.8 keyup 14d
+13.2 shot start-16x9
+13.5 resize 3440 1440
+15.0 shot live-21x9
+15.5 resize 1440 1440
+17.0 shot live-square
+17.5 resize 2560 1600
+19.0 shot live-16x10
+19.5 quit

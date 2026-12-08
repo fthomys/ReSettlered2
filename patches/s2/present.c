@@ -18,9 +18,15 @@ MOD("present", NULL);
 
 MOD_REPLACE(FN_WINDOW_RUN)
 {
+    uint32_t win = EAX, sp = ESP, bp = EBP;
     MOD_ORIGINAL(FN_WINDOW_RUN);
     /* the wait for the next frame services interrupts */
+    uint8_t alive = AL;
     CPU saved = cpu;
     video_frame_end();
+    bool rebuild = alive && win && RD(win) == GAME_WINDOW_VTABLE &&
+                   resolution_live_resize(win, sp, bp);
     cpu = saved;
+    if (rebuild)
+        AL = 0;
 }

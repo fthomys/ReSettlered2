@@ -43,6 +43,28 @@ static bool layer_new;
 static SDL_AtomicInt scale_pct;     /* display pixels per game pixel, in percent */
 static SDL_Texture *layer_tex;
 static int layer_w, layer_h;
+/* High-resolution map layer (platform_frame_map): drawn behind the UI
+ * texture while UI pixels inside the map viewport that match the sentinel
+ * become transparent. Written by the guest thread under frame_lock, uploaded
+ * and rendered by the main thread. */
+typedef struct {
+    bool active;
+    int x, y, w, h;
+    int map_w, map_h;
+    float src_x, src_y, src_w, src_h;
+} MapLayerState;
+static MapLayerState next_map, frame_map, shown_map;
+static uint32_t *next_map_px, *frame_map_px;
+static size_t next_map_cap, frame_map_cap;
+static int frame_map_w, frame_map_h;
+static uint8_t *next_map_mask;
+static size_t next_map_mask_cap;
+static bool next_map_dirty;
+static bool map_tex_new;
+static SDL_Texture *map_tex;
+static int map_tex_w, map_tex_h;
+static bool tex_blend;
+
 static char pending_title[96];
 static bool title_new;
 static int pending_fullscreen = -1;
@@ -57,6 +79,62 @@ static bool captured;            /* relative mode while right-dragging */
 static float rel_rest_x, rel_rest_y;
 
 int desktop_w, desktop_h;
+/* Live window/display geometry updated on the main thread (or headless script) */
+static SDL_AtomicInt live_out_w, live_out_h;
+static SDL_AtomicInt live_disp_w, live_disp_h;
+static SDL_AtomicInt live_scale_pct;
+
+static void refresh_window_metrics(void)
+{
+    if (!window || !renderer)
+        return;
+    int ow = 0, oh = 0;
+    /* SDL_GetRenderOutputSize ignores SDL_SetRenderLogicalPresentation so a
+     * 640x480 letterboxed menu still reports the true window pixel size. */
+    if (!SDL_GetRenderOutputSize(renderer, &ow, &oh) || ow <= 0 || oh <= 0)
+        SDL_GetWindowSizeInPixels(window, &ow, &oh);
+    if (ow > 0 && oh > 0) {
+        SDL_SetAtomicInt(&live_out_w, ow);
+        SDL_SetAtomicInt(&live_out_h, oh);
+    }
+    float ds = SDL_GetWindowDisplayScale(window);
+    float pd = SDL_GetWindowPixelDensity(window);
+    float best = ds > pd ? ds : pd;
+    int sp = best > 1.0f ? (int)SDL_lroundf(best * 100.0f) : 100;
+    SDL_SetAtomicInt(&live_scale_pct, sp);
+
+    SDL_DisplayID did = SDL_GetDisplayForWindow(window);
+    if (!did)
+        did = SDL_GetPrimaryDisplay();
+    const SDL_DisplayMode *dm = did ? SDL_GetDesktopDisplayMode(did) : NULL;
+    if (dm && dm->w > 0 && dm->h > 0) {
+        int dw = dm->w, dh = dm->h;
+#ifdef __APPLE__
+        dw = (int)SDL_lroundf(dm->w * dm->pixel_density);
+        dh = (int)SDL_lroundf(dm->h * dm->pixel_density);
+#endif
+        SDL_SetAtomicInt(&live_disp_w, dw);
+        SDL_SetAtomicInt(&live_disp_h, dh);
+    }
+}
+
+void platform_output_size(int *w, int *h)
+{
+    if (w) *w = SDL_GetAtomicInt(&live_out_w);
+    if (h) *h = SDL_GetAtomicInt(&live_out_h);
+}
+
+void platform_display_size(int *w, int *h)
+{
+    if (w) *w = SDL_GetAtomicInt(&live_disp_w);
+    if (h) *h = SDL_GetAtomicInt(&live_disp_h);
+}
+
+int platform_display_scale_pct(void)
+{
+    int sp = SDL_GetAtomicInt(&live_scale_pct);
+    return sp >= 100 ? sp : 100;
+}
 
 /* The R of the ReSettlered II logo (runtime/icon.h). The other sizes go
  * along, so title bar, task bar and switcher each get a sharp one; on
@@ -105,6 +183,11 @@ void platform_init(void)
         const char *d = getenv("S2R_DESKTOP");
         if (d && sscanf(d, "%dx%d", &desktop_w, &desktop_h) != 2)
             desktop_w = desktop_h = 0;
+        SDL_SetAtomicInt(&live_out_w, desktop_w);
+        SDL_SetAtomicInt(&live_out_h, desktop_h);
+        SDL_SetAtomicInt(&live_disp_w, desktop_w);
+        SDL_SetAtomicInt(&live_disp_h, desktop_h);
+        SDL_SetAtomicInt(&live_scale_pct, 100);
         return;
     }
     SDL_SetHint(SDL_HINT_APP_NAME, "ReSettlered II");
@@ -128,7 +211,33 @@ void platform_init(void)
      * SDL's, where a tap is all it needs */
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
 #endif
-    window = SDL_CreateWindow("Die Siedler II - ReSettlered II", 1280, 960, flags);
+    const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+    int win_w = 1280, win_h = 720;
+    if (dm) {
+        desktop_w = dm->w;
+        desktop_h = dm->h;
+#ifdef __APPLE__
+        desktop_w = (int)SDL_lroundf(dm->w * dm->pixel_density);
+        desktop_h = (int)SDL_lroundf(dm->h * dm->pixel_density);
+#endif
+        /* Start windowed mode in the display's widescreen aspect ratio so
+         * widescreen gameplay fills the window without letterbox bars. */
+        if (dm->w > 0 && dm->h > 0) {
+            win_h = (int)(dm->h * 0.80f);
+            win_w = (int)((long long)win_h * dm->w / dm->h);
+            if (win_w > dm->w - 80) {
+                win_w = dm->w - 80;
+                win_h = (int)((long long)win_w * dm->h / dm->w);
+            }
+            if (win_h > dm->h - 100) {
+                win_h = dm->h - 100;
+                win_w = (int)((long long)win_h * dm->w / dm->h);
+            }
+            if (win_w < 1024) win_w = 1024;
+            if (win_h < 600) win_h = 600;
+        }
+    }
+    window = SDL_CreateWindow("Die Siedler II - ReSettlered II", win_w, win_h, flags);
     if (!window)
         fatal("SDL_CreateWindow: %s", SDL_GetError());
     platform_set_icon(window);
@@ -138,18 +247,10 @@ void platform_init(void)
     SDL_SetRenderVSync(renderer, 1);
     SDL_HideCursor();               /* the game draws its own pointer */
     SDL_AddEventWatch(app_events, NULL);
+    refresh_window_metrics();
 #ifdef __ANDROID__
     hud_init(window, renderer);
 #endif
-    const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
-    if (dm) {
-        desktop_w = dm->w;
-        desktop_h = dm->h;
-#ifdef __APPLE__
-        desktop_w = (int)SDL_lroundf(dm->w * dm->pixel_density);
-        desktop_h = (int)SDL_lroundf(dm->h * dm->pixel_density);
-#endif
-    }
 }
 
 void platform_set_title(const char *t)
@@ -187,12 +288,20 @@ void platform_set_smooth(bool on)
 
 /* Pixel art scaling keeps pixels even at factors like 1.5; it is new in
  * SDL 3.4, older versions get nearest. Smooth is plain linear filtering. */
+static void apply_tex_scale_mode(SDL_Texture *t)
+{
+    if (!t)
+        return;
+    if (settings_get("smooth", 0))
+        SDL_SetTextureScaleMode(t, SDL_SCALEMODE_LINEAR);
+    else if (!SDL_SetTextureScaleMode(t, SDL_SCALEMODE_PIXELART))
+        SDL_SetTextureScaleMode(t, SDL_SCALEMODE_NEAREST);
+}
+
 static void set_scale_mode(void)
 {
-    if (settings_get("smooth", 0))
-        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_LINEAR);
-    else if (!SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_PIXELART))
-        SDL_SetTextureScaleMode(texture, SDL_SCALEMODE_NEAREST);
+    apply_tex_scale_mode(texture);
+    apply_tex_scale_mode(map_tex);
 }
 
 int platform_frames_taken(void)
@@ -268,6 +377,60 @@ static void make_layer(void)
     layer_new = true;
 }
 
+uint32_t *platform_map_begin(int map_w, int map_h)
+{
+    if (map_w <= 0 || map_h <= 0)
+        return NULL;
+    size_t mn = (size_t)map_w * (size_t)map_h;
+    if (next_map_cap < mn) {
+        SDL_free(next_map_px);
+        next_map_px = SDL_malloc(mn * 4);
+        next_map_cap = next_map_px ? mn : 0;
+    }
+    return next_map_px;
+}
+
+void platform_frame_map(const PlatformMapLayer *layer)
+{
+    if (!layer || !layer->alpha_mask ||
+        layer->w <= 0 || layer->h <= 0 || layer->map_w <= 0 || layer->map_h <= 0 ||
+        (layer->pixels_dirty && !next_map_px)) {
+        next_map = (MapLayerState){0};
+        next_map_dirty = false;
+        return;
+    }
+    size_t un = (size_t)layer->w * (size_t)layer->h;
+    if (next_map_mask_cap < un) {
+        SDL_free(next_map_mask);
+        next_map_mask = SDL_malloc(un);
+        next_map_mask_cap = next_map_mask ? un : 0;
+    }
+    if (!next_map_mask) {
+        next_map = (MapLayerState){0};
+        next_map_dirty = false;
+        return;
+    }
+    memcpy(next_map_mask, layer->alpha_mask, un);
+    next_map = (MapLayerState){
+        .active = true,
+        .x = layer->x, .y = layer->y, .w = layer->w, .h = layer->h,
+        .map_w = layer->map_w, .map_h = layer->map_h,
+        .src_x = layer->src_x, .src_y = layer->src_y,
+        .src_w = layer->src_w, .src_h = layer->src_h,
+    };
+    next_map_dirty = layer->pixels_dirty;
+}
+
+void platform_draw_map_bg(float ox, float oy, float kx, float ky)
+{
+    const MapLayerState *m = &shown_map;
+    if (!m->active || !map_tex)
+        return;
+    SDL_RenderTexture(renderer, map_tex,
+                      &(SDL_FRect){m->src_x, m->src_y, m->src_w, m->src_h},
+                      &(SDL_FRect){ox + m->x * kx, oy + m->y * ky, m->w * kx, m->h * ky});
+}
+
 void platform_draw_map_layer(float ox, float oy, float kx, float ky)
 {
     const Shift *s = &shown_shift;
@@ -303,6 +466,37 @@ void platform_submit_frame(const uint8_t *indexed, int w, int h, int pitch, cons
         uint32_t *d = frame_pixels + (size_t)y * w;
         for (int x = 0; x < w; x++)
             d[x] = pal[s[x]];
+    }
+    frame_map = (MapLayerState){0};
+    if (next_map.active && next_map_mask &&
+        next_map.x >= 0 && next_map.y >= 0 &&
+        next_map.x + next_map.w <= w && next_map.y + next_map.h <= h) {
+        if (next_map_dirty && next_map_px) {
+            /* Swap staging and active buffers instead of copying pixels
+             * under frame_lock. */
+            uint32_t *tmp_px = frame_map_px;
+            size_t tmp_cap = frame_map_cap;
+            frame_map_px = next_map_px;
+            frame_map_cap = next_map_cap;
+            next_map_px = tmp_px;
+            next_map_cap = tmp_cap;
+            frame_map_w = next_map.map_w;
+            frame_map_h = next_map.map_h;
+            map_tex_new = true;
+            next_map_dirty = false;
+        }
+        if (frame_map_px && frame_map_w == next_map.map_w && frame_map_h == next_map.map_h) {
+            /* Punch transparent holes in the UI texture where the high-res map
+             * shows through; UI windows, border, toolbar and cursor keep 0xFF. */
+            for (int j = 0; j < next_map.h; j++) {
+                const uint8_t *mk = next_map_mask + (size_t)j * next_map.w;
+                uint32_t *d = frame_pixels + (size_t)(next_map.y + j) * w + next_map.x;
+                for (int i = 0; i < next_map.w; i++)
+                    if (mk[i])
+                        d[i] = 0;
+            }
+            frame_map = next_map;
+        }
     }
     frame_new = true;
     make_layer();
@@ -411,6 +605,8 @@ static void present(void)
                 SDL_DestroyTexture(texture);
             texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
                                         SDL_TEXTUREACCESS_STREAMING, frame_w, frame_h);
+            tex_blend = false;
+            SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_NONE);
             set_scale_mode();
 #ifndef __ANDROID__
             /* on a phone hud.c places the picture and its buttons */
@@ -420,8 +616,29 @@ static void present(void)
             tex_w = frame_w;
             tex_h = frame_h;
         }
+        bool need_blend = frame_map.active;
+        if (need_blend != tex_blend) {
+            SDL_SetTextureBlendMode(texture, need_blend ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_NONE);
+            tex_blend = need_blend;
+        }
         SDL_UpdateTexture(texture, NULL, frame_pixels, frame_w * 4);
         frame_new = false;
+        shown_map = frame_map;
+        if (shown_map.active && map_tex_new && frame_map_px) {
+            int mw = shown_map.map_w, mh = shown_map.map_h;
+            if (!map_tex || map_tex_w != mw || map_tex_h != mh) {
+                if (map_tex)
+                    SDL_DestroyTexture(map_tex);
+                map_tex = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+                                            SDL_TEXTUREACCESS_STREAMING, mw, mh);
+                apply_tex_scale_mode(map_tex);
+                map_tex_w = mw;
+                map_tex_h = mh;
+            }
+            if (map_tex)
+                SDL_UpdateTexture(map_tex, NULL, frame_map_px, mw * 4);
+            map_tex_new = false;
+        }
         shown_shift = frame_shift;
         if (shift_on(&shown_shift) && layer_new) {
             int w = (int)shown_shift.w, h = (int)shown_shift.h;
@@ -444,8 +661,9 @@ static void present(void)
         SDL_BroadcastCondition(frame_taken);
     }
     SDL_UnlockMutex(frame_lock);
+    refresh_window_metrics();
     int ow, oh;
-    if (tex_w > 0 && tex_h > 0 && SDL_GetCurrentRenderOutputSize(renderer, &ow, &oh))
+    if (tex_w > 0 && tex_h > 0 && SDL_GetRenderOutputSize(renderer, &ow, &oh))
         SDL_SetAtomicInt(&scale_pct, (int)(100.f * SDL_min((float)ow / tex_w, (float)oh / tex_h)));
     int hz = refresh_hz();
     SDL_SetAtomicInt(&display_hz, hz);
@@ -455,12 +673,14 @@ static void present(void)
 #else
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
     SDL_RenderClear(renderer);
-    if (texture)
+    if (texture) {
+        platform_draw_map_bg(0, 0, 1, 1);
         SDL_RenderTexture(renderer, texture, NULL, NULL);
-    /* the map again, moved on by the fraction the game could not scroll;
-     * the logical presentation makes these the game's pixels */
-    if (texture)
-        platform_draw_map_layer(0, 0, 1, 1);
+        /* the map again, moved on by the fraction the game could not scroll;
+         * the logical presentation makes these the game's pixels */
+        if (!shown_map.active)
+            platform_draw_map_layer(0, 0, 1, 1);
+    }
     stats_draw(renderer);
     SDL_RenderPresent(renderer);
 #endif
@@ -469,8 +689,50 @@ static void present(void)
 static void write_shot(const char *path)
 {
     SDL_LockMutex(frame_lock);
-    if (frame_pixels && png_write(path, frame_pixels, frame_w, frame_h))
+    if (frame_pixels && frame_map.active && frame_map_px && frame_map.w > 0 && frame_map.h > 0) {
+        /* Composite the high-resolution map and scaled UI at full map detail
+         * so screenshots (and headless tests) match what is presented. */
+        double sx = (double)frame_map.map_w / frame_map.w;
+        double sy = (double)frame_map.map_h / frame_map.h;
+        if (sx < 1.0) sx = 1.0;
+        if (sy < 1.0) sy = 1.0;
+        int ow = (int)SDL_lround(frame_w * sx);
+        int oh = (int)SDL_lround(frame_h * sy);
+        if (ow > VIDEO_MAX_W) ow = VIDEO_MAX_W;
+        if (oh > VIDEO_MAX_H) oh = VIDEO_MAX_H;
+        uint32_t *comp = SDL_malloc((size_t)ow * (size_t)oh * 4);
+        if (comp) {
+            for (int y = 0; y < oh; y++) {
+                int uy = (int)((long long)y * frame_h / oh);
+                if (uy >= frame_h) uy = frame_h - 1;
+                const uint32_t *urow = frame_pixels + (size_t)uy * frame_w;
+                uint32_t *dst = comp + (size_t)y * ow;
+                for (int x = 0; x < ow; x++) {
+                    int ux = (int)((long long)x * frame_w / ow);
+                    if (ux >= frame_w) ux = frame_w - 1;
+                    uint32_t p = urow[ux];
+                    if ((p >> 24) != 0) {
+                        dst[x] = p;
+                    } else {
+                        double u = ((double)x * frame_w / ow - frame_map.x) / frame_map.w;
+                        double v = ((double)y * frame_h / oh - frame_map.y) / frame_map.h;
+                        int mx = (int)(frame_map.src_x + u * frame_map.src_w);
+                        int my = (int)(frame_map.src_y + v * frame_map.src_h);
+                        if (mx < 0) mx = 0;
+                        if (my < 0) my = 0;
+                        if (mx >= frame_map.map_w) mx = frame_map.map_w - 1;
+                        if (my >= frame_map.map_h) my = frame_map.map_h - 1;
+                        dst[x] = frame_map_px[(size_t)my * frame_map.map_w + mx];
+                    }
+                }
+            }
+            if (png_write(path, comp, ow, oh))
+                INFO("screenshot %s (%dx%d composited)", path, ow, oh);
+            SDL_free(comp);
+        }
+    } else if (frame_pixels && png_write(path, frame_pixels, frame_w, frame_h)) {
         INFO("screenshot %s", path);
+    }
     SDL_UnlockMutex(frame_lock);
 }
 
@@ -517,6 +779,7 @@ static void player_shot(void)
  *   4.2 keydown 11         hold a key ...
  *   4.8 keyup 11           ... and let go
  *   4.5 wheel 2            turn the mouse wheel two steps away from the player
+ *   4.8 resize 2560 1440   change the simulated (headless) or window size
  *   5.0 shot menu          save <shot dir>/menu.png
  *   9.0 quit */
 typedef struct {
@@ -579,6 +842,19 @@ static bool run_script(double t)
             input_push_key(st->a, st->action[3] == 'd');
         } else if (!strcmp(st->action, "wheel")) {
             input_push_wheel(st->a);
+        } else if (!strcmp(st->action, "resize")) {
+            if (st->a > 0 && st->b > 0) {
+                if (opt_headless) {
+                    SDL_SetAtomicInt(&live_out_w, st->a);
+                    SDL_SetAtomicInt(&live_out_h, st->b);
+                    SDL_SetAtomicInt(&live_disp_w, st->a);
+                    SDL_SetAtomicInt(&live_disp_h, st->b);
+                    INFO("script: resize %dx%d", st->a, st->b);
+                } else if (window) {
+                    SDL_SetWindowSize(window, st->a, st->b);
+                    refresh_window_metrics();
+                }
+            }
         } else if (!strcmp(st->action, "shot")) {
             save_shot(st->arg);
         } else if (!strcmp(st->action, "quit")) {
@@ -636,6 +912,14 @@ void platform_run(void)
             case SDL_EVENT_QUIT:
                 INFO("window closed");
                 return;
+            case SDL_EVENT_WINDOW_RESIZED:
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+            case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
+            case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
+            case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+            case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+                refresh_window_metrics();
+                break;
             case SDL_EVENT_KEY_DOWN:
             case SDL_EVENT_KEY_UP: {
                 if (ev.key.scancode == SDL_SCANCODE_RETURN && (ev.key.mod & SDL_KMOD_ALT)) {

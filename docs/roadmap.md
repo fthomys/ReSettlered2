@@ -136,11 +136,24 @@ What is open, roughly in the order the owner asked for it.
   icon protocol (KDE); GNOME needs a `.desktop` file, which the AppImage
   brings (`packaging/linux/resettlered2.desktop`, matched by the app id
   `resettlered` both windows give).
-- **UI scale** (later). Windows and menus bigger without losing map
-  detail. Today the only way is a lower resolution (the 100% to 300%
-  entries), which scales the map too. A real UI scale would run the game at the lower
-  resolution and let the map view render at the full one, composited at
-  presentation time.
+- **Dynamic resolution, UI scale and widescreen**: done. Under ReSettlered II,
+  Settings, `dynamic_res` (on by default on fresh setups; defaults off on
+  upgrade when a saved resolution already exists) adapts mode 0x107 to the
+  live SDL
+  window pixel size (or active monitor in fullscreen) both on match entry and
+  live mid-match (`video_set_custom_mode_cb`, `platform_output_size`,
+  `resolution_live_resize` via `present.c`), rebuilding the screen, marble
+  border, toolbar and map to match the window aspect ratio with no
+  letterboxing while preserving the camera position (`zoom_save_camera`), and
+  refreshing the resolution menu when moved between displays. Windows and
+  menus can also scale independently of the map (`ui_scale` and `map_scale`,
+  plus `--ui-scale` and `--map-scale`): `zoom.c` renders the main map view
+  into a separate high-resolution guest bitmap sized to the live window output
+  and SDL3 composites the transparent UI over it
+  (`video_frame_map`, `platform_frame_map`). Resolution limits are raised to
+  6144x3840 (32 MiB VRAM) for ultrawide and 5K/6K monitors, and windowed mode
+  opens in the display's widescreen aspect ratio
+  (`tests/scripts/ui-scale.txt`, `tests/scripts/dynamic-res.txt`).
 - **Launcher** (owner, 2026-12-05): one program per
   system that takes the player's game files and an optional DS
   cartridge, translates `S2.EXE` with a built-in recompiler and TinyCC

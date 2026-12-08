@@ -1,0 +1,21 @@
+# Independent UI scale and high-resolution map compositing test:
+# Run with S2R_DESKTOP=2560x1440 --ui-scale 200 --map-scale 100 (1280x720 UI
+# over a 2512x1392 map). Starts a free game, clicks a map node to verify
+# coordinate translation (opens the Action window), opens the minimap and
+# toggles 2x speed (top-right status icon), then zooms in with the wheel.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 270
+6.0 click 160 270
+8.0 mouse 125 423
+8.5 click 125 423
+13.0 mouse 560 390
+13.5 click 560 390
+14.5 key 2f
+15.5 shot action-window
+16.0 click 580 700
+17.0 shot minimap-and-action
+17.5 mouse 640 360
+18.0 wheel 3
+19.5 shot zoomed
+20.0 quit

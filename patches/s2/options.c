@@ -58,7 +58,7 @@
 #define LABEL_SIZE  64
 #define HUB_Y       120
 #define HUB_STEP    40
-#define PREF_Y      100
+#define PREF_Y      74
 #define PREF_STEP   34
 #define PATCH_Y     50
 #define PATCH_STEP  25
@@ -80,8 +80,8 @@ typedef struct {
     const char *key;            /* in settings.ini */
     int fallback;
     int count;
-    int values[5];
-    LangText shown[5];
+    int values[10];
+    LangText shown[10];
     void (*apply)(int value);   /* NULL if the runtime reads the setting */
 } Pref;
 
@@ -90,15 +90,46 @@ static void apply_fullscreen(int on)
     platform_set_fullscreen(on);
 }
 
+static void apply_dynamic_res(int on)
+{
+    resolution_apply_dynamic(on != 0);
+}
+
+static void apply_ui_scale(int scale)
+{
+    resolution_apply_ui_scale(scale);
+}
+
 static void apply_smooth(int on)
 {
     platform_set_smooth(on);
 }
 
-enum { PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_FPS, NPREFS };
+enum {
+    PREF_FULLSCREEN,
+    PREF_DYNAMIC_RES,
+    PREF_UI_SCALE,
+    PREF_MAP_SCALE,
+    PREF_SCALING,
+    PREF_MUSIC,
+    PREF_DISCORD,
+    PREF_FPS,
+    NPREFS
+};
 
 static Pref prefs[NPREFS] = {
     [PREF_FULLSCREEN] = {L_FULLSCREEN, "fullscreen", 0, 2, {0, 1}, {L_OFF, L_ON}, apply_fullscreen},
+    [PREF_DYNAMIC_RES] = {L_DYNAMIC_RES, "dynamic_res", 1, 2, {1, 0}, {L_ON, L_OFF}, apply_dynamic_res},
+    [PREF_UI_SCALE] = {L_UI_SCALE, "ui_scale", 0, 8,
+                       {0, 100, 125, 150, 175, 200, 250, 300},
+                       {L_SCALE_AUTO, L_SCALE_100, L_SCALE_125, L_SCALE_150,
+                        L_SCALE_175, L_SCALE_200, L_SCALE_250, L_SCALE_300},
+                       apply_ui_scale},
+    [PREF_MAP_SCALE] = {L_MAP_SCALE, "map_scale", 0, 9,
+                        {0, 75, 100, 125, 150, 175, 200, 250, 300},
+                        {L_SCALE_MATCH_UI, L_SCALE_75, L_SCALE_100, L_SCALE_125,
+                         L_SCALE_150, L_SCALE_175, L_SCALE_200, L_SCALE_250, L_SCALE_300},
+                        NULL},
     [PREF_SCALING] = {L_SCALING, "smooth", 0, 2, {0, 1}, {L_SHARP, L_SMOOTH}, apply_smooth},
     /* "Siedler DS" (MUSIC_DS) only once the pieces are imported, see init */
     [PREF_MUSIC] = {L_MUSIC, "music", 0, 4, {0, 1, 2, 3, 4},
@@ -110,15 +141,19 @@ static Pref prefs[NPREFS] = {
 
 /* A phone is always on the whole screen and has no Discord client */
 #ifdef __ANDROID__
-static const int shown_prefs[] = {PREF_SCALING, PREF_MUSIC, PREF_FPS};
+static const int shown_prefs[] = {PREF_MAP_SCALE, PREF_SCALING, PREF_MUSIC, PREF_FPS};
 #else
-static const int shown_prefs[] = {PREF_FULLSCREEN, PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_FPS};
+static const int shown_prefs[] = {
+    PREF_FULLSCREEN, PREF_DYNAMIC_RES, PREF_UI_SCALE, PREF_MAP_SCALE,
+    PREF_SCALING, PREF_MUSIC, PREF_DISCORD, PREF_FPS
+};
 #endif
 #define NSHOWN_PREFS (int)(sizeof shown_prefs / sizeof shown_prefs[0])
 
 static int pref_index(const Pref *p)
 {
-    int v = settings_get(p->key, p->fallback);
+    int fallback = p == &prefs[PREF_DYNAMIC_RES] ? resolution_dynamic_default() : p->fallback;
+    int v = settings_get(p->key, fallback);
     for (int i = 0; i < p->count; i++)
         if (p->values[i] == v)
             return i;

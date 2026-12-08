@@ -45,7 +45,7 @@ builds instead, or not look at all.
 | Startup, menus, free game, map rendering | works |
 | Keyboard, mouse | works |
 | VESA 640×480 / 800×600 / 1024×768 | works |
-| Resolutions up to 3840×2160 | works; chosen in the game's options, frame included |
+| Dynamic resolutions up to 6144×3840, independent UI and map scale | works; adapts to window/screen size, frame included |
 | Frame limiter (60 fps) | works |
 | Sound effects | works |
 | Music, General MIDI | works with a SoundFont (launcher Settings, or `make soundfont`) |
@@ -166,7 +166,9 @@ build/resettlered -g /path/to/settlers2
 | Option | Effect |
 |---|---|
 | `-g DIR` | game directory (default: current directory) |
-| `--res WxH` | start in this resolution, e.g. `1920x1080`; the in-game menu offers modern sizes too |
+| `--res WxH` | start in this resolution, e.g. `1920x1080` or `3440x1440`; the in-game menu offers modern widescreen sizes too |
+| `--ui-scale P` | override the UI scale percentage (`100` to `300`) |
+| `--map-scale P` | override the map scale percentage (`50` to `300`), independent of the UI |
 | `--scroll-speed P` | right-drag map scrolling in percent; 100 is the original, 33 moves the map with the mouse |
 | `--fullscreen`, `--window` | start in borderless fullscreen or in a window; Alt+Enter switches and the choice is remembered |
 | `--music M` | `auto` (default), `fm`, `gm`, `ds` or `off`, see below; without it the choice under ReSettlered II, Settings counts |
@@ -296,27 +298,40 @@ and the second in a game, each in a loop. The game's own music keeps
 running unheard, so its music switch and "Midi Lautstärke" in the options
 window work on the DS piece as they would on the game's music.
 
-### Modern resolutions and scaling
+### Modern resolutions, dynamic sizing and independent UI scale
 
-Optionen > "Bildschirm-Auflösung im Spiel" lists your screen at 100%, 125%,
-150%, 200%, 250% and 300% next to the game's own 640×480, 800×600 and
-1024×768. At 200% the game draws at half the screen size and the window
-scales it up, so on a large screen the game looks as big as it did on a
-monitor of its time; at 100% you see the most of the map. Scaling keeps
-pixels sharp and even (SDL's pixel art mode). The choice is saved like the
-game's own (`SAVE\RES.DAT`, plus the size in `SAVE\S2R_RES.TXT`).
-Scales larger than 3840×2160 are left out, so a 5K screen or a Mac set
-to "More Space" starts the list at the first scale that fits.
-`--res 1920x1080` starts in a size for one run without changing the saved
-choice.
+By default **Dynamic resolution** (under ReSettlered II, Settings) is on: mode
+0x107 adapts to the live window's pixel size (or the active monitor's
+resolution in fullscreen), preserving the window's aspect ratio with no
+letterboxing on the sides and automatically picking a crisp UI scale for
+HiDPI/Retina displays. Resizing the window, toggling fullscreen with
+`Alt+Enter`, or moving the window to another monitor rebuilds the game screen,
+marble border, toolbar and map live mid-match while keeping the camera on the
+same spot. Optionen > "Bildschirm-Auflösung im Spiel" also lists the current
+window or screen at 100%, 125%, 150%, 175%, 200%, 250% and 300% next to the
+game's own 640×480, 800×600 and 1024×768; picking a classic 4:3 size turns
+dynamic resolution off so the fixed choice is remembered. Sizes up to
+6144×3840 are supported, covering 16:9, 16:10, 21:9, 32:9 ultrawide and 5K/6K
+displays. `--res 1920x1080` starts in a fixed size for one run without
+changing the saved choice.
+
+Under ReSettlered II, Settings, **UI scale** and **Map scale** can be set
+independently. When **Map scale** is set to a percentage (such as `100%` for
+native window pixels) instead of "Match UI", the game keeps its windows,
+frame, toolbar and pointer at the chosen UI scale while the main map view
+renders into a separate high-resolution buffer and SDL3 composites the UI
+over it. Both wheel zoom and sub-pixel smooth scrolling act on the GPU
+map layer directly, clicks on the map translate back into high-resolution
+map coordinates, and resizing the window or switching fullscreen updates the
+high-resolution map buffer live without closing open dialogs.
 
 The game has a fourth screen mode, 1280×1024, that it never offers. The
 runtime gives that mode the chosen size and the game reads it from the
 same place, so the map view uses the whole screen
 (`patches/s2/resolution.c`). Two engine limits are lifted for large
 sizes, both described in `config/s2_v151.json`: the landscape renderer's
-per-line table gets room for 4608 lines, and the game heap is sized for
-3840×2160.
+per-line table gets room for 4608 lines, and the game heap and VRAM (32 MiB)
+are sized for ultrawide and high-resolution compositing.
 
 The frame around the map is a picture the game has in four sizes, from
 640×480 to 1280×1024. For any other size `patches/s2/frame.c` builds
