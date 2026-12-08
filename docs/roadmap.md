@@ -128,8 +128,11 @@ What is open, roughly in the order the owner asked for it.
   all three versions; with the real Discord the owner checks it, and the
   campaign and loaded games are not tried yet. On Windows it uses the
   named pipe `\\.\pipe\discord-ipc-N`; the real Discord accepted the
-  handshake there. Next: statistics that change during play. Not the
-  speed.
+  handshake there. A frame that announces more than 64 KiB, or whose
+  rest does not come within 3 seconds after it began, drops the
+  connection, which is tried again 20 seconds later; tested on Linux
+  with a stand-in that stops halfway through a frame. Next: statistics
+  that change during play. Not the speed.
 - **Logo and icon**: done. Our own logo, a gold blackletter R with a
   Roman II (the owner chose a large II in Roman capitals, Cinzel, over the
   R's lower right leg, gold with a thinner outline) in the style of the
