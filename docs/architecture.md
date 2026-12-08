@@ -250,6 +250,13 @@ game's handler; otherwise `hle_service` answers (`int 10h`, `16h`, `21h`,
 through DPMI 0300h end up in the same functions with `Regs.rm` set, so
 segment values are paragraphs instead of selectors.
 
+A handler the game installs can chain to the previous one, which is the
+runtime's: a magic address whose `iret` the runtime plays back. For a
+service (everything but the hardware interrupts and 1Bh, 1Ch, 23h, 24h)
+CF and ZF come from the service, as DOS puts them into the flags on the
+stack; the rest come from the frame. The game hooks only 08h, 09h and
+24h today.
+
 ### Video and frame pacing
 
 Banked VESA modes copy the 64 KB window to and from a VRAM buffer on every

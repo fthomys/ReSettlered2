@@ -29,15 +29,21 @@ GuestFn find_guest_fn(uint32_t addr)
     return fn_map[addr - fn_lo];
 }
 
-/* Pop an interrupt frame the way iretd does. */
-static void emulate_iret(void)
+/* Pop an interrupt frame the way iretd does. DOS and DPMI services that
+ * answer in CF and ZF put them into the flags on the stack (or return
+ * with retf 2), so with result set those two come from the service and
+ * the rest from the frame. */
+static void emulate_iret(bool result)
 {
     cpu.last_ret = POP32();
     (void)POP32();
-    SET_EFLAGS(POP32());
+    uint32_t fl = POP32();
+    if (result)
+        fl = (fl & ~0x41u) | cpu.cf | (uint32_t)cpu.zf << 6;
+    SET_EFLAGS(fl);
 }
 
-static void hle_interrupt(int n);
+static bool hle_interrupt(int n);
 
 #define MAGIC_CB_BASE (MAGIC_BASE + 0x1800u)
 #define MAGIC_CB_MAX  16
@@ -62,8 +68,7 @@ static void magic_call(uint32_t t)
 {
     if (t < MAGIC_ISR(256)) {
         int n = (t - MAGIC_BASE) / 16;
-        hle_interrupt(n);
-        emulate_iret();
+        emulate_iret(hle_interrupt(n));
         return;
     }
     if (t >= MAGIC_CB_BASE && t < MAGIC_CB_BASE + (uint32_t)magic_cb_count * 16u &&
@@ -342,8 +347,11 @@ void rm_driver_call(const RmDriver *drv, uint16_t seg, Regs *r)
     cpu = saved;
 }
 
-/* Default behaviour of a vector when no guest handler is installed. */
-static void hle_interrupt(int n)
+/* Default behaviour of a vector when no guest handler is installed, also
+ * reached when the game chains to it; true when it was a service whose
+ * answer is in CF and ZF, false for hardware interrupts and the handlers
+ * that return nothing. */
+static bool hle_interrupt(int n)
 {
     switch (n) {
     case 0x08: {
@@ -355,26 +363,26 @@ static void hle_interrupt(int n)
         WD(BDA_BASE + 0x6C, t);
         if (pm_vector_hooked(0x1C))
             rt_int(0x1C);
-        return;
+        return false;
     }
     case 0x09:
         (void)kbd_port_in(0x60);
-        return;
+        return false;
     case 0x1C: case 0x23: case 0x24: case 0x1B:
-        return;
+        return false;
     case 0x31:
         dpmi_int31();
-        return;
+        return true;
     default:
         if (n >= 0x08 && n <= 0x0F)
-            return;
+            return false;
         if (n >= 0x70 && n <= 0x77)
-            return;
+            return false;
         Regs r;
         regs_from_cpu(&r);
         hle_service(n, &r);
         regs_to_cpu(&r);
-        return;
+        return true;
     }
 }
 
