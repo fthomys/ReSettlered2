@@ -218,6 +218,16 @@ static uint32_t xmem_free_bytes(void)
     return HEAP_END - heap_top;
 }
 
+bool dpmi_in_heap(uint32_t addr, uint32_t size)
+{
+    for (int i = 0; i < nmemblk; i++) {
+        if (memblk[i].used && addr >= memblk[i].addr &&
+            size <= memblk[i].size && addr - memblk[i].addr <= memblk[i].size - size)
+            return true;
+    }
+    return false;
+}
+
 /* Real-mode register structure used by DPMI 0300h-0302h */
 enum { RM_EDI = 0, RM_ESI = 4, RM_EBP = 8, RM_EBX = 16, RM_EDX = 20, RM_ECX = 24, RM_EAX = 28,
        RM_FLAGS = 32, RM_ES = 34, RM_DS = 36, RM_FS = 38, RM_GS = 40, RM_IP = 42, RM_CS = 44,

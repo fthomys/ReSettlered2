@@ -87,6 +87,14 @@ static struct {
     int pitch;
 } shift;
 
+static VideoMapLayer map_layer;
+static void (*custom_mode_cb)(void);
+
+void video_set_custom_mode_cb(void (*cb)(void))
+{
+    custom_mode_cb = cb;
+}
+
 void video_frame_shift(int x, int y, int w, int h, float dx, float dy, uint32_t pixels, int pitch)
 {
     shift.x = x;
@@ -97,6 +105,16 @@ void video_frame_shift(int x, int y, int w, int h, float dx, float dy, uint32_t 
     shift.dy = dy;
     shift.pixels = pixels;
     shift.pitch = pitch;
+}
+
+void video_frame_map(const VideoMapLayer *layer)
+{
+    if (!layer || !layer->pixels || layer->w <= 0 || layer->h <= 0 ||
+        layer->map_w <= 0 || layer->map_h <= 0) {
+        map_layer.pixels = 0;
+        return;
+    }
+    map_layer = *layer;
 }
 
 /* 1 where the screen shows the map's picture, 0 where something is drawn
@@ -162,10 +180,81 @@ static void hand_on_shift(const uint8_t *screen)
     last_ok = true;
 }
 
+/* Converts the high-resolution map buffer through pal32[] and computes the
+ * UI transparency mask (1 where screen == key and outside every exclusion
+ * rectangle, 0 where UI covers the map). Returns true when handed on. */
+static bool hand_on_map(const uint8_t *screen)
+{
+    static uint32_t *argb;
+    static size_t argb_cap;
+    static uint8_t *mask;
+    static size_t mask_cap;
+
+    if (!map_layer.pixels || map_layer.x < 0 || map_layer.y < 0 ||
+        map_layer.x + map_layer.w > scr_w || map_layer.y + map_layer.h > scr_h) {
+        platform_frame_map(NULL);
+        return false;
+    }
+    size_t mn = (size_t)map_layer.map_w * (size_t)map_layer.map_h;
+    size_t un = (size_t)map_layer.w * (size_t)map_layer.h;
+    if (argb_cap < mn) {
+        free(argb);
+        argb = malloc(mn * 4);
+        argb_cap = argb ? mn : 0;
+    }
+    if (mask_cap < un) {
+        free(mask);
+        mask = malloc(un);
+        mask_cap = mask ? un : 0;
+    }
+    if (!argb || !mask) {
+        platform_frame_map(NULL);
+        return false;
+    }
+    const uint8_t *src = MEM + map_layer.pixels;
+    for (int j = 0; j < map_layer.map_h; j++) {
+        const uint8_t *s = src + (size_t)j * map_layer.pitch;
+        uint32_t *d = argb + (size_t)j * map_layer.map_w;
+        for (int i = 0; i < map_layer.map_w; i++)
+            d[i] = pal32[s[i]];
+    }
+    uint8_t key = map_layer.key;
+    for (int j = 0; j < map_layer.h; j++) {
+        const uint8_t *s = screen + (size_t)(map_layer.y + j) * scr_pitch + map_layer.x;
+        uint8_t *d = mask + (size_t)j * map_layer.w;
+        for (int i = 0; i < map_layer.w; i++)
+            d[i] = s[i] == key;
+    }
+    for (int e = 0; e < map_layer.nexcl; e++) {
+        int ex0 = map_layer.excl[e][0] - map_layer.x;
+        int ey0 = map_layer.excl[e][1] - map_layer.y;
+        int ex1 = ex0 + map_layer.excl[e][2];
+        int ey1 = ey0 + map_layer.excl[e][3];
+        if (ex0 < 0) ex0 = 0;
+        if (ey0 < 0) ey0 = 0;
+        if (ex1 > map_layer.w) ex1 = map_layer.w;
+        if (ey1 > map_layer.h) ey1 = map_layer.h;
+        for (int j = ey0; j < ey1; j++)
+            memset(mask + (size_t)j * map_layer.w + ex0, 0, (size_t)(ex1 - ex0));
+    }
+    PlatformMapLayer pm = {
+        .x = map_layer.x, .y = map_layer.y, .w = map_layer.w, .h = map_layer.h,
+        .map_w = map_layer.map_w, .map_h = map_layer.map_h,
+        .src_x = map_layer.src_x, .src_y = map_layer.src_y,
+        .src_w = map_layer.src_w, .src_h = map_layer.src_h,
+        .map_pixels = argb,
+        .alpha_mask = mask,
+    };
+    platform_frame_map(&pm);
+    platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
+    return true;
+}
+
 static void submit_current(void)
 {
     const uint8_t *src = cur_mode == 0x13 ? MEM + VGA_WINDOW : MEM + LFB_BASE + display_start;
-    hand_on_shift(src);
+    if (!hand_on_map(src))
+        hand_on_shift(src);
     shift.dx = shift.dy = 0;
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
 }
@@ -344,6 +433,8 @@ static void set_mode(uint16_t mode, bool clear)
         memset(MEM + VGA_WINDOW, 0, 0x10000);
     }
     WB(BDA_BASE + 0x49, (uint8_t)(cur_mode < 0x100 ? cur_mode : 0x13));
+    map_layer.pixels = 0;
+    platform_frame_map(NULL);
     frame_dirty = true;
     INFO("video mode %#x: %dx%d%s%s", cur_mode, scr_w, scr_h, graphics ? "" : " (text)",
          lfb_mode ? " linear" : "");
@@ -380,6 +471,8 @@ void video_frame_tick(void)
     /* a picture between the game's own frames (menus, loading, a new video
      * mode) has no map shift; the last frame's would land on it */
     platform_frame_shift(0, 0, 0, 0, 0, 0, NULL);
+    if (!map_layer.pixels)
+        platform_frame_map(NULL);
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
     frame_dirty = false;
 }
@@ -476,6 +569,8 @@ static void vbe_info(Regs *r)
 static void vbe_mode_info(Regs *r)
 {
     uint16_t mode = R_CX(r) & 0x1FF;
+    if (mode == CUSTOM_MODE && custom_mode_cb)
+        custom_mode_cb();
     const VbeMode *m = vbe_find(mode);
     if (!m) {
         set_ax(r, 0x014F);

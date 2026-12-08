@@ -140,7 +140,9 @@ Add to it whenever you find something.
 | `--script FILE` | timed input, see below |
 | `--quit-after S` | exit after S seconds |
 | `--wav FILE` | record sound effects to FILE and music to FILE.music.wav |
-| `--res WxH` | start in a resolution without changing the saved choice |
+| `--res WxH` | start in a resolution without changing the saved choice (up to 6144x3840) |
+| `--ui-scale P` | override the UI scale percentage (100 to 300) |
+| `--map-scale P` | override the map scale percentage (50 to 300), independent of UI scale |
 | `--music auto\|fm\|gm\|ds\|off` | music synthesizer, or the DS music |
 | `S2R_DESKTOP=WxH` | headless: pretend a screen size (the resolution menu lists scales of it) |
 | `S2R_DISCORD_DIR=DIR` | look for Discord's socket only in DIR (on Windows a pipe name prefix such as `\\.\pipe\s2r-test-`); headless runs talk to Discord only with it |
@@ -163,6 +165,7 @@ pixels (the menus are 640x480):
 5.5 wheel 2              mouse wheel, two steps away from the player
 5.6 keydown 11           hold a key (W) ...
 5.9 keyup 11             ... and let it go
+5.8 resize 2560 1080     change simulated (headless) or window pixel size
 6.0 shot menu            save <shots>/menu.png
 9.0 quit
 ```
@@ -171,7 +174,13 @@ pixels (the menus are 640x480):
 `tests/scripts/resolution-menu.txt` opens the resolution menu;
 `tests/scripts/observation-window.txt` (with `--res 1360x768`, its clicks
 need that size) zooms the map and checks that an observation window keeps
-the game's own scale; `tests/scripts/seafaring.txt` (also 1360x768, with
+the game's own scale; `tests/scripts/ui-scale.txt` (with
+`S2R_DESKTOP=2560x1440 --ui-scale 200 --map-scale 100`) checks independent
+UI scale with high-resolution map compositing, map click translation, minimap
+and wheel zoom; `tests/scripts/dynamic-res.txt` (with
+`S2R_DESKTOP=1600x900 --ui-scale 150 --map-scale 100`) checks live mid-match
+window resizing across 16:9, 21:9, 1:1 and 16:10 aspect ratios with camera
+preservation and high-resolution map compositing; `tests/scripts/seafaring.txt` (also 1360x768, with
 `-v`) switches seafaring on and starts a free game;
 `tests/scripts/resettlered-maps.txt` (1360x768) starts a free game on the
 first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`

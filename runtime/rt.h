@@ -25,7 +25,9 @@
 #define MODMEM_BASE   0x40000000u   /* mod_alloc(): objects mods create */
 #define MODMEM_END    0x50000000u
 #define LFB_BASE      0xE0000000u
-#define VRAM_SIZE     0x01000000u   /* 16 MiB: room for 3840x2160 at 8 bpp */
+#define VRAM_SIZE     0x02000000u   /* 32 MiB: room for ultrawide and 5K/6K at 8 bpp */
+#define VIDEO_MAX_W   6144
+#define VIDEO_MAX_H   3840
 
 /* Addresses no guest code lives at. Calling or jumping to one runs a
  * native routine, e.g. the default handler for an interrupt vector that
@@ -129,6 +131,8 @@ void pm_vector_set(int n, uint16_t sel, uint32_t off);
 uint32_t rm_vector_get(int n);   /* seg << 16 | off */
 uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg);
 void dpmi_call_rm_int(int n, uint32_t regs_addr);
+/* True if [addr, addr + size) lies inside an active committed DPMI heap block */
+bool dpmi_in_heap(uint32_t addr, uint32_t size);
 
 /* dos.c */
 void dos_init(int argc, char **argv);
@@ -221,10 +225,31 @@ void video_frame_end(void);
  * something is drawn over the map and stays in place. Holds for the next
  * frame only. */
 void video_frame_shift(int x, int y, int w, int h, float dx, float dy, uint32_t pixels, int pitch);
+/* For patches: separate high-resolution map buffer composited under the UI
+ * at presentation time (independent UI scale vs map detail). Pixels in the
+ * UI framebuffer inside (x, y, w, h) matching `key` (and outside every excl
+ * rectangle) become transparent so the high-res map shows through. Passing
+ * NULL disables the high-res layer. */
+typedef struct {
+    int x, y, w, h;             /* map viewport in UI screen pixels */
+    uint32_t pixels;            /* guest address of high-res map pixels */
+    int map_w, map_h, pitch;    /* size and row stride of the high-res buffer */
+    float src_x, src_y;         /* crop origin in high-res map pixels */
+    float src_w, src_h;         /* crop size in high-res map pixels */
+    uint8_t key;                /* sentinel palette index for transparent UI pixels */
+    int nexcl;                  /* opaque UI rectangles (e.g. observation windows) */
+    int excl[4][4];             /* x, y, w, h in UI screen pixels */
+} VideoMapLayer;
+void video_frame_map(const VideoMapLayer *layer);
+/* Called before VBE queries mode 0x107 so patches can refresh video_custom_w/h
+ * from the live window or display size right before a mode switch. */
+void video_set_custom_mode_cb(void (*cb)(void));
 void video_vbe_window_fn(void);
 int video_width(void);
 extern RT_DATA uint32_t video_custom_w, video_custom_h;
 extern RT_DATA bool opt_res;                /* --res given: start in that size */
+extern RT_DATA int opt_ui_scale;            /* --ui-scale override, 0 for settings.ini */
+extern RT_DATA int opt_map_scale;           /* --map-scale override, 0 for settings.ini */
 extern RT_DATA int desktop_w, desktop_h;    /* 0 when unknown (headless) */
 int video_height(void);
 
@@ -296,6 +321,20 @@ int platform_display_hz(void);
  * with a mask of w * h bytes, 1 where the screen shows the map (NULL for
  * no shift) */
 void platform_frame_shift(int x, int y, int w, int h, float dx, float dy, const uint8_t *mask);
+/* video.c: high-resolution map layer composited behind the UI texture.
+ * alpha_mask has w * h bytes (1 where UI is transparent and map shows,
+ * 0 where UI is opaque). Passing NULL turns the layer off. */
+typedef struct {
+    int x, y, w, h;
+    int map_w, map_h;
+    float src_x, src_y, src_w, src_h;
+    const uint32_t *map_pixels;
+    const uint8_t *alpha_mask;
+} PlatformMapLayer;
+void platform_frame_map(const PlatformMapLayer *layer);
+/* Draws the high-resolution map behind the UI texture; same transform as
+ * platform_draw_map_layer. */
+void platform_draw_map_bg(float ox, float oy, float kx, float ky);
 /* Draws the map's pixels of the picture on screen moved by the shift, over
  * it; ox, oy, kx, ky place the game's pixels on the output (the desktop's
  * logical presentation: 0, 0, 1, 1; hud.c on a phone) */
@@ -318,6 +357,14 @@ void stats_draw(struct SDL_Renderer *r);
 void platform_set_title(const char *t);
 void platform_set_fullscreen(bool on);  /* any thread; remembered in settings.ini */
 void platform_set_smooth(bool on);      /* same, linear instead of pixel art scaling */
+/* Live window/display geometry in physical pixels (0 when unknown, e.g.
+ * headless without S2R_DESKTOP). Output is the current window render target
+ * (or display in fullscreen), and display is the monitor the window sits on. */
+void platform_output_size(int *w, int *h);
+void platform_display_size(int *w, int *h);
+/* Expected UI content scale for the window's current display in percent
+ * (e.g. 200 on a 2x Retina display, 100 on a standard 1x monitor). */
+int platform_display_scale_pct(void);
 /* Directory of the ReSettlered II program, ending in a slash; data that comes
  * with it (maps/) lives there */
 const char *platform_base_dir(void);

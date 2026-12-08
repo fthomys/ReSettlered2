@@ -148,6 +148,7 @@ void hud_present(SDL_Texture *tex, int fw, int fh)
         }
         if (!btn_shown && game_at.w < pw - 2)
             blurred_sides(tex, (SDL_FRect){0, 0, (float)pw, (float)ph}, game_at);
+        platform_draw_map_bg(game_at.x, game_at.y, game_at.w / fw, game_at.h / fh);
         SDL_RenderTexture(renderer, tex, NULL, &game_at);
         /* the map moved on by the fraction the game could not scroll */
         platform_draw_map_layer(game_at.x, game_at.y, game_at.w / fw, game_at.h / fh);

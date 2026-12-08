@@ -34,12 +34,12 @@ static const int set_w[4] = {640, 800, 1024, 1280};
 static const int set_h[4] = {480, 600, 768, 1024};
 
 typedef struct {
-    uint32_t src, obj, data;    /* the game's mask, the fitted one, its rows */
+    uint32_t name, src, obj, data;    /* mask name, game's mask, fitted one, its rows */
     int w, h;
     uint32_t *row;              /* offset of each row from data */
 } Fitted;
 
-static Fitted fitted[16];
+static Fitted fitted[32];
 static int nfitted;
 
 static void screen_size(int *w, int *h)
@@ -194,10 +194,13 @@ static uint32_t fit(uint32_t name, uint32_t obj)
     if ((w == sw && h == sh) || w < 64 || h < 64)
         return obj;
     for (int i = 0; i < nfitted; i++)
-        if (fitted[i].src == obj && fitted[i].w == w && fitted[i].h == h)
+        if (fitted[i].name == name && fitted[i].src == obj && fitted[i].w == w && fitted[i].h == h)
             return fitted[i].obj;
-    if (nfitted == (int)(sizeof fitted / sizeof fitted[0]))
-        return obj;
+    if (nfitted == (int)(sizeof fitted / sizeof fitted[0])) {
+        free(fitted[0].row);
+        memmove(&fitted[0], &fitted[1], sizeof fitted[0] * (size_t)(nfitted - 1));
+        nfitted--;
+    }
 
     int16_t *src = decode(obj, sw, sh);
     int *cost_x = cut_costs(src, sw, sh, true), *cost_y = cut_costs(src, sw, sh, false);
@@ -232,7 +235,7 @@ static uint32_t fit(uint32_t name, uint32_t obj)
         WW(data + 2 * y, off[y] <= 0xFFFF ? (uint16_t)off[y] : 0);
     memcpy(MEM + data + table, rows.b, rows.n);
 
-    fitted[nfitted++] = (Fitted){obj, o, data, w, h, off};
+    fitted[nfitted++] = (Fitted){name, obj, o, data, w, h, off};
     INFO("frame: %s fitted from %dx%d to %dx%d (%u bytes)", (char *)MEM + name, sw, sh, w, h, len);
     free(src);
     free(cost_x);
