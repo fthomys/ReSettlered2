@@ -130,7 +130,11 @@ uint32_t pm_vector_get(int n, uint16_t *sel);
 bool pm_vector_hooked(int n);
 void pm_vector_set(int n, uint16_t sel, uint32_t off);
 uint32_t rm_vector_get(int n);   /* seg << 16 | off */
-uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg);
+uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg, uint16_t *sel);
+uint32_t dosmem_largest(void);
+int dosmem_find(uint16_t id, bool rm);  /* by selector, or by segment in real mode */
+void dosmem_free(int block);
+bool dosmem_resize(int block, uint32_t paras, uint32_t *most);
 void dpmi_call_rm_int(int n, uint32_t regs_addr);
 /* True if [addr, addr + size) lies inside an active committed DPMI heap block */
 bool dpmi_in_heap(uint32_t addr, uint32_t size);

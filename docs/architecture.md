@@ -257,6 +257,12 @@ CF and ZF come from the service, as DOS puts them into the flags on the
 stack; the rest come from the frame. The game hooks only 08h, 09h and
 24h today.
 
+DOS memory (DPMI 0100h to 0102h, DOS 48h and 49h) is one list of blocks,
+each with one selector that follows the block's size; a block grows only
+up to the next one. DPMI 0000h hands out its CX descriptors in a row.
+The game calls 0000h with CX=1 only, 0100h and 0101h, but not 0102h
+and not DOS 48h, 49h or 4Ah (traced during a free game with seafaring).
+
 ### Video and frame pacing
 
 Banked VESA modes copy the 64 KB window to and from a VRAM buffer on every
