@@ -39,6 +39,23 @@ static void emulate_iret(void)
 
 static void hle_interrupt(int n);
 
+#define MAGIC_CB_BASE (MAGIC_BASE + 0x1800u)
+#define MAGIC_CB_MAX  16
+static GuestFn magic_cbs[MAGIC_CB_MAX];
+static int magic_cb_count;
+
+uint32_t rt_register_cb(GuestFn fn)
+{
+    for (int i = 0; i < magic_cb_count; i++)
+        if (magic_cbs[i] == fn)
+            return MAGIC_CB_BASE + (uint32_t)i * 16u;
+    if (magic_cb_count >= MAGIC_CB_MAX)
+        fatal("too many runtime callbacks");
+    int idx = magic_cb_count++;
+    magic_cbs[idx] = fn;
+    return MAGIC_CB_BASE + (uint32_t)idx * 16u;
+}
+
 /* The game chained to (or called) the previous handler of a vector that
  * nobody but the runtime owns. */
 static void magic_call(uint32_t t)
@@ -47,6 +64,11 @@ static void magic_call(uint32_t t)
         int n = (t - MAGIC_BASE) / 16;
         hle_interrupt(n);
         emulate_iret();
+        return;
+    }
+    if (t >= MAGIC_CB_BASE && t < MAGIC_CB_BASE + (uint32_t)magic_cb_count * 16u &&
+        ((t - MAGIC_CB_BASE) & 15u) == 0) {
+        magic_cbs[(t - MAGIC_CB_BASE) / 16u]();
         return;
     }
     fatal("call to unknown runtime address %#x", t);

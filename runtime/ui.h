@@ -27,6 +27,7 @@ typedef enum {
     FONT_SMALL,
     FONT_BUTTON,
     FONT_PAGE,                  /* page and window titles, in the logo's blackletter */
+    FONT_PAGE_NUMERAL,          /* Roman numeral in page/window titles (Cinzel) */
     FONT_TITLE,                 /* "ReSettlered" */
     FONT_NUMERAL,               /* the title's "II" in Cinzel: the blackletter's I reads as J today */
     FONT_COUNT
@@ -53,6 +54,7 @@ bool ui_open(const char *title);
 /* the kit on a window and renderer of someone else: the game's, for the
  * phone's buttons over the game (hud.c) */
 void ui_attach(SDL_Window *w, SDL_Renderer *r);
+bool ui_attached(void);
 void ui_close(void);
 SDL_Window *ui_window(void);
 /* the phone's layout, and the design's size: UI_W x UI_H on a computer */
@@ -63,6 +65,13 @@ float ui_height(void);
 /* every event goes here before the frame that reacts to it */
 void ui_event(const SDL_Event *e);
 void ui_begin(void);
+/* Overlay pass on top of an already-drawn game frame (no clear, no present) */
+void ui_overlay_begin(void);
+bool ui_overlay_end(void);
+/* Clears pending mouse/key/focus state when an overlay opens or closes */
+void ui_reset_input(void);
+/* True when a fresh click released outside the given design rectangle */
+bool ui_clicked_outside(float x, float y, float w, float h);
 /* true when the frame handled input, so the next one should follow at once
  * to show what it changed */
 bool ui_end(void);
@@ -82,6 +91,9 @@ void ui_shot(const char *path);
 /* The picture behind the page: a picture of the game (w x h ARGB, copied),
  * or NULL for the dark stone the launcher has before the game is there. */
 void ui_backdrop(const uint32_t *argb, int w, int h);
+/* Tile texture for ui_frame_textured() (e.g. the game's in-game window
+ * background patter01); a procedural match is used until one is supplied. */
+void ui_panel_tile(const uint32_t *argb, int w, int h);
 /* where the picture goes, in design pixels; the stone shows around it */
 void ui_backdrop_at(float x, float y, float w, float h);
 /* Darkens what is drawn so far, for a window above the page; buttons drawn
@@ -111,6 +123,8 @@ void ui_logo(float x, float y, float size);
 /* A window as the game frames them: stone edges, a dark inside. The title
  * goes in gold on its top bar; returns the y where the inside starts. */
 float ui_frame(float x, float y, float w, float h, const char *title);
+/* Same frame with the game's mottled green in-game window texture inside. */
+float ui_frame_textured(float x, float y, float w, float h, const char *title);
 /* true when clicked, or chosen with the keyboard (Tab, then Enter) */
 bool ui_button(float x, float y, float w, float h, const char *label, UiButtonStyle style);
 /* a box with a label beside it; flips *on when clicked */

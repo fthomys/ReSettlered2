@@ -59,7 +59,7 @@ GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe)
 # the launcher window (launcher.c and the files after it) copies the game
 # into the data folder for it (install.c)
 LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c runtime/launcher_de.c \
-    runtime/launcher_en.c runtime/ui.c runtime/truetype.c runtime/lbm.c runtime/update.c
+    runtime/launcher_en.c runtime/lbm.c runtime/update.c
 RT_SRCS := $(filter-out $(LAUNCHER_SRCS),$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 
@@ -166,7 +166,7 @@ $(BUILD)/third_party/capstone/%.o: third_party/capstone/%.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -w $(CS_FLAGS) -Ithird_party/capstone -c -o $@ $<
 
-$(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(RC_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
+$(BIN): $(RT_OBJS) $(OPL_OBJ) $(ICON_OBJ) $(FONT_OBJ) $(RC_OBJ) $(GEN_OBJS) $(PATCH_OBJS) $(MOD_OBJS) $(MOD_LIST)
 	$(CC) $(LDFLAGS) -o $@ $(filter %.o,$^) $(LIBS)
 
 tcc: $(TCC_BIN) $(TCC_STAMP) $(MAP_OUT) $(SDL_DLL)

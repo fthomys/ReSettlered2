@@ -64,6 +64,7 @@ static int last_log_sw, last_log_sh;
 /* Live mid-match resize debounce */
 static int pending_w, pending_h;
 static uint64_t pending_since_us;
+static bool force_live_resize;
 
 #define LABEL_SIZE 32
 
@@ -347,8 +348,15 @@ static uint32_t find_display_mgr(uint32_t game_window, uint32_t esp, uint32_t eb
 
 static bool desired_live_ui_size(int *want_w, int *want_h, int *out_w, int *out_h)
 {
-    if (!is_dynamic())
-        return false;
+    if (!is_dynamic()) {
+        if (!force_live_resize || !valid((int)video_custom_w, (int)video_custom_h))
+            return false;
+        *want_w = (int)video_custom_w;
+        *want_h = (int)video_custom_h;
+        if (out_w || out_h)
+            platform_output_size(out_w, out_h);
+        return true;
+    }
     int ow = 0, oh = 0;
     platform_output_size(&ow, &oh);
     if (ow <= 0 || oh <= 0)
@@ -379,6 +387,7 @@ bool resolution_live_resize(uint32_t game_window, uint32_t esp, uint32_t ebp)
     int scr_w = (int16_t)RW(scr + 4), scr_h = (int16_t)RW(scr + 6);
     if (ww == scr_w && wh == scr_h) {
         pending_since_us = 0;
+        force_live_resize = false;
         return false;
     }
     uint64_t now = host_time_us();
@@ -402,6 +411,7 @@ bool resolution_live_resize(uint32_t game_window, uint32_t esp, uint32_t ebp)
     WW(mgr + 0x22, 0xffff);
     WW(mgr + 0x24, 1);
     pending_since_us = 0;
+    force_live_resize = false;
     INFO("resolution: live resize %dx%d -> %dx%d (window %dx%d)",
          scr_w, scr_h, ww, wh, ow, oh);
     return true;
@@ -524,6 +534,7 @@ void resolution_apply_ui_scale(int percent)
         return;
     if (percent <= 0 && sync_dynamic_size(true)) {
         WW(RES_CHOICE, 3);
+        force_live_resize = true;
         return;
     }
     int sw = 0, sh = 0;
@@ -538,6 +549,7 @@ void resolution_apply_ui_scale(int percent)
     custom = (Size){w, h, pct, custom_label};
     WW(RES_CHOICE, 3);
     save_size();
+    force_live_resize = true;
 }
 
 static void init(void)
@@ -564,6 +576,7 @@ static void init(void)
             video_custom_h = (uint32_t)h;
         }
         load_size();
+        video_dynamic_default = resolution_dynamic_default();
         if (!sync_dynamic_size(false)) {
             int ui_scale = opt_ui_scale ? opt_ui_scale : settings_get("ui_scale", 0);
             if (ui_scale > 0 && screen) {

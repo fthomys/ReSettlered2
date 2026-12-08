@@ -7,6 +7,7 @@
 #include "host.h"
 #include "icon.h"
 #include "rt.h"
+#include "ui.h"
 
 bool png_write(const char *path, const uint32_t *argb, int w, int h);
 
@@ -248,6 +249,7 @@ void platform_init(void)
     SDL_HideCursor();               /* the game draws its own pointer */
     SDL_AddEventWatch(app_events, NULL);
     refresh_window_metrics();
+    overlay_init(window, renderer);
 #ifdef __ANDROID__
     hud_init(window, renderer);
 #endif
@@ -681,6 +683,21 @@ static void present(void)
         if (!shown_map.active)
             platform_draw_map_layer(0, 0, 1, 1);
     }
+    if (overlay_is_open()) {
+        if (captured) {
+            SDL_SetWindowRelativeMouseMode(window, false);
+            captured = false;
+        }
+        if (mouse_buttons) {
+            mouse_buttons = 0;
+            input_push_mouse_rel(0, 0, 0);
+        }
+        SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+        overlay_draw(true);
+        if (tex_w > 0 && tex_h > 0)
+            SDL_SetRenderLogicalPresentation(renderer, tex_w, tex_h,
+                                             SDL_LOGICAL_PRESENTATION_LETTERBOX);
+    }
     stats_draw(renderer);
     SDL_RenderPresent(renderer);
 #endif
@@ -740,6 +757,10 @@ static void save_shot(const char *name)
 {
     char path[1024];
     snprintf(path, sizeof path, "%s/%s.png", opt_shot_dir ? opt_shot_dir : ".", name);
+    if (!opt_headless && overlay_is_open()) {
+        ui_shot(path);
+        return;
+    }
     write_shot(path);
 }
 
@@ -766,6 +787,10 @@ static void player_shot(void)
     SDL_CreateDirectory(path);
     snprintf(path, sizeof path, "%s" RT_DIR_NAME "/%s.png", base, name);
     SDL_free(pref);
+    if (!opt_headless && overlay_is_open()) {
+        ui_shot(path);
+        return;
+    }
     write_shot(path);
 }
 
@@ -855,6 +880,10 @@ static bool run_script(double t)
                     refresh_window_metrics();
                 }
             }
+        } else if (!strcmp(st->action, "uiclick")) {
+            ui_click((float)st->a, (float)st->b);
+        } else if (!strcmp(st->action, "options")) {
+            overlay_toggle();
         } else if (!strcmp(st->action, "shot")) {
             save_shot(st->arg);
         } else if (!strcmp(st->action, "quit")) {
@@ -903,6 +932,8 @@ void platform_run(void)
         touch_poll();
 #endif
         while (SDL_PollEvent(&ev)) {
+            if (overlay_event(&ev))
+                continue;
             SDL_ConvertEventToRenderCoordinates(renderer, &ev);
 #ifdef __ANDROID__
             if (hud_event(&ev))
@@ -928,6 +959,11 @@ void platform_run(void)
                         SDL_SetWindowFullscreen(window, !fs);
                         settings_set("fullscreen", !fs);
                     }
+                    break;
+                }
+                if (ev.key.scancode == SDL_SCANCODE_O && (ev.key.mod & SDL_KMOD_ALT)) {
+                    if (ev.type == SDL_EVENT_KEY_DOWN && !ev.key.repeat)
+                        overlay_toggle();
                     break;
                 }
                 if (ev.key.scancode == SDL_SCANCODE_PRINTSCREEN && ev.type == SDL_EVENT_KEY_DOWN) {

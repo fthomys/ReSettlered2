@@ -155,7 +155,9 @@ void hud_present(SDL_Texture *tex, int fw, int fh)
         frame_w = fw;
         frame_h = fh;
     }
-    if (btn_shown)
+    if (overlay_is_open())
+        overlay_draw(false);
+    else if (btn_shown)
         draw_buttons();
     stats_draw(renderer);
     ui_end();
@@ -191,6 +193,20 @@ bool hud_event(union SDL_Event *e)
         return false;
     /* in window pixels: platform_sdl.c draws without SDL's logical size here */
     float x = e->tfinger.x, y = e->tfinger.y;
+    if (overlay_is_open()) {
+        if (e->type == SDL_EVENT_FINGER_DOWN) {
+            as_mouse(SDL_EVENT_MOUSE_MOTION, x, y);
+            as_mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, x, y);
+        } else if (e->type == SDL_EVENT_FINGER_MOTION) {
+            as_mouse(SDL_EVENT_MOUSE_MOTION, x, y);
+        } else {
+            if (e->type == SDL_EVENT_FINGER_CANCELED)
+                x = y = -1000;
+            as_mouse(SDL_EVENT_MOUSE_BUTTON_UP, x, y);
+            as_mouse(SDL_EVENT_MOUSE_MOTION, -1000, -1000);
+        }
+        return true;
+    }
     SDL_FRect b = buttons_at();
     if (e->type == SDL_EVENT_FINGER_DOWN && btn_shown && !btn_held && x >= b.x && x < b.x + b.w &&
         y >= b.y && y < b.y + b.h) {
