@@ -19,6 +19,10 @@
 set -euo pipefail
 
 version=${1:?usage: tools/package.sh VERSION [OUTDIR]}
+# The version goes into file names, sed replacements and Info.plist's XML
+# (v1.2.3, nightly-20261208-abc1234, abc1234+ for uncommitted changes)
+[[ $version =~ ^[A-Za-z0-9._+-]+$ ]] ||
+    { echo "package.sh: the version may hold letters, digits and . _ + - only: $version" >&2; exit 1; }
 out=${2:-dist}
 root=$(cd "$(dirname "$0")/.." && pwd)
 build=${BUILD:-$root/build}

@@ -35,6 +35,9 @@ make -j GAME=orig-en GEN=gen/en BUILD=build/en
 build/en/resettlered -g orig-en
 ```
 
+`GAME` may contain spaces (`make GAME="/c/GOG Games/Settlers 2"`); `GEN`
+and `BUILD` may not, since make's own targets live in them.
+
 `make tcc` builds `build/resettlered-tcc`, the program for players
 ([launcher.md](launcher.md)). It needs no game directory to build: it
 links the recompiler instead of game code, translates the `S2.EXE` of
