@@ -23,7 +23,7 @@ UCRT64 shell like `make`:
 
 ```
 tools/android.sh x86_64              # emulator only; default x86_64,arm64-v8a
-adb install -r build/android/gradle/app/outputs/apk/debug/app-debug.apk
+adb install -r build/android/gradle/app/outputs/apk/debug/app-x86_64-debug.apk
 ```
 
 The script has make build the files the app shares with the desktop
@@ -43,10 +43,12 @@ APKs (`android/app/CMakeLists.txt`). `android/app/build.gradle` enables
 extracts `libclang.so`, `liblld.so` and their shared libraries into
 `nativeLibraryDir`, where Android 10+ allows executing them.
 
-The CI's `android` job builds the APK for both ABIs on every push
-(debug for pushes/nightlies so `adb run-as` works, release for `v*`
-tags) and puts `ReSettlered2-<version>-android.apk` into the nightly and
-the releases. Android installs an update only over an app signed with
+The CI's `android` job builds one split APK per ABI
+(`ReSettlered2-<version>-android-arm64.apk` for phones and
+`ReSettlered2-<version>-android-x86_64.apk` for emulators; debug for
+pushes/nightlies so `adb run-as` works, release for `v*` tags) into
+the nightly and the releases, and the launcher's update check picks
+the matching file for its architecture. Android installs an update only over an app signed with
 the same key. Both `debug` and `release` share the keystore in the
 secret `ANDROID_KEYSTORE` (base64 of a `.jks` with the key alias
 `resettlered`, password in `ANDROID_KEYSTORE_PASSWORD`, the same for

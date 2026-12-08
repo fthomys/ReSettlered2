@@ -26,7 +26,7 @@ made anew for every push:
 | macOS 11 or later, Apple Silicon | `ReSettlered2-…-macos-arm64.dmg`: drag ReSettlered II into Applications |
 | macOS 11 or later, Intel | `ReSettlered2-…-macos-x86_64.dmg`, only in the nightly so far: built, not tried on a Mac |
 | Linux x86-64 | `ReSettlered2-…-linux-x86_64.AppImage`: make it executable and start it; or `ReSettlered2-…-linux-x86_64.tar.gz`: unpack it anywhere and start `resettlered2` (no updates from inside, unpack a new one instead) |
-| Android 10 or later, early test | `ReSettlered2-…-android.apk`: install it, copy your game folder onto the phone and choose it in the app ([Android](#android-early-test)) |
+| Android 10 or later, early test | `ReSettlered2-…-android-arm64.apk` (phones) or `ReSettlered2-…-android-x86_64.apk` (emulator): install it, copy your game folder onto the phone and choose it in the app ([Android](#android-early-test)) |
 
 They hold the launcher program, no game code. Its first start asks for
 the folder your Siedler II is installed in, copies the game from there and
@@ -148,7 +148,7 @@ the resolution menu is the size the game would have at 100% elsewhere.
 
 The launcher build also runs as an Android app, which translates the
 game on the phone like the desktop launcher does. The CI puts
-`ReSettlered2-<version>-android.apk` into the nightly. Choose the game
+`ReSettlered2-<version>-android-arm64.apk` and `-android-x86_64.apk` into the nightly. Choose the game
 folder in the app (copy it onto the phone first, into a folder of its
 own such as `Download/S2GOLD`). A tap is a left click, holding still a
 right click (so is a tap with two fingers), one finger scrolls the map

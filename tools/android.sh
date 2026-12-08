@@ -69,11 +69,13 @@ sed -i.bak "s|gradle-[0-9.]*-bin.zip|gradle-$GRADLE_VERSION-bin.zip|" \
     "$OUT/wrapper/gradle/wrapper/gradle-wrapper.properties"
 BUILD_TYPE=${BUILD_TYPE:-debug}
 case "$BUILD_TYPE" in
-    debug) task=assembleDebug; apk=$OUT/gradle/app/outputs/apk/debug/app-debug.apk ;;
-    release) task=assembleRelease; apk=$OUT/gradle/app/outputs/apk/release/app-release.apk ;;
+    debug) task=assembleDebug ;;
+    release) task=assembleRelease ;;
     *) echo "unknown BUILD_TYPE: $BUILD_TYPE (use debug or release)" >&2; exit 1 ;;
 esac
 "$OUT/wrapper/gradlew" -p android -PsdlVersion=$SDL_VERSION -Pabis="$ABIS" \
     -PappVersion="${VERSION:-$(git rev-parse --short HEAD 2>/dev/null || echo dev)}" \
     -PversionCode="${VERSION_CODE:-1}" "$task"
-echo "$apk"
+for abi in $(printf '%s' "$ABIS" | tr ',' ' '); do
+    echo "$OUT/gradle/app/outputs/apk/$BUILD_TYPE/app-$abi-$BUILD_TYPE.apk"
+done

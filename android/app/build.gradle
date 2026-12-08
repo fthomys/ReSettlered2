@@ -57,6 +57,14 @@ android {
             buildStagingDirectory = file("$gen/cxx")
         }
     }
+    splits {
+        abi {
+            enable = true
+            reset()
+            include(*abis)
+            universalApk = false
+        }
+    }
     packaging {
         jniLibs {
             // Android 10+ blocks exec from app data, so extract executables

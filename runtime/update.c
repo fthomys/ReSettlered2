@@ -44,8 +44,10 @@
 
 #if defined(_WIN32)
 #define ASSET_SUFFIX "-windows-x86_64-setup.exe"
+#elif defined(__ANDROID__) && defined(__x86_64__)
+#define ASSET_SUFFIX "-android-x86_64.apk"
 #elif defined(__ANDROID__)
-#define ASSET_SUFFIX "-android.apk"
+#define ASSET_SUFFIX "-android-arm64.apk"
 #elif defined(__APPLE__) && defined(__x86_64__)
 #define ASSET_SUFFIX "-macos-x86_64.dmg"
 #elif defined(__APPLE__)
