@@ -40,6 +40,7 @@ static Font fonts[FONT_COUNT] = {
     [FONT_SMALL] = {font_alegreya_regular, 15.5f},
     [FONT_BUTTON] = {font_alegreya_bold, 18},
     [FONT_PAGE] = {font_unifraktur, 34},
+    [FONT_PAGE_NUMERAL] = {font_cinzel, 30},
     [FONT_TITLE] = {font_unifraktur, 58},
     [FONT_NUMERAL] = {font_cinzel, 54},
 };
@@ -57,8 +58,9 @@ static SDL_Cursor *hand_cursor, *arrow_cursor;
 static bool hand_shown;
 
 /* the made textures, one texel per game pixel, and the picture behind */
-static SDL_Texture *tex_green, *tex_red, *tex_edge, *tex_stone, *tex_picture;
+static SDL_Texture *tex_green, *tex_red, *tex_edge, *tex_stone, *tex_panel, *tex_picture;
 static int tex_w, tex_h;          /* of the button faces */
+static int panel_w, panel_h;      /* of tex_panel */
 
 /* input since the last frame, in design pixels */
 static float mouse_x = -1, mouse_y = -1;
@@ -223,12 +225,20 @@ static void make_textures(void)
         {{0x1a, 0x1b, 0x21, 0xff}, 0.55f}, {{0x20, 0x22, 0x29, 0xff}, 0.82f},
         {{0x27, 0x29, 0x31, 0xff}, 0.96f}, {{0x31, 0x34, 0x3d, 0xff}, 1.0f},
     };
+    /* the in-game windows' mottled green marble (patter01's three shades) */
+    static const Shade panel[] = {
+        {{0x07, 0x2f, 0x23, 0xff}, 0.37f}, {{0x0f, 0x3b, 0x1b, 0xff}, 0.86f},
+        {{0x23, 0x47, 0x1b, 0xff}, 1.0f},
+    };
     tex_w = 512;
     tex_h = 96;
     tex_green = mottled(tex_w, tex_h, 3.5f, green, 5, 11);
     tex_red = mottled(tex_w, tex_h, 3.5f, red, 5, 23);
     tex_edge = mottled(tex_w, 32, 1.5f, edge, 3, 37);
     tex_stone = mottled(640, 480, 9.0f, stone, 4, 41);
+    panel_w = 256;
+    panel_h = 256;
+    tex_panel = mottled(panel_w, panel_h, 2.5f, panel, 3, 53);
 }
 
 /* Packs every font at the current scale, trying larger textures until
@@ -416,12 +426,48 @@ void ui_close(void)
         SDL_DestroyWindow(window);
     renderer = NULL;
     window = NULL;
-    atlas = logo = tex_green = tex_red = tex_edge = tex_stone = tex_picture = NULL;
+    atlas = logo = tex_green = tex_red = tex_edge = tex_stone = tex_panel = tex_picture = NULL;
 }
 
 SDL_Window *ui_window(void)
 {
     return window;
+}
+
+bool ui_attached(void)
+{
+    return renderer != NULL;
+}
+
+void ui_reset_input(void)
+{
+    mouse_x = mouse_y = -1;
+    held = false;
+    released = false;
+    click_taken = false;
+    wheel_steps = 0;
+    drag_claimed = false;
+    nkeys = 0;
+    focus = -1;
+    activated = -1;
+    show_focus = false;
+    over_button = false;
+    if (hand_shown && arrow_cursor) {
+        SDL_SetCursor(arrow_cursor);
+        hand_shown = false;
+    }
+}
+
+bool ui_clicked_outside(float x, float y, float w, float h)
+{
+    if (blocked || !released || click_taken || drag_claimed)
+        return false;
+    bool in_down = down_x >= x && down_x < x + w && down_y >= y && down_y < y + h;
+    bool in_up = up_x >= x && up_x < x + w && up_y >= y && up_y < y + h;
+    if (in_down || in_up)
+        return false;
+    click_taken = true;
+    return true;
 }
 
 bool ui_compact(void)
@@ -458,6 +504,22 @@ void ui_backdrop(const uint32_t *argb, int w, int h)
         if (!SDL_SetTextureScaleMode(tex_picture, SDL_SCALEMODE_PIXELART))
             SDL_SetTextureScaleMode(tex_picture, SDL_SCALEMODE_LINEAR);
     }
+}
+
+void ui_panel_tile(const uint32_t *argb, int w, int h)
+{
+    if (!argb || w <= 0 || h <= 0 || !renderer)
+        return;
+    SDL_Texture *t = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, w, h);
+    if (!t)
+        return;
+    SDL_UpdateTexture(t, NULL, argb, w * 4);
+    pixel_scaling(t);
+    if (tex_panel)
+        SDL_DestroyTexture(tex_panel);
+    tex_panel = t;
+    panel_w = w;
+    panel_h = h;
 }
 
 /* ---- input ---- */
@@ -908,7 +970,26 @@ void ui_logo(float x, float y, float size)
     SDL_RenderTexture(renderer, logo, NULL, &r);
 }
 
-float ui_frame(float x, float y, float w, float h, const char *title)
+static void tile_rect(SDL_Texture *t, int tw, int th, SDL_FRect r)
+{
+    if (!t || tw <= 0 || th <= 0 || r.w <= 0 || r.h <= 0) {
+        fill(r, (UiColor){0x0f, 0x3b, 0x1b, 0xff});
+        return;
+    }
+    float p = gpx();
+    float tile_w = tw * p, tile_h = th * p;
+    SDL_Rect clip = {(int)r.x, (int)r.y, (int)r.w, (int)r.h};
+    SDL_SetRenderClipRect(renderer, &clip);
+    for (float y = r.y; y < r.y + r.h; y += tile_h) {
+        for (float x = r.x; x < r.x + r.w; x += tile_w) {
+            SDL_FRect dst = {x, y, tile_w, tile_h};
+            SDL_RenderTexture(renderer, t, NULL, &dst);
+        }
+    }
+    SDL_SetRenderClipRect(renderer, NULL);
+}
+
+static float frame_draw(float x, float y, float w, float h, const char *title, bool textured_bg)
 {
     SDL_FRect r = rect(x, y, w, h);
     float p = gpx();
@@ -916,21 +997,43 @@ float ui_frame(float x, float y, float w, float h, const char *title)
     SDL_FRect in = inset(r, p);
     edges(in, 3 * p, false, x + y);
     SDL_FRect inside = inset(in, 3 * p);
-    fill(inside, (UiColor){0x0e, 0x10, 0x14, 0xf0});
+    if (textured_bg)
+        tile_rect(tex_panel, panel_w, panel_h, inside);
+    else
+        fill(inside, (UiColor){0x0e, 0x10, 0x14, 0xf0});
     float top = y + 4 * UI_GAME;
     if (!title || !title[0])
         return top + 14;
-    Font *ft = &fonts[FONT_PAGE];
-    float tw = run(ft, 0, 0, UI_GOLD, UI_GOLD, 0, 1, title, false) / scale;
-    ui_gold(FONT_PAGE, x + (w - tw) / 2, top + 4, title);
+    char head[96];
+    const char *num = title_numeral(title, head, sizeof head);
+    Font *ft = &fonts[FONT_PAGE], *fn = &fonts[FONT_PAGE_NUMERAL];
+    float hw = run(ft, 0, 0, UI_GOLD, UI_GOLD, 0, 1, head, false);
+    float nw = num ? run(fn, 0, 0, UI_GOLD, UI_GOLD, 0, 1, num, false) : 0;
+    float tw = (hw + nw) / scale;
+    float tx = x + (w - tw) / 2;
+    ui_gold(FONT_PAGE, tx, top + 4, head);
+    if (num) {
+        float base = roundf(oy + (top + 4) * scale + ft->ascent);
+        gold_run(fn, ox + tx * scale + hw, base, num, true);
+    }
     /* the title bar ends in a groove */
     float gy = top + ui_line_height(FONT_PAGE) + 8;
     SDL_FRect groove = rect(x + 4 * UI_GAME + 10, gy, w - 8 * UI_GAME - 20, 0);
     groove.h = p;
     fill(groove, (UiColor){0, 0, 0, 0xff});
     groove.y += p;
-    fill(groove, (UiColor){0x5d, 0x61, 0x6d, 0xff});
+    fill(groove, textured_bg ? (UiColor){0x72, 0x7b, 0x62, 0xff} : (UiColor){0x5d, 0x61, 0x6d, 0xff});
     return gy + 16;
+}
+
+float ui_frame(float x, float y, float w, float h, const char *title)
+{
+    return frame_draw(x, y, w, h, title, false);
+}
+
+float ui_frame_textured(float x, float y, float w, float h, const char *title)
+{
+    return frame_draw(x, y, w, h, title, true);
 }
 
 bool ui_button(float x, float y, float w, float h, const char *label, UiButtonStyle style)
@@ -1048,6 +1151,41 @@ void ui_progress(float x, float y, float w, float h, float fraction)
     }
     if (bar.w > 0)
         gradient(bar, UI_YELLOW, (UiColor){0xc4, 0x6a, 0x0c, 0xff});
+}
+
+void ui_overlay_begin(void)
+{
+    rescale();
+    SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
+    nbuttons = 0;
+    over_button = false;
+    blocked = false;
+    disabled = false;
+    clip_on = false;
+    nquads = 0;
+}
+
+bool ui_overlay_end(void)
+{
+    bool again = released || activated >= 0 || nkeys > 0;
+    flush();
+    if (shot_path[0])
+        save_shot();
+    if (over_button != hand_shown) {
+        SDL_SetCursor(over_button ? hand_cursor : arrow_cursor);
+        hand_shown = over_button;
+    }
+    if (nbuttons != last_nbuttons)
+        focus = -1;
+    last_nbuttons = nbuttons;
+    released = false;
+    click_taken = false;
+    activated = -1;
+    nkeys = 0;
+    wheel_steps = 0;
+    if (!held)
+        drag_claimed = false;
+    return again;
 }
 
 void ui_begin(void)

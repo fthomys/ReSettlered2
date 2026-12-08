@@ -51,7 +51,7 @@ builds instead, or not look at all.
 | Music, General MIDI | works with a SoundFont (launcher Settings, or `make soundfont`) |
 | Music, FM synthesis (AdLib/Sound Blaster sound) | works; the drivers are recompiled from the game's `DRIVERS/` |
 | Map zoom with the mouse wheel (100% to 600%) | works |
-| ReSettlered II pages: patches to switch (game speed, smooth camera, seafaring, ...), display and music settings | works |
+| ReSettlered II pages (main menu and live in-game overlay): patches to switch (game speed, smooth camera, seafaring, ...), display, scale and music settings | works |
 | Harbours and ships in free games | can be switched on; the harbour is offered, ships and expeditions are not tested in play yet |
 | ReSettlered II maps in the map chooser | works; `maps/` holds them, the chooser lists them under "ReSettlered" |
 | Discord status ("Rich Presence"): menu or game, kind of game, map, time | works; on by default, can be switched off under ReSettlered II, Settings |
@@ -185,8 +185,9 @@ build/resettlered -g /path/to/settlers2
 | `-- ARGS` | passed to the game as its command line |
 
 Alt+Enter switches between a window and borderless fullscreen at the
-desktop resolution. PrintScreen saves a screenshot to
-`Pictures/ReSettlered2/`.
+desktop resolution. Alt+O opens the live ReSettlered II options overlay at any
+time (also reachable from the in-game Options menu). PrintScreen saves a
+screenshot to `Pictures/ReSettlered2/`.
 
 ### The launcher build
 
@@ -351,10 +352,20 @@ wheel and the middle button leave the map alone.
 
 ### The ReSettlered II pages
 
-The options menu has a green "ReSettlered II" button that opens a page in the
-game's own style (`patches/s2/options.c`), in the game's language, with
+The main options menu has a green "ReSettlered II" button that opens a page in
+the game's own style (`patches/s2/options.c`), in the game's language, with
 three buttons: Patches, Settings ("Einstellungen") and "Keys and mouse"
 ("Tastenbelegung", which lists the keys). "Zurück" goes back up one level.
+
+During a match, the game's own in-game Options window ("Game menu", reachable
+from the bottom toolbar) also carries a green "ReSettlered II" button right
+above "End game", and Alt+O toggles the same menu directly. Both open a live
+overlay (`runtime/overlay.c`) drawn with `runtime/ui.c` over the running game
+in the game's language, with Settings, Patches and Keys tabs. Because it sits
+above the game window, changing UI scale, dynamic resolution, map scale,
+fullscreen, scaling, FPS display or comfort patches takes effect live behind
+the overlay without leaving the match or closing the menu when the screen
+rebuilds.
 
 **Patches** lists every change to the game that can be switched. What is
 not ticked plays as in the original. A sub-patch stands indented under its

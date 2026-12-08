@@ -1,0 +1,23 @@
+# Live in-game ReSettlered II options menu test (windowed SDL run).
+# Run without --headless (e.g. --user-dir /tmp/user --shots /tmp/shots --nosound).
+# Starts a free game, opens Main selection -> Game menu (native Options window)
+# showing the injected green "ReSettlered II" button above "End game", clicks
+# it to open the live overlay, changes UI scale and Map scale mid-match, browses
+# the Patches and Keys tabs, and closes back into the live match.
+2.5 click 320 240
+4.5 click 160 270
+6.5 click 125 423
+9.5 click 586 762
+10.2 click 604 472
+11.0 shot native-options
+11.6 click 604 558
+12.4 shot overlay-settings
+13.0 uiclick 400 239
+14.5 shot overlay-uiscale
+15.1 uiclick 400 118
+15.8 shot overlay-patches
+16.3 uiclick 585 118
+17.0 shot overlay-keys
+17.5 uiclick 592 528
+18.3 shot resumed-game
+18.8 quit

@@ -290,8 +290,17 @@ MOD_REPLACE(FN_PICTURE)
 {
     uint32_t name = EDX;
     MOD_ORIGINAL(FN_PICTURE);
-    if (name >= MASK_NAMES && name < MASK_NAMES_END && EAX)
+    if (name >= MASK_NAMES && name < MASK_NAMES_END && EAX) {
         EAX = fit(name, EAX);
+    } else if (EAX && name && !strcmp((const char *)MEM + name, "patter01")) {
+        /* Raw BitMap object: rect at +0x0c (w +0x10, h +0x12), data object at +0x14 */
+        int pw = (int16_t)RW(EAX + 0x10), ph = (int16_t)RW(EAX + 0x12);
+        uint32_t dobj = RD(EAX + 0x14);
+        uint32_t px = dobj ? RD(dobj + 9) : 0;
+        uint32_t len = dobj ? RD(dobj + 4) : 0;
+        if (pw > 0 && ph > 0 && pw <= 256 && ph <= 256 && px && len >= (uint32_t)(pw * ph))
+            video_set_panel_tile(px, pw, ph);
+    }
 }
 
 /* Row lookup of the run-length bitmap class: EAX = bitmap, DX = row,

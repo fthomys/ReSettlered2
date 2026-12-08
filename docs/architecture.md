@@ -152,7 +152,7 @@ so the game starts without it.
 | File | Replaces or provides |
 |---|---|
 | `main.c` | Options, guest memory, loading the image, the guest thread, `fatal` |
-| `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls (`rt_int_rm`, `rm_driver_call`) |
+| `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls (`rt_int_rm`, `rm_driver_call`), native callback slots (`rt_register_cb`) |
 | `dos.c` | DOS `int 21h` and `int 2Fh`; DOS paths map case-insensitively into the game directory; `dos_mount` shows directories that come with ReSettlered II in its root (`maps/` as `RSMAPS`, the data folder's `dsmaps/` as `DSMAPS`); `dos_count` tells the patches how many files the game would list in one |
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS memory, extended memory, interrupt vectors, real-mode interrupt calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
@@ -179,7 +179,8 @@ so the game starts without it.
 | `rt.h`, `image.h` | Shared declarations, memory map |
 | `module.h`, `module_static.c` | The game module (`game`): what the runtime takes from `gen/`; the build with make links it in |
 | `launcher.c`, `launcher.h` | The launcher window of `resettlered-tcc`: first start (game folder, the original-or-ReSettlered II tick, copy, DS image, translation), the main page and the Maps, Settings and Tools pages, error windows, the game as a process of its own that it hides for, its fatal error or the game's own message afterwards, a new start on exit code 2 and 3; copying, maps and translating on a thread of their own; test scripts |
-| `ui.c`, `ui.h`, `truetype.c` | The launcher window's drawing kit in the look of the game's menus: its pictures behind the pages, buttons with mottled faces and stone edges made from noise in the game's colours, framed windows, a checkbox, an error window over a dimmed page; text in Alegreya Sans, UnifrakturCook and Cinzel for the title's II (built in by `tools/bin2c.c`, rendered by stb_truetype at the screen's pixel size); keyboard focus |
+| `ui.c`, `ui.h`, `truetype.c` | The shared drawing kit (used by the launcher window, phone HUD and live in-game overlay) in the look of the game's menus: its pictures behind the pages, buttons with mottled faces and stone edges made from noise in the game's colours, framed windows, checkboxes, scrollable lists, modal dialogs over a dimmed page; text in Alegreya Sans, UnifrakturCook and Cinzel for Roman numerals (built in by `tools/bin2c.c`, rendered by stb_truetype at the screen's pixel size); keyboard focus |
+| `overlay.c` | Live in-game ReSettlered II options overlay (Settings, Patches and Keys tabs, localized in English and German) drawn over the running game via `ui.c` using the game's `patter01` window texture (captured in `frame.c` via `FN_PICTURE`, with a procedural fallback), triggered from the button injected into Settlers II's in-game Options window or via Alt+O |
 | `lbm.c` | Reads the game's menu pictures (IFF "PBM ", ByteRun1) from the player's copy for the launcher window |
 | `launcher_de.c`, `launcher_en.c` | The launcher window's texts, one UTF-8 table per language, picked by the system's language with English as the fallback |
 | `update.c`, `update.h` | The launcher's updates: reads the channel's release through the GitHub API with the system's curl, compares the commit line in its notes with this build, downloads the asset for the system and installs it (silent installer, AppImage or app swapped) |
@@ -373,7 +374,7 @@ The patches:
 | File | What |
 |---|---|
 | `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
-| `options.c` | The ReSettlered II pages: Patches (the list of `runtime/patchlist.h` with ticks, sub-patches and values; a game patch asks on a page of its own before it goes on), Einstellungen and the key overview |
+| `options.c` | The ReSettlered II pages on the main menu (Patches, Einstellungen and key overview) plus the `FN_WINDOW_ADD` hook that expands Settlers II's in-game Options window and adds a green "ReSettlered II" button above End Game whose cloned vtable click slot (`rt_register_cb`) opens the live overlay (`runtime/overlay.c`), syncing setting changes back to the guest thread each frame |
 | `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c` | The texts of the patches, one UTF-8 table per language, picked by the game's language word with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
 | `name.c` | The ReSettlered II line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |

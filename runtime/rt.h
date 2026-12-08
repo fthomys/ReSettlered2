@@ -119,6 +119,7 @@ GuestFn find_guest_fn(uint32_t addr);
 void call_guest_isr(uint32_t handler);
 void guest_call_checked(uint32_t target, uint32_t ret);
 void dispatch_init(void);
+uint32_t rt_register_cb(GuestFn fn);
 
 /* dpmi.c */
 void dpmi_init(void);
@@ -241,6 +242,9 @@ typedef struct {
     int excl[4][4];             /* x, y, w, h in UI screen pixels */
 } VideoMapLayer;
 void video_frame_map(const VideoMapLayer *layer);
+/* Supplies the game's in-game window background pattern (patter01) in indexed
+ * pixels so the live overlay matches Settlers II's native windows. */
+void video_set_panel_tile(uint32_t pixels, int w, int h);
 /* Called before VBE queries mode 0x107 so patches can refresh video_custom_w/h
  * from the live window or display size right before a mode switch. */
 void video_set_custom_mode_cb(void (*cb)(void));
@@ -248,6 +252,7 @@ void video_vbe_window_fn(void);
 int video_width(void);
 extern RT_DATA uint32_t video_custom_w, video_custom_h;
 extern RT_DATA bool opt_res;                /* --res given: start in that size */
+extern RT_DATA int video_dynamic_default;   /* 0 when upgrading with a saved size, else 1 */
 extern RT_DATA int opt_ui_scale;            /* --ui-scale override, 0 for settings.ini */
 extern RT_DATA int opt_map_scale;           /* --map-scale override, 0 for settings.ini */
 extern RT_DATA int desktop_w, desktop_h;    /* 0 when unknown (headless) */
@@ -402,6 +407,25 @@ struct SDL_Texture;
 void hud_init(struct SDL_Window *w, struct SDL_Renderer *r);
 void hud_present(struct SDL_Texture *tex, int fw, int fh);
 bool hud_event(union SDL_Event *e);
+
+/* runtime/overlay.c: live in-game ReSettlered II options overlay */
+enum {
+    PLATFORM_CHANGE_UI_SCALE    = 1u << 0,
+    PLATFORM_CHANGE_DYNAMIC_RES = 1u << 1,
+    PLATFORM_CHANGE_SPEED       = 1u << 2,
+    PLATFORM_CHANGE_DISCORD     = 1u << 3,
+};
+void platform_open_options(void);
+void platform_set_language(int german);
+void platform_notify_change(uint32_t bits);
+uint32_t platform_take_changes(void);
+void overlay_init(struct SDL_Window *w, struct SDL_Renderer *r);
+void overlay_set_panel_tile(const uint32_t *argb, int w, int h);
+bool overlay_is_open(void);
+void overlay_toggle(void);
+void overlay_close(void);
+bool overlay_event(union SDL_Event *e);
+void overlay_draw(bool standalone);
 
 /* input events produced by the platform thread for the guest thread */
 void input_push_key(int scancode, bool down);

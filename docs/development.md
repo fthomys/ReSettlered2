@@ -166,6 +166,8 @@ pixels (the menus are 640x480):
 5.6 keydown 11           hold a key (W) ...
 5.9 keyup 11             ... and let it go
 5.8 resize 2560 1080     change simulated (headless) or window pixel size
+5.9 uiclick 400 239      click the live overlay at design coordinates (800x600)
+5.9 options              toggle the live in-game ReSettlered II options overlay
 6.0 shot menu            save <shots>/menu.png
 9.0 quit
 ```
@@ -180,7 +182,11 @@ UI scale with high-resolution map compositing, map click translation, minimap
 and wheel zoom; `tests/scripts/dynamic-res.txt` (with
 `S2R_DESKTOP=1600x900 --ui-scale 150 --map-scale 100`) checks live mid-match
 window resizing across 16:9, 21:9, 1:1 and 16:10 aspect ratios with camera
-preservation and high-resolution map compositing; `tests/scripts/seafaring.txt` (also 1360x768, with
+preservation and high-resolution map compositing;
+`tests/scripts/ingame-options.txt` (windowed, with a scratch `--user-dir`)
+opens Settlers II's in-game Options window, clicks the injected green
+"ReSettlered II" button, tests live UI scale changes and tabs in the overlay,
+and resumes gameplay; `tests/scripts/seafaring.txt` (also 1360x768, with
 `-v`) switches seafaring on and starts a free game;
 `tests/scripts/resettlered-maps.txt` (1360x768) starts a free game on the
 first map of the "ReSettlered" section; `tests/scripts/ds-maps.txt`

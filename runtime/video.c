@@ -22,6 +22,7 @@ typedef struct {
  * game's own mode-to-size table read the same two variables. */
 #define CUSTOM_MODE 0x107
 uint32_t video_custom_w = 1280, video_custom_h = 1024;
+int video_dynamic_default = 1;
 
 static VbeMode vbe_modes[] = {
     {0x100, 640, 400, 8},
@@ -121,6 +122,21 @@ void video_frame_map(const VideoMapLayer *layer)
         return;
     }
     map_layer = *layer;
+}
+
+void video_set_panel_tile(uint32_t pixels, int w, int h)
+{
+    if (!pixels || w <= 0 || h <= 0 || w > 256 || h > 256)
+        return;
+    size_t n = (size_t)w * (size_t)h;
+    uint32_t *argb = malloc(n * sizeof *argb);
+    if (!argb)
+        return;
+    const uint8_t *src = MEM + pixels;
+    for (size_t i = 0; i < n; i++)
+        argb[i] = pal32[src[i]];
+    overlay_set_panel_tile(argb, w, h);
+    free(argb);
 }
 
 /* 1 where the screen shows the map's picture, 0 where something is drawn

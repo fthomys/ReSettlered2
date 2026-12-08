@@ -59,4 +59,8 @@ void discord_frame(void);
 /* The player switched the Discord status on or off */
 void discord_apply(int on);
 
+/* options.c */
+/* Applies setting changes made in the live in-game overlay and syncs language */
+void options_poll_changes(void);
+
 #endif

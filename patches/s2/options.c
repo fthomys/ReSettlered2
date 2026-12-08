@@ -17,6 +17,7 @@
  * from lang.h and are set each time a page is built, since the game's
  * language is only final once its command line has been read. */
 #include <stdio.h>
+#include <string.h>
 
 #include "features.h"
 #include "lang.h"
@@ -40,6 +41,11 @@
 #define ITEM_CANCEL    0x3b08
 #define ITEM_ROWS_UP   0x3b09   /* the patch list's scroll buttons */
 #define ITEM_ROWS_DOWN 0x3b0a
+#define ITEM_INGAME    0x3b0f   /* button in the in-game Options window */
+#define ITEM_END_GAME  0x2774   /* the game's End Game button in that window */
+#define INGAME_WIN_W   244
+#define INGAME_WIN_H   434
+#define INGAME_GROW    28
 #define ITEM_PREF      0x3b10   /* + setting index */
 #define ITEM_PATCH     0x3b40   /* + PatchId */
 #define TEXT_OPEN      0x3b00
@@ -248,7 +254,7 @@ static void patch_changed(int id)
 
 static const LangText key_lines[] = {
     L_KEY_SPEED, L_KEY_ARROWS, L_KEY_MIDDLE, L_KEY_RIGHT,
-    L_KEY_WHEEL, L_KEY_FULLSCREEN, L_KEY_SCREENSHOT,
+    L_KEY_WHEEL, L_KEY_FULLSCREEN, L_KEY_OPTIONS, L_KEY_SCREENSHOT,
 };
 #define NKEYLINES (int)(sizeof key_lines / sizeof key_lines[0])
 
@@ -269,6 +275,9 @@ static uint32_t title, page_title, open_label, keys_label, patches_label, prefs_
 static uint32_t pref_labels[NPREFS], box_labels[P_COUNT], patch_labels[P_COUNT];
 static uint32_t group_labels[NGROUPS], key_texts[NKEYLINES];
 static uint32_t open_desc, hub_descs, up_desc, prefs_descs, patch_descs;
+static uint32_t ingame_open_desc, ingame_btn_vtable;
+static bool ingame_btn_vtable_ready;
+static int last_lang = -1;
 
 static void set_pref_label(int k)
 {
@@ -498,6 +507,87 @@ static uint32_t text(uint32_t id, uint32_t ret)
     return 0;
 }
 
+static void on_ingame_open(void)
+{
+    platform_set_language(RW(LANGUAGE) == 1);
+    platform_open_options();
+    MOD_RETURN(0);
+}
+
+void options_poll_changes(void)
+{
+    int german = RW(LANGUAGE) == 1;
+    if (german != last_lang) {
+        last_lang = german;
+        platform_set_language(german);
+    }
+    uint32_t bits = platform_take_changes();
+    if (!bits)
+        return;
+    if (bits & PLATFORM_CHANGE_DYNAMIC_RES)
+        resolution_apply_dynamic(settings_get("dynamic_res", 1) != 0);
+    if (bits & PLATFORM_CHANGE_UI_SCALE)
+        resolution_apply_ui_scale(settings_get("ui_scale", 0));
+    if (bits & PLATFORM_CHANGE_SPEED)
+        speed_patch_changed();
+    if (bits & PLATFORM_CHANGE_DISCORD)
+        discord_apply(settings_get("discord", 1));
+}
+
+/* Adds a green "ReSettlered II" button inside Settlers II's in-game Options
+ * window (244x434) right above the red End Game button (item 0x2774). */
+MOD_REPLACE(FN_WINDOW_ADD)
+{
+    uint32_t win = EAX, widget = EDX;
+    bool is_end_btn = win && widget &&
+                      RW(win + 8) == INGAME_WIN_W && RW(win + 10) == INGAME_WIN_H &&
+                      RW(widget + 0x13) == ITEM_END_GAME;
+    if (!is_end_btn) {
+        MOD_ORIGINAL(FN_WINDOW_ADD);
+        return;
+    }
+    /* Move End Game down to make room for our button */
+    WW(widget + 6, (uint16_t)(RW(widget + 6) + INGAME_GROW));
+    MOD_ORIGINAL(FN_WINDOW_ADD);
+
+    CPU saved = cpu;
+    int16_t wy = (int16_t)RW(win + 6);
+    if (wy >= INGAME_GROW / 2)
+        WW(win + 6, (uint16_t)(wy - INGAME_GROW / 2));
+    /* Resize through the window's virtual resize method (vtable +0x2c) so
+     * its stone frame, corners and minimize/restore state stay in sync. */
+    uint32_t resize_fn = RD(RD(win) + 0x2cu);
+    EAX = win;
+    EDX = INGAME_WIN_W;
+    EBX = INGAME_WIN_H + INGAME_GROW;
+    PUSH32(MOD_CALL_RET);
+    SHADOW_PUSH(MOD_CALL_RET);
+    rt_call(resize_fn);
+    rt_shadow_top--;
+    if (cpu.last_ret != MOD_CALL_RET)
+        fatal("options window resize did not return normally");
+
+    /* Add a native green "ReSettlered II" button with a cloned vtable whose
+     * click handler (+0x58) opens the live overlay. */
+    EAX = 0x23;
+    MOD_CALL(FN_WIDGET_ALLOC);
+    if (EAX) {
+        EDX = ingame_open_desc;
+        MOD_CALL(FN_BUTTON_NEW);
+        uint32_t btn = EAX;
+        if (!ingame_btn_vtable_ready) {
+            memcpy(MEM + ingame_btn_vtable, MEM + RD(btn), 0x60);
+            WD(ingame_btn_vtable + 0x58, rt_register_cb(on_ingame_open));
+            ingame_btn_vtable_ready = true;
+        }
+        WD(btn, ingame_btn_vtable);
+        EAX = win;
+        EDX = btn;
+        MOD_CALL(FN_WINDOW_ADD);
+    }
+    cpu = saved;
+}
+
 static MenuHook hook = {.built = built, .event = event, .text = text};
 
 static void init(void)
@@ -531,6 +621,10 @@ static void init(void)
     /* on the options page, between the mouse lines and "Zurück" */
     open_desc = mod_alloc(BUTTON_DESC_SIZE);
     menu_button_desc(open_desc, 170, 370, 300, 20, TEXT_OPEN, STYLE_GREEN, ITEM_OPEN);
+    /* in the in-game Options window, right above the red End Game button */
+    ingame_open_desc = mod_alloc(BUTTON_DESC_SIZE);
+    menu_button_desc(ingame_open_desc, 39, 385, 168, 24, TEXT_OPEN, STYLE_GREEN, ITEM_INGAME);
+    ingame_btn_vtable = mod_alloc(0x60);
 
     hub_descs = mod_alloc(BUTTON_DESC_SIZE * NHUB);
     menu_button_desc(hub_descs, 170, HUB_Y, 300, 20, TEXT_PATCHES, STYLE_GREEN, ITEM_PATCHES);
