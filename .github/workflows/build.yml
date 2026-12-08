@@ -165,8 +165,10 @@ jobs:
         with:
           msystem: UCRT64
           update: true
+          # curl and zstd: tools/gcc-licenses.sh fetches the licence notices
+          # of the bundled gcc's packages from MSYS2's source archives
           install: >-
-            git make zip
+            curl git make zip zstd
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-sdl3

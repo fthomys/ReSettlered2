@@ -2,6 +2,10 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <wchar.h>
 
 #include "host.h"
 
@@ -159,4 +163,191 @@ void host_sleep_until_us(uint64_t deadline)
     uint64_t now = host_time_us();
     if (deadline > now)
         host_sleep_us(deadline - now);
+}
+
+/* Quoted so that the C runtime's command line parser gives back each argument as it was. */
+static char *join_args(const char *const *args)
+{
+    size_t cap = 1;
+    for (int i = 0; args[i]; i++)
+        cap += 2 * strlen(args[i]) + 3;
+    char *s = malloc(cap), *p = s;
+    if (!s)
+        return NULL;
+    for (int i = 0; args[i]; i++) {
+        const char *a = args[i];
+        if (i)
+            *p++ = ' ';
+        if (*a && !strpbrk(a, " \t\n\v\"")) {
+            size_t len = strlen(a);
+            memcpy(p, a, len);
+            p += len;
+            continue;
+        }
+        *p++ = '"';
+        for (;; a++) {
+            size_t bs = 0;
+            while (*a == '\\') {
+                a++;
+                bs++;
+            }
+            /* backslashes double only before a quote, the closing one included */
+            size_t out = !*a ? 2 * bs : *a == '"' ? 2 * bs + 1 : bs;
+            memset(p, '\\', out);
+            p += out;
+            if (!*a)
+                break;
+            *p++ = *a;
+        }
+        *p++ = '"';
+    }
+    *p = 0;
+    return s;
+}
+
+static wchar_t *widen(const char *s)
+{
+    int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
+    wchar_t *w = n > 0 ? malloc((size_t)n * sizeof *w) : NULL;
+    if (w && !MultiByteToWideChar(CP_UTF8, 0, s, -1, w, n)) {
+        free(w);
+        return NULL;
+    }
+    return w;
+}
+
+/* this process's environment with dir in front of PATH */
+static wchar_t *env_with_path(const char *dir)
+{
+    wchar_t *wdir = widen(dir), *env = GetEnvironmentStringsW();
+    if (!wdir || !env) {
+        free(wdir);
+        if (env)
+            FreeEnvironmentStringsW(env);
+        return NULL;
+    }
+    size_t len = 0;
+    while (env[len])
+        len += wcslen(env + len) + 1;
+    size_t dlen = wcslen(wdir);
+    /* room for a PATH entry of its own when there is none */
+    wchar_t *block = malloc((len + dlen + 8) * sizeof *block), *p = block;
+    bool have_path = false;
+    for (const wchar_t *v = env; block && *v; v += wcslen(v) + 1) {
+        if (!_wcsnicmp(v, L"PATH=", 5)) {
+            have_path = true;
+            p += swprintf(p, len + dlen + 8 - (size_t)(p - block), L"PATH=%ls;%ls", wdir, v + 5) + 1;
+        } else {
+            wcscpy(p, v);
+            p += wcslen(v) + 1;
+        }
+    }
+    if (block && !have_path)
+        p += swprintf(p, len + dlen + 8 - (size_t)(p - block), L"PATH=%ls", wdir) + 1;
+    if (block)
+        *p = 0;
+    FreeEnvironmentStringsW(env);
+    free(wdir);
+    return block;
+}
+
+/* A console program started by one without a console (the launcher) gets a console window
+ * of its own, which SDL's processes do not prevent; gcc would open one per file. */
+bool host_run_hidden(const char *const *args, const char *dir_first, char **out, size_t *n, int *code)
+{
+    *out = NULL;
+    *n = 0;
+    char *line = join_args(args);
+    wchar_t *cmd = line ? widen(line) : NULL;
+    wchar_t *env = dir_first ? env_with_path(dir_first) : NULL;
+    free(line);
+    SECURITY_ATTRIBUTES sa = {sizeof sa, NULL, TRUE};
+    HANDLE rd = NULL, wr = NULL, nul = INVALID_HANDLE_VALUE;
+    LPPROC_THREAD_ATTRIBUTE_LIST list = NULL;
+    PROCESS_INFORMATION pi = {0};
+    bool started = false;
+    DWORD error = ERROR_OUTOFMEMORY;
+    if (!cmd || (dir_first && !env))
+        goto done;
+    if (!CreatePipe(&rd, &wr, &sa, 0) || !SetHandleInformation(rd, HANDLE_FLAG_INHERIT, 0)) {
+        error = GetLastError();
+        goto done;
+    }
+    nul = CreateFileW(L"NUL", GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa, OPEN_EXISTING, 0, NULL);
+    if (nul == INVALID_HANDLE_VALUE) {
+        error = GetLastError();
+        goto done;
+    }
+    /* only these two handles go to the child: gcc runs on several threads at once, and a
+     * write end another child inherited would keep that pipe open until it exits */
+    HANDLE inherit[2] = {wr, nul};
+    SIZE_T size = 0;
+    InitializeProcThreadAttributeList(NULL, 1, 0, &size);
+    list = malloc(size);
+    if (!list || !InitializeProcThreadAttributeList(list, 1, 0, &size)) {
+        error = list ? GetLastError() : ERROR_OUTOFMEMORY;
+        free(list);
+        list = NULL;
+        goto done;
+    }
+    if (!UpdateProcThreadAttribute(list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, inherit, sizeof inherit, NULL,
+                                   NULL)) {
+        error = GetLastError();
+        goto done;
+    }
+    STARTUPINFOEXW si = {0};
+    si.StartupInfo.cb = sizeof si;
+    si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    si.StartupInfo.hStdInput = nul;
+    si.StartupInfo.hStdOutput = wr;
+    si.StartupInfo.hStdError = wr;
+    si.lpAttributeList = list;
+    started = CreateProcessW(NULL, cmd, NULL, NULL, TRUE,
+                             CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT, env,
+                             NULL, &si.StartupInfo, &pi);
+    if (!started)
+        error = GetLastError();
+done:
+    /* the child holds its own copies; without ours the pipe ends when it exits */
+    if (wr)
+        CloseHandle(wr);
+    if (nul != INVALID_HANDLE_VALUE)
+        CloseHandle(nul);
+    if (list) {
+        DeleteProcThreadAttributeList(list);
+        free(list);
+    }
+    free(cmd);
+    free(env);
+    if (!started) {
+        if (rd)
+            CloseHandle(rd);
+        *code = (int)error;
+        return false;
+    }
+    size_t len = 0, cap = 4096;
+    char *buf = malloc(cap + 1);
+    DWORD got;
+    while (buf && ReadFile(rd, buf + len, (DWORD)(cap - len), &got, NULL) && got) {
+        len += got;
+        if (len == cap) {
+            char *more = realloc(buf, 2 * cap + 1);
+            if (!more)
+                break;
+            buf = more;
+            cap *= 2;
+        }
+    }
+    CloseHandle(rd);
+    WaitForSingleObject(pi.hProcess, INFINITE);
+    DWORD rc = 1;
+    GetExitCodeProcess(pi.hProcess, &rc);
+    CloseHandle(pi.hProcess);
+    CloseHandle(pi.hThread);
+    if (buf)
+        buf[len] = 0;
+    *out = buf;
+    *n = buf ? len : 0;
+    *code = (int)rc;
+    return true;
 }

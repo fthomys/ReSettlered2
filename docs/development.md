@@ -39,7 +39,10 @@ build/en/resettlered -g orig-en
 ([launcher.md](launcher.md)). It needs no game directory to build: it
 links the recompiler instead of game code, translates the `S2.EXE` of
 `-g DIR` into `gen/` in the data folder when it starts and compiles that
-with TinyCC, in under a second. Headless it needs `--user-dir`, as there
+with TinyCC, in under a second. With `build/gcc/` beside it
+(`tools/gcc-bundle.sh build/gcc`) it builds the game module with gcc
+after each translation instead, which takes 15 to 30 s and runs as fast
+as `make`'s program ([launcher.md](launcher.md#the-gcc-module)). Headless it needs `--user-dir`, as there
 is no data folder otherwise; `--gen DIR` compiles a `gen/` that make
 wrote instead. Without `-g`, `--gen` and `--headless` it opens the
 launcher window. `--install DIR` copies a game folder into `game/` in the
@@ -49,6 +52,7 @@ that copy. The files the recompiler and TinyCC read are copied to
 
 ```
 make tcc
+tools/gcc-bundle.sh build/gcc        # optional: gcc for the game module
 build/resettlered-tcc -g orig --headless --nosound --user-dir /tmp/user \
     --shots /tmp/shots --script tests/scripts/free-game.txt
 ```
