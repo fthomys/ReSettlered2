@@ -61,7 +61,7 @@ void map_free(Map *m);
 uint32_t *map_sorted_keys(const Map *m, size_t *n);
 #define SET_ADD(m, k) map_put((m), (k), (void *)1)
 
-/* Python's str.replace(old, new) */
+/* a new copy of s with every old replaced by rep */
 char *astr_replace(const char *s, const char *old, const char *rep);
 /* list of strings joined with sep */
 char *ajoin(char **parts, size_t n, const char *sep);
@@ -89,7 +89,7 @@ typedef struct Json {
 Json *json_parse(const char *text, char *err, size_t errsz);
 const Json *json_get(const Json *obj, const char *key);
 void json_free(Json *j);
-/* Python's int(v, 0) for strings, int(v) for numbers */
+/* a number, or a string with one in C notation (0x for hex) */
 int64_t json_int(const Json *j);
 
 /* ---- le.c ---- */
@@ -184,7 +184,8 @@ typedef struct {
 void an_init_le(Analyzer *an, LEFile *le);
 void an_init_raw(Analyzer *an, const uint8_t *data, size_t size, bool mode16);
 void an_run(Analyzer *an, const uint32_t *extra, size_t nextra, const uint32_t *noreturn, size_t nnoreturn);
-/* explore(seeds, speculative=False) followed by merge, for the drivers */
+/* decodes what the seeds reach, without guessing at code elsewhere, and
+ * adds it; for the drivers */
 void an_explore_merge(Analyzer *an, const uint32_t *seeds, size_t n);
 void an_log(Analyzer *an, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
 bool is_jcc(const char *mn);

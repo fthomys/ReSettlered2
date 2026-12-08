@@ -91,7 +91,7 @@ static const char *jstr(const Json *cfg, const char *key, const char *fallback)
     return j && j->type == J_STR ? j->str : fallback;
 }
 
-/* the value as Python prints it: a string as is, a number as an int */
+/* a string as is, a number in decimal */
 static char *jtext(const Json *j)
 {
     char buf[64];
@@ -101,9 +101,9 @@ static char *jtext(const Json *j)
     return xstrdup(buf);
 }
 
-/* Python's '"' + s.replace('\\', '\\\\').replace('"', '\\"') + '"', and
- * control characters as octal escapes: a file's content in the config
- * (save_defaults) has line ends, which a C string may not hold raw */
+/* s as a C string literal, control characters as octal escapes: a file's
+ * content in the config (save_defaults) has line ends, which a C string
+ * may not hold raw */
 static void c_str(Buf *b, const char *s)
 {
     buf_add(b, "\"");
@@ -390,7 +390,7 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
                 "#define GAME_ALIAS(f)\n"
                 "#endif\n"
                 "\n");
-    /* sorted(set(runtime_imm.values())) */
+    /* each variable once, sorted */
     char **vars = xmalloc((ri ? ri->n : 0) * sizeof *vars + 1);
     size_t nv = 0;
     for (size_t i = 0; ri && i < ri->n; i++) {

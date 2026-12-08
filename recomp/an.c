@@ -146,7 +146,7 @@ static void image_init(Image *img, LEFile *le)
     img->nobjs = le->nobj;
     img->objs = xmalloc((size_t)le->nobj * sizeof *img->objs);
     for (int i = 0; i < le->nobj; i++) {
-        /* stable insertion by base, like Python's sorted */
+        /* by base; objects with the same base keep their file order */
         int j = i;
         while (j > 0 && img->objs[j - 1]->base > le->objects[i].base) {
             img->objs[j] = img->objs[j - 1];
@@ -235,7 +235,6 @@ static Insn *make_insn(Analyzer *an, const cs_insn *ci)
     }
     strcpy(ins->mn, nw ? words[nw - 1] : "");
     memcpy(ins->raw, ci->bytes, ci->size < 16 ? ci->size : 16);
-    /* f'{mnemonic} {op_str}'.strip() */
     char text[256];
     snprintf(text, sizeof text, "%s %s", ci->mnemonic, ci->op_str);
     char *s = text, *e = text + strlen(text);
@@ -497,7 +496,7 @@ static Table *find_table(Analyzer *an, const Explore *x, const Insn *ins, uint32
      * table), so zeros are skipped; the table ends before the first slot
      * that is neither, and trailing zeros do not belong to it. */
     U32Vec targets = {0};
-    U32Vec nulls = {0};         /* positions holding None */
+    U32Vec nulls = {0};         /* positions holding zero */
     int64_t last = -1;
     for (int64_t n = 0; n < 4096; n++) {
         uint32_t ea = tbl + (uint32_t)(4 * n);

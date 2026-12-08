@@ -284,7 +284,6 @@ static Body *build_body(Program *p, uint32_t F)
             if (!map_has(&seen, internal->v[i]) && map_has(p->insns, internal->v[i]))
                 vec_push(&work, internal->v[i]);
     }
-    /* sorted(x for x in seen if x in insns) */
     b->addrs = xmalloc((seen.n + 1) * sizeof *b->addrs);
     for (size_t i = 0; i < seen.cap; i++)
         if (seen.state[i] == 1 && map_has(p->insns, seen.keys[i]))
@@ -1928,7 +1927,6 @@ char *prog_generate(Program *p, uint32_t entry, int *unimpl)
     free(nouts);
     char *res = astrdup(out.s);
     buf_free(&out);
-    /* code.count('rt_unimpl(') */
     for (const char *q = res; (q = strstr(q, "rt_unimpl(")); q++)
         (*unimpl)++;
     return res;
