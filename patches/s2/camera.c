@@ -18,6 +18,7 @@
  * let go over another window does not keep scrolling. */
 #include "features.h"
 #include "host.h"
+#include "patchlist.h"
 
 typedef struct {
     int game;       /* code in the game's key event */
@@ -46,7 +47,7 @@ static double drag_rest_x, drag_rest_y;
 
 bool camera_key(uint32_t game, int key)
 {
-    if (!settings_get("camera_keys", 1))
+    if (!patch_on(P_CAMERA_KEYS))
         return false;
     int code = key & 0x7f;
     for (int i = 0; i < NKEYS; i++) {
@@ -79,7 +80,7 @@ void camera_frame(uint32_t window, double per_map, bool inside)
         if (dt > 0.05)
             dt = 0.05;
         int dx = 0, dy = 0;
-        bool on = settings_get("camera_keys", 1);
+        bool on = patch_on(P_CAMERA_KEYS);
         for (int i = 0; i < NKEYS; i++) {
             if (down[i] && on && input_key_held(keys[i].host)) {
                 dx += keys[i].dx;
@@ -89,7 +90,7 @@ void camera_frame(uint32_t window, double per_map, bool inside)
             }
         }
         if (dx || dy) {
-            int k = settings_get("camera_speed", 2) - 1;
+            int k = patch_get(P_CAMERA_SPEED) - 1;
             double step = speeds[k < 0 ? 0 : k > 2 ? 2 : k] * dt * per_map;
             rest_x += dx * step;
             rest_y += dy * step;
@@ -104,7 +105,7 @@ void camera_frame(uint32_t window, double per_map, bool inside)
     }
 
     int px, py, buttons = input_mouse_buttons();
-    bool grab = ((buttons & 4) && settings_get("middle_drag", 1)) || ((buttons & 2) && input_drag_board());
+    bool grab = ((buttons & 4) && patch_on(P_MIDDLE_DRAG)) || ((buttons & 2) && input_drag_board());
     if (!grab || !input_host_pointer(&px, &py)) {
         drag = false;
     } else if (!drag) {

@@ -34,7 +34,7 @@ void speed_after_key(int key, int before)
         if (steps[i] == before)
             next = steps[i + 1];
     speed_apply(next);
-    settings_set("speed", next);
+    settings_set(patch_defs[P_SPEED_START].key, next);
 }
 
 /* The patch or its starting speed changed on the Patches page, or the
