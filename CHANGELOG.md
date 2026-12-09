@@ -4,6 +4,18 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.2.7 (2026-12-09)
+
+- The launcher, the overlay and ReSettlered II's pages in the game speak
+  Italian (#20).
+- All three follow one language: the one you choose in the language
+  window, else the first of your system's preferred languages they speak.
+- A GitHub button on the launcher's main page opens the project's page.
+- Releases show their version before the revision, in the launcher and on
+  the game's main menu: `v1.2.7 (c1188f8)`.
+- `LEGAL.md` says what must never be shared and whom rights holders write
+  to.
+
 ## v1.2.6 (2026-12-09)
 
 - Press X to toggle building status. S still scrolls the map when keyboard
