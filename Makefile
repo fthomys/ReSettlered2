@@ -53,13 +53,20 @@ RT_SRCS := $(filter-out runtime/host_win32.c,$(RT_SRCS))
 LIBS := $(SDL_LIBS) -lm -lpthread
 endif
 
-GAME_EXE := $(firstword $(wildcard $(GAME)/S2.EXE $(GAME)/s2.exe $(GAME)/S2.exe))
+# The game's folder may hold spaces ("GOG Games"), at which make splits
+# words, so S2.EXE is looked up by the shell, as an absolute path, and
+# escaped where it is a prerequisite. GEN and BUILD hold make's own
+# targets and must not.
+GAME_EXE := $(shell for f in S2.EXE s2.exe S2.exe; do \
+    test -f "$(GAME)/$$f" && { echo "$$(cd "$(GAME)" && pwd)/$$f"; break; }; done)
+space := $(subst ,, )
+GAME_EXE_DEP := $(subst $(space),\$(space),$(GAME_EXE))
 
 # module_static.c links gen/ in; module_tcc.c compiles it at start, and
 # the launcher window (launcher.c and the files after it) copies the game
 # into the data folder for it (install.c)
 LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c runtime/launcher_de.c \
-    runtime/launcher_en.c runtime/lbm.c runtime/update.c
+    runtime/launcher_en.c runtime/lbm.c runtime/net.c runtime/soundfont.c runtime/update.c
 RT_SRCS := $(filter-out $(LAUNCHER_SRCS),$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 
@@ -145,13 +152,13 @@ $(BUILD)/maps/%: maps/%
 # be older than gen/, so its date alone would not trigger a new recompile.
 GAME_STAMP := $(GEN)/game.path
 $(GAME_STAMP): FORCE
-	@mkdir -p $(GEN)
-	@echo '$(abspath $(GAME_EXE))' | cmp -s - $@ || echo '$(abspath $(GAME_EXE))' > $@
+	@mkdir -p "$(GEN)"
+	@echo '$(GAME_EXE)' | cmp -s - $@ || echo '$(GAME_EXE)' > $@
 
 # Rebuilding files.mk makes GNU make restart with the new source list.
-$(GEN)/files.mk: $(RECOMP) $(wildcard config/*.json) $(GAME_EXE) $(GAME_STAMP)
+$(GEN)/files.mk: $(RECOMP) $(wildcard config/*.json) $(GAME_EXE_DEP) $(GAME_STAMP)
 	@test -n "$(GAME_EXE)" || { echo "No S2.EXE in GAME=$(GAME). Run: make GAME=/path/to/settlers2"; exit 1; }
-	$(RECOMP) $(GAME) -o $(GEN)
+	$(RECOMP) "$(GAME)" -o "$(GEN)"
 
 # The recompiler (recomp/, with Capstone 5.0.9 for x86) runs on the build
 # machine; the launcher will carry the same code.
@@ -174,7 +181,7 @@ tcc: $(TCC_BIN) $(TCC_STAMP) $(MAP_OUT) $(SDL_DLL)
 # The package for players of this system (tools/package.sh), in dist/
 VERSION ?= $(REV)
 dist: tcc
-	tools/package.sh $(VERSION) dist
+	tools/package.sh "$(VERSION)" dist
 
 # The game module gcc builds on Linux (module_tcc.c) takes the runtime from
 # the program, where dlopen finds it only in the dynamic symbol table; on
@@ -250,17 +257,17 @@ $(BUILD)/gen/%.o: $(GEN)/%.c | $(BUILD)/gen
 
 $(BUILD)/mods/%.o: mods/%.c $(GEN)/files.mk
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(WARN) -I$(GEN) $(if $(PATCH_ADDR),-I$(PATCH_ADDR)) -c -o $@ $<
+	$(CC) $(CFLAGS) $(WARN) -I"$(GEN)" $(if $(PATCH_ADDR),-I"$(PATCH_ADDR)") -c -o $@ $<
 
 $(BUILD)/patches/%.o: patches/%.c $(GEN)/files.mk
 	@mkdir -p $(dir $@)
-	$(CC) $(CFLAGS) $(WARN) -I$(GEN) $(if $(PATCH_ADDR),-I$(PATCH_ADDR)) -c -o $@ $<
+	$(CC) $(CFLAGS) $(WARN) -I"$(GEN)" $(if $(PATCH_ADDR),-I"$(PATCH_ADDR)") -c -o $@ $<
 
 $(OPL_OBJ): third_party/nuked-opl3/opl3.c | $(BUILD)/third_party
 	$(CC) $(CFLAGS) -w -c -o $@ $<
 
 $(BUILD)/gen/imagedata.o: $(GEN)/imagedata.S $(GEN)/image.bin | $(BUILD)/gen
-	$(CC) -c -Wa,-I$(GEN) -o $@ $<
+	$(CC) -c "-Wa,-I$(GEN)" -o $@ $<
 
 $(BUILD)/rt $(BUILD)/gen $(BUILD)/third_party:
 	mkdir -p $@
@@ -272,7 +279,7 @@ soundfont:
 	curl -L -o $(SOUNDFONT_DIR)/GeneralUser-GS.sf2 $(SOUNDFONT_URL)
 
 run: all
-	./$(BIN) -g $(GAME)
+	./$(BIN) -g "$(GAME)"
 
 clean:
 	rm -rf $(BUILD)

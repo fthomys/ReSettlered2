@@ -684,7 +684,7 @@ MOD_REPLACE(FN_MAP_DRAW)
     pending += input_take_wheel();
     if (pointer_on_other())
         pending = 0;
-    if (!settings_get("wheel_zoom", 1)) {
+    if (!patch_on(P_WHEEL_ZOOM)) {
         pending = 0;
         if (v->level && v->w > 0)
             apply_wheel(v, -v->level);

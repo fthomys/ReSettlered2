@@ -1,6 +1,6 @@
 # ReSettlered II pages: the Patches page (switches the keyboard camera off,
 # then, scrolled down, seafaring on, which asks first, and its harbour
-# sites off), Einstellungen
+# sites off), Settings
 # and the key overview. Run with --user-dir in a scratch folder, it changes
 # settings.ini.
 3.0 mouse 320 240

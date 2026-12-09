@@ -26,11 +26,6 @@ static uint16_t pit_new_div;
 
 static uint8_t pic_mask[2];
 
-uint64_t host_ticks_us(void)
-{
-    return host_time_us();
-}
-
 static void *timer_thread(void *arg)
 {
     (void)arg;
@@ -70,6 +65,18 @@ void irq_init(void)
         fatal("cannot start timer threads");
 }
 
+/* The BIOS clock at 0x46C: 1800B0h ticks make a day, then it starts at 0
+ * and the byte at 0x470 says midnight passed */
+void bios_tick(void)
+{
+    uint32_t t = RD(BDA_BASE + 0x6C) + 1;
+    if (t >= 0x1800B0) {
+        t = 0;
+        WB(BDA_BASE + 0x70, 1);
+    }
+    WD(BDA_BASE + 0x6C, t);
+}
+
 static void deliver(int irq)
 {
     int vec = irq < 8 ? 8 + irq : 0x70 + irq - 8;
@@ -79,18 +86,13 @@ static void deliver(int irq)
         uint16_t sel;
         call_guest_isr(pm_vector_get(vec, &sel));
     } else if (vec == 8) {
-        /* BIOS tick at 0x46C, then the user timer hook int 1Ch */
-        WD(BDA_BASE + 0x6C, RD(BDA_BASE + 0x6C) + 1);
+        /* the BIOS tick, then the user timer hook int 1Ch */
+        bios_tick();
         if (pm_vector_hooked(0x1C)) {
             uint16_t sel;
             call_guest_isr(pm_vector_get(0x1C, &sel));
         }
     }
-}
-
-void irq_raise(int irq)
-{
-    deliver(irq);
 }
 
 static atomic_bool paused;

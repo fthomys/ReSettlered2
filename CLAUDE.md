@@ -3,7 +3,7 @@
 Static recompiler for Die Siedler II Gold (1.51: German, English and GOG
 `S2.EXE`, Watcom C++ under DOS/4GW): the game's x86 code is translated to C
 before the build and linked with a native SDL3 runtime. Start with
-`docs/README.md`.
+`docs/README.md`; the rules for changes are in `CONTRIBUTING.md`.
 
 @.claude/memory/MEMORY.md
 
@@ -20,17 +20,18 @@ The files linked there are the project memory carried between machines
   `build/`, `*.EXE`, `*.DAT` and the rest in `.gitignore`. Every player
   supplies their own copy. Game directories inside the checkout are named
   `orig*` so git ignores them.
-- Commit only when the owner asks. Commit messages describe the change.
+- Commit only when the owner asks. Commit messages are one line that
+  describes the change.
 - Answer in the owner's language (German or English).
 - Before writing code, comments or docs, load the `antislop` and
-  `antislop-copywriting` skills (mode DURING) if you have them. Comments
-  explain why, not what. No em dashes anywhere.
+  `antislop-copywriting` skills (mode DURING) if you have them, and run the
+  antislop check on every draft before showing or committing it. Comments
+  explain why, not what. No em or en dashes anywhere.
 - Game-specific addresses go into `config/<version>.json` or
   `patches/s2/<version>/addr.h`, never into `runtime/` or the patch code.
   A new address goes into every version's table (map it with
   `tools/addrmap.py`), and patch changes are tested on every version.
-  Addresses in docs and comments are the German 1.51's. New findings
-  about the game go into `docs/game-notes.md`.
+  Addresses in docs and comments are the German 1.51's.
 - `maps/` takes only maps that are free to share (made for the project or
   licensed for it), never the game's own; see `maps/README.md`.
 - Nothing of the game's artwork goes into the repository either; the logo
@@ -42,9 +43,40 @@ The files linked there are the project memory carried between machines
   launcher window's into `runtime/launcher_en.c` and `launcher_de.c`
   (through `tr()`).
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with
-  every change, in the same commit as the change: new features, options,
-  files, findings, decisions and the state in `.claude/memory/`. A change
-  is not done while they describe the old state.
+  every change, in the same commit as the change. A change is not done
+  while they describe the old state.
+
+## Docs
+
+- Everything public is in English: docs, comments, commits, the memory.
+  German appears only as a quote of the game's own German texts, with
+  the English meaning beside it.
+- A page describes how things are now. When something changes, replace
+  the text where it stands; never append a dated note. History is in git:
+  no "owner's wish, date", no test logs, no story of how a bug was found.
+- Every fact lives on one page; other pages link to it.
+- Facts go into tables and lists; prose stays at a few sentences per
+  section. Rough sizes: `README.md` about 200 lines, a page in `docs/`
+  about 250 (`game-notes.md` excepted).
+- `README.md` is for players: the header with logo, badges, download
+  buttons and links, then features, quick start, common problems, where
+  the files are, reporting problems. Building, options and internals go
+  into `docs/`.
+- `docs/roadmap.md` is the checklist of what is planned: `[ ]` open, `[x]`
+  done in one line, ticked in the commit that finishes it.
+- `CHANGELOG.md` gets a section in the commit before each release tag:
+  what changed for players, from `git log <last tag>..HEAD`.
+- `CREDITS.md` lists third-party code and what the packages bring;
+  `PRIVACY.md` says when the program goes online and what it sends. Both
+  change with the code they describe.
+- `docs/game-notes.md` holds what is known about the game and is needed
+  again: addresses, structures, formats, how a system of the game works,
+  the game's own bugs. Not every change goes there: not what our patches
+  do (that is the code and `docs/patches.md`), not test runs, not dates.
+  A finding goes in once, in its section, and is corrected there.
+- `.claude/memory/` stays short: one fact per file, only what the docs and
+  the code do not say (the owner's decisions with their reasons, how they
+  want the work done).
 
 ## Commands
 

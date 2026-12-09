@@ -2,6 +2,7 @@ package io.github.fthomys.resettlered;
 
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.DocumentsContract;
@@ -20,7 +21,7 @@ import org.libsdl.app.SDLActivity;
 /* SDL runs the launcher window and the game. This class hands over a
  * command line, which an app does not have, and picks the game folder,
  * which SDL's dialogs cannot do on Android, and fetches the update check's
- * answer from GitHub. Test runs pass a command line:
+ * answer from GitHub. Test runs of a debug build pass a command line:
  *   adb shell am start -n io.github.fthomys.resettlered/.ResettleredActivity \
  *       --esa args --install,/data/user/0/io.github.fthomys.resettlered/files/import
  */
@@ -28,9 +29,13 @@ public class ResettleredActivity extends SDLActivity {
     private static final String TAG = "ReSettlered";
     private static final int PICK_GAME = 0x5232;
 
+    /* The activity is exported, so any app can start it with extras;
+     * options such as --user-dir, --script or --gen would let it write
+     * into the app's data or have TinyCC compile its code. */
     @Override
     protected String[] getArguments() {
-        String[] args = getIntent().getStringArrayExtra("args");
+        boolean debuggable = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        String[] args = debuggable ? getIntent().getStringArrayExtra("args") : null;
         return args != null ? args : new String[0];
     }
 

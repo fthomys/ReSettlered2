@@ -193,8 +193,6 @@ void le_load(LEFile *le, const uint8_t *raw, size_t size, uint32_t delta)
                 f->src = obj->base + page_off + (uint32_t)(int32_t)so;
                 f->kind = kind;
                 f->target = le->objects[tobj - 1].base + toff;
-                f->target_obj = (int)tobj;
-                f->target_off = toff;
             }
         }
     }
@@ -215,12 +213,6 @@ size_t le_read(LEFile *le, uint32_t addr, uint8_t *out, size_t n)
         n = avail;
     memcpy(out, o->data + off, n);
     return n;
-}
-
-static int cmp_u32(const void *a, const void *b)
-{
-    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
-    return x < y ? -1 : x > y;
 }
 
 /* Move [lo, hi) to a new object at new_base with room to grow (le.py's

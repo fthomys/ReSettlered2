@@ -52,16 +52,6 @@ static int playing = -1;
 static size_t pos;
 static float gain;
 
-static uint16_t le16(const uint8_t *p)
-{
-    return (uint16_t)(p[0] | p[1] << 8);
-}
-
-static uint32_t le32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
-
 static void path_of(int k, char *out, size_t outsz)
 {
     const char *dir = user_dir();
@@ -191,11 +181,7 @@ bool dsmusic_open(void)
         WARN("cannot open audio for the DS music: %s", SDL_GetError());
         return false;
     }
-    if (opt_wav) {
-        char wpath[1024];
-        snprintf(wpath, sizeof wpath, "%s.music.wav", opt_wav);
-        wav = wav_open(wpath, pieces[PIECE_MENU].rate, 1, 16);
-    }
+    wav = wav_open_music(pieces[PIECE_MENU].rate, 1);
     SDL_ResumeAudioStreamDevice(stream);
     INFO("music: Die Siedler DS");
     return true;

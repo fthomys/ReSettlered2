@@ -23,21 +23,8 @@ class LEObject:
         return bool(self.flags & 0x0004)
 
     @property
-    def is_32bit(self):
-        return bool(self.flags & 0x2000)
-
-    @property
     def end(self):
         return self.base + self.vsize
-
-    def describe(self):
-        f = []
-        if self.flags & 1: f.append('R')
-        if self.flags & 2: f.append('W')
-        if self.flags & 4: f.append('X')
-        if self.flags & 0x2000: f.append('32')
-        else: f.append('16')
-        return f"obj{self.index} base={self.base:#010x} size={self.vsize:#x} flags={self.flags:#06x} [{' '.join(f)}]"
 
 
 @dataclass
@@ -45,8 +32,7 @@ class Fixup:
     src: int            # linear address of the patched bytes
     kind: int           # source type (low nibble)
     target: int         # linear target address (object base + offset)
-    target_obj: int
-    target_off: int
+    target_obj: int     # 1-based; addrmap.py matches fixups by it
 
 
 class LEFile:
@@ -157,102 +143,33 @@ class LEFile:
                 tgt_obj = self.objects[tobj - 1]
                 for so in srcoffs:
                     src = obj.base + page_off + so
-                    self.fixups.append(Fixup(src, kind, tgt_obj.base + toff, tobj, toff))
+                    self.fixups.append(Fixup(src, kind, tgt_obj.base + toff, tobj))
 
     def _apply_fixups(self):
         for fx in self.fixups:
             self._apply_one(fx)
 
     def _apply_one(self, fx):
-        if True:
-            obj = self.object_at(fx.src)
-            if obj is None:
-                return
-            off = fx.src - obj.base
-            if fx.kind == 7:      # 32-bit offset
-                if off + 4 <= obj.vsize:
-                    struct.pack_into('<I', obj.data, off, fx.target & 0xFFFFFFFF)
-            elif fx.kind == 8:    # 32-bit self-relative
-                if off + 4 <= obj.vsize:
-                    struct.pack_into('<I', obj.data, off, (fx.target - (fx.src + 4)) & 0xFFFFFFFF)
-            elif fx.kind == 5:    # 16-bit offset
-                if off + 2 <= obj.vsize:
-                    struct.pack_into('<H', obj.data, off, fx.target & 0xFFFF)
-            elif fx.kind == 2:    # 16-bit selector: patched by runtime (flat selector)
-                pass
-            elif fx.kind == 6:    # 16:32 pointer
-                if off + 4 <= obj.vsize:
-                    struct.pack_into('<I', obj.data, off, fx.target & 0xFFFFFFFF)
-            else:
-                pass
-
-    def relocate_range(self, lo, hi, scale, new_base, split=False):
-        """Move [lo, hi) to a new object at new_base with room to grow.
-
-        The range keeps its contents and its alignment modulo 64 and gets
-        `scale` times its size. With split=True it is first cut at every
-        address the program references and each piece grows separately.
-        All relocations into the range are retargeted, so the program uses
-        the larger copy everywhere. Returns the new object.
-        """
-        if split:
-            cuts = sorted({lo} | {f.target for f in self.fixups if lo <= f.target < hi})
-            pieces = [(a, b) for a, b in zip(cuts, cuts[1:] + [hi])]
-        else:
-            pieces = [(lo, hi)]
-        mapping = []
-        cur = new_base
-        data = bytearray()
-        for a, b in pieces:
-            cur += (a - cur) % 64            # same alignment as before
-            size = (b - a) * scale
-            mapping.append((a, b, cur))
-            data += bytes(cur - new_base - len(data))
-            data += self.read(a, b - a) + bytes(size - (b - a))
-            cur += size
-        obj = LEObject(len(self.objects) + 1, len(data), new_base, 0x2043, 0, 0, bytearray(data))
-        self.objects.append(obj)
-        moved = 0
-        for fx in self.fixups:
-            for a, b, n in mapping:
-                if a <= fx.target < b:
-                    fx.target = n + (fx.target - a)
-                    self._apply_one(fx)
-                    moved += 1
-                    break
-        return obj, len(pieces), moved
+        obj = self.object_at(fx.src)
+        if obj is None:
+            return
+        off = fx.src - obj.base
+        if fx.kind == 7:      # 32-bit offset
+            if off + 4 <= obj.vsize:
+                struct.pack_into('<I', obj.data, off, fx.target & 0xFFFFFFFF)
+        elif fx.kind == 8:    # 32-bit self-relative
+            if off + 4 <= obj.vsize:
+                struct.pack_into('<I', obj.data, off, (fx.target - (fx.src + 4)) & 0xFFFFFFFF)
+        elif fx.kind == 5:    # 16-bit offset
+            if off + 2 <= obj.vsize:
+                struct.pack_into('<H', obj.data, off, fx.target & 0xFFFF)
+        elif fx.kind == 6:    # 16:32 pointer
+            if off + 4 <= obj.vsize:
+                struct.pack_into('<I', obj.data, off, fx.target & 0xFFFFFFFF)
+        # kind 2, a 16-bit selector, keeps its value: the runtime is flat
 
     def object_at(self, addr):
         for o in self.objects:
             if o.base <= addr < o.base + max(o.vsize, 1):
                 return o
         return None
-
-    @property
-    def entry(self):
-        return self.objects[self.eip_obj - 1].base + self.eip_off
-
-    @property
-    def initial_esp(self):
-        return self.objects[self.esp_obj - 1].base + self.esp_off
-
-    def read(self, addr, n):
-        o = self.object_at(addr)
-        off = addr - o.base
-        return bytes(o.data[off:off + n])
-
-    def u32(self, addr):
-        return struct.unpack('<I', self.read(addr, 4))[0]
-
-
-if __name__ == '__main__':
-    import sys, collections
-    le = LEFile(sys.argv[1])
-    print(f'LE header at {le.le_off:#x}, pages={le.num_pages} pagesize={le.page_size:#x}')
-    print(f'entry={le.entry:#010x} esp={le.initial_esp:#010x} autods=obj{le.auto_ds_obj} imports={le.num_imports}')
-    for o in le.objects:
-        print('  ' + o.describe())
-    kinds = collections.Counter(f.kind for f in le.fixups)
-    print('fixups:', len(le.fixups), dict(kinds))
-    pairs = collections.Counter((le.object_at(f.src).index if le.object_at(f.src) else 0, f.target_obj) for f in le.fixups)
-    print('src->tgt object pairs:', dict(pairs))

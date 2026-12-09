@@ -19,16 +19,8 @@ static const char *const JUNK[] = {"arpl", "bound", "into", "insb", "insw", "ins
                                    "cmc", "lds", "verr", "lar", "lsl", "enter_bad", NULL};
 static const uint32_t PLAUSIBLE_INTS[] = {0x03, 0x10, 0x15, 0x16, 0x1a, 0x21, 0x2f, 0x31, 0x33, 0x386};
 
-static bool in_list(const char *const *list, const char *s)
-{
-    for (; *list; list++)
-        if (!strcmp(*list, s))
-            return true;
-    return false;
-}
-
-bool is_jcc(const char *mn) { return in_list(JCC, mn); }
-bool is_loop(const char *mn) { return in_list(LOOPS, mn); }
+bool is_jcc(const char *mn) { return str_in(mn, JCC); }
+bool is_loop(const char *mn) { return str_in(mn, LOOPS); }
 
 static Insn none_insn;          /* decode cache entry for "not decodable" */
 #define NONE_INSN (&none_insn)
@@ -134,20 +126,13 @@ static bool img_straddles(const Image *img, uint32_t a, uint32_t e)
     return false;
 }
 
-static int cmp_u32(const void *a, const void *b)
-{
-    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
-    return x < y ? -1 : x > y;
-}
-
 static void image_init(Image *img, LEFile *le)
 {
     memset(img, 0, sizeof *img);
-    img->le = le;
     img->nobjs = le->nobj;
     img->objs = xmalloc((size_t)le->nobj * sizeof *img->objs);
     for (int i = 0; i < le->nobj; i++) {
-        /* stable insertion by base, like Python's sorted */
+        /* by base; objects with the same base keep their file order */
         int j = i;
         while (j > 0 && img->objs[j - 1]->base > le->objects[i].base) {
             img->objs[j] = img->objs[j - 1];
@@ -232,12 +217,10 @@ static Insn *make_insn(Analyzer *an, const cs_insn *ci)
             ins->rep = REP_REP;
         else if (!strcmp(words[i], "repne") || !strcmp(words[i], "repnz"))
             ins->rep = REP_REPNE;
-        else if (!strcmp(words[i], "lock"))
-            ins->lock = true;
+        /* lock changes nothing: the guest has one thread */
     }
     strcpy(ins->mn, nw ? words[nw - 1] : "");
     memcpy(ins->raw, ci->bytes, ci->size < 16 ? ci->size : 16);
-    /* f'{mnemonic} {op_str}'.strip() */
     char text[256];
     snprintf(text, sizeof text, "%s %s", ci->mnemonic, ci->op_str);
     char *s = text, *e = text + strlen(text);
@@ -390,7 +373,7 @@ static bool bad_abs(const Analyzer *an, const Insn *ins)
 
 static bool looks_junk(const Insn *ins)
 {
-    if (in_list(JUNK, ins->mn))
+    if (str_in(ins->mn, JUNK))
         return true;
     if (ins->mn[0] == '.' || !strcmp(ins->mn, "(bad)"))
         return true;
@@ -499,7 +482,7 @@ static Table *find_table(Analyzer *an, const Explore *x, const Insn *ins, uint32
      * table), so zeros are skipped; the table ends before the first slot
      * that is neither, and trailing zeros do not belong to it. */
     U32Vec targets = {0};
-    U32Vec nulls = {0};         /* positions holding None */
+    U32Vec nulls = {0};         /* positions holding zero */
     int64_t last = -1;
     for (int64_t n = 0; n < 4096; n++) {
         uint32_t ea = tbl + (uint32_t)(4 * n);

@@ -36,13 +36,13 @@ typedef struct {
  * calligraphic strokes of a book face, readable in long German lines.
  * Titles in the blackletter of the logo and of the game's own title. */
 static Font fonts[FONT_COUNT] = {
-    [FONT_BODY] = {font_alegreya_regular, 19},
-    [FONT_SMALL] = {font_alegreya_regular, 15.5f},
-    [FONT_BUTTON] = {font_alegreya_bold, 18},
-    [FONT_PAGE] = {font_unifraktur, 34},
-    [FONT_PAGE_NUMERAL] = {font_cinzel, 30},
-    [FONT_TITLE] = {font_unifraktur, 58},
-    [FONT_NUMERAL] = {font_cinzel, 54},
+    [FONT_BODY] = {.ttf = font_alegreya_regular, .size = 19},
+    [FONT_SMALL] = {.ttf = font_alegreya_regular, .size = 15.5f},
+    [FONT_BUTTON] = {.ttf = font_alegreya_bold, .size = 18},
+    [FONT_PAGE] = {.ttf = font_unifraktur, .size = 34},
+    [FONT_PAGE_NUMERAL] = {.ttf = font_cinzel, .size = 30},
+    [FONT_TITLE] = {.ttf = font_unifraktur, .size = 58},
+    [FONT_NUMERAL] = {.ttf = font_cinzel, .size = 54},
 };
 
 static SDL_Window *window;
@@ -1036,21 +1036,48 @@ float ui_frame_textured(float x, float y, float w, float h, const char *title)
     return frame_draw(x, y, w, h, title, true);
 }
 
+/* What the pointer and the keys did to a control in [x0, x1) x [y0, y1):
+ * its focus number (-1 when blocked or disabled), the pointer over it,
+ * held down on it, and a click or Enter that activates it, which no other
+ * control then gets. */
+typedef struct {
+    int id;
+    bool hover, pressed, hit;
+} Control;
+
+static Control control(float x0, float y0, float x1, float y1)
+{
+#define IN(px, py) ((px) >= x0 && (px) < x1 && (py) >= y0 && (py) < y1)
+    bool dead = blocked || disabled;
+    Control c = {dead ? -1 : nbuttons++, false, false, false};
+    c.hover = !dead && IN(mouse_x, mouse_y) && IN_CLIP(mouse_x, mouse_y);
+    c.pressed = c.hover && held && IN(down_x, down_y) && !drag_claimed;
+    c.hit = !dead && ((released && !click_taken && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) &&
+                       IN_CLIP(up_x, up_y)) ||
+                      activated == c.id);
+#undef IN
+    if (c.hit)
+        click_taken = true;
+    if (c.hover)
+        over_button = true;
+    return c;
+}
+
+/* the gold frame around the control the keys reach */
+static void focus_ring(SDL_FRect r, float p)
+{
+    SDL_FRect ring = inset(r, -2 * p);
+    UiColor gold = UI_GOLD;
+    fill((SDL_FRect){ring.x, ring.y, ring.w, p}, gold);
+    fill((SDL_FRect){ring.x, ring.y + ring.h - p, ring.w, p}, gold);
+    fill((SDL_FRect){ring.x, ring.y, p, ring.h}, gold);
+    fill((SDL_FRect){ring.x + ring.w - p, ring.y, p, ring.h}, gold);
+}
+
 bool ui_button(float x, float y, float w, float h, const char *label, UiButtonStyle style)
 {
-#define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y && (py) < y + h)
-    bool dead = blocked || disabled;
-    int id = dead ? -1 : nbuttons++;
-    bool hover = !dead && IN(mouse_x, mouse_y) && IN_CLIP(mouse_x, mouse_y);
-    bool pressed = hover && held && IN(down_x, down_y) && !drag_claimed;
-    bool hit = !dead && ((released && !click_taken && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) &&
-                          IN_CLIP(up_x, up_y)) ||
-                         activated == id);
-#undef IN
-    if (hit)
-        click_taken = true;
-    if (hover)
-        over_button = true;
+    Control c = control(x, y, x + w, y + h);
+    bool hover = c.hover, pressed = c.pressed;
 
     /* the game's button: a grey line, a light stone and a black edge, a
      * mottled face, letters from yellow to orange; pressed, the edges swap */
@@ -1078,15 +1105,9 @@ bool ui_button(float x, float y, float w, float h, const char *label, UiButtonSt
     else
         gold_run(ft, tx, base, label, false);
 
-    if (show_focus && focus == id) {
-        SDL_FRect ring = inset(r, -2 * p);
-        UiColor gold = UI_GOLD;
-        fill((SDL_FRect){ring.x, ring.y, ring.w, p}, gold);
-        fill((SDL_FRect){ring.x, ring.y + ring.h - p, ring.w, p}, gold);
-        fill((SDL_FRect){ring.x, ring.y, p, ring.h}, gold);
-        fill((SDL_FRect){ring.x + ring.w - p, ring.y, p, ring.h}, gold);
-    }
-    return hit;
+    if (show_focus && focus == c.id)
+        focus_ring(r, p);
+    return c.hit;
 }
 
 bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
@@ -1097,19 +1118,9 @@ bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
     /* a finger needs more than the line: on a phone the tick takes taps
      * from 10 design pixels above and below it too */
     float pad = compact ? 10 : 0;
-#define IN(px, py) ((px) >= x && (px) < x + w && (py) >= y - pad && (py) < y + h + pad)
-    bool dead = blocked || disabled;
-    int id = dead ? -1 : nbuttons++;
-    bool hover = !dead && IN(mouse_x, mouse_y) && IN_CLIP(mouse_x, mouse_y);
-    bool hit = !dead && ((released && !click_taken && !drag_claimed && IN(down_x, down_y) && IN(up_x, up_y) &&
-                          IN_CLIP(up_x, up_y)) ||
-                         activated == id);
-#undef IN
-    if (hit)
-        click_taken = true;
-    if (hover)
-        over_button = true;
-    if (hit)
+    Control c = control(x, y - pad, x + w, y + h + pad);
+    bool hover = c.hover;
+    if (c.hit)
         *on = !*on;
     float by = y + (h - box) / 2;
     SDL_FRect r = rect(x, by, box, box);
@@ -1122,15 +1133,9 @@ bool ui_checkbox(float x, float y, float w, const char *label, bool *on)
     else if (hover)
         fill(inset(inside, 2 * p), (UiColor){0xff, 0xbe, 0x30, 0x40});
     ui_text(FONT_BODY, x + box + 10, y + (h - lh) / 2, disabled ? UI_MUTED : UI_TEXT, label);
-    if (show_focus && focus == id) {
-        SDL_FRect ring = inset(r, -2 * p);
-        UiColor gold = UI_GOLD;
-        fill((SDL_FRect){ring.x, ring.y, ring.w, p}, gold);
-        fill((SDL_FRect){ring.x, ring.y + ring.h - p, ring.w, p}, gold);
-        fill((SDL_FRect){ring.x, ring.y, p, ring.h}, gold);
-        fill((SDL_FRect){ring.x + ring.w - p, ring.y, p, ring.h}, gold);
-    }
-    return hit;
+    if (show_focus && focus == c.id)
+        focus_ring(r, p);
+    return c.hit;
 }
 
 void ui_progress(float x, float y, float w, float h, float fraction)

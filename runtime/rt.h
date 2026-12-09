@@ -130,7 +130,11 @@ uint32_t pm_vector_get(int n, uint16_t *sel);
 bool pm_vector_hooked(int n);
 void pm_vector_set(int n, uint16_t sel, uint32_t off);
 uint32_t rm_vector_get(int n);   /* seg << 16 | off */
-uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg);
+uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg, uint16_t *sel);
+uint32_t dosmem_largest(void);
+int dosmem_find(uint16_t id, bool rm);  /* by selector, or by segment in real mode */
+void dosmem_free(int block);
+bool dosmem_resize(int block, uint32_t paras, uint32_t *most);
 void dpmi_call_rm_int(int n, uint32_t regs_addr);
 /* True if [addr, addr + size) lies inside an active committed DPMI heap block */
 bool dpmi_in_heap(uint32_t addr, uint32_t size);
@@ -149,6 +153,16 @@ void dos_mount(const char *path, const char *host);
 int dos_count(const char *dir, const char *pattern);
 /* n bytes of DOS text (code page 437) as UTF-8, cut to fit outsz */
 void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz);
+
+/* little-endian numbers in a file read into memory (the DS image) */
+static inline uint16_t le16(const uint8_t *p)
+{
+    return (uint16_t)(p[0] | p[1] << 8);
+}
+static inline uint32_t le32(const uint8_t *p)
+{
+    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
+}
 
 /* runtime/dsmaps.c: copies the maps of a Die Siedler DS cartridge image
  * into out_dir and lists them on stdout and in the log. Returns how many
@@ -303,12 +317,11 @@ uint8_t pit_port_in(uint16_t port);
 void pit_port_out(uint16_t port, uint8_t v);
 uint8_t pic_port_in(uint16_t port);
 void pic_port_out(uint16_t port, uint8_t v);
-void irq_raise(int irq);
+void bios_tick(void);
 /* holds the guest thread still (any thread), for a phone app in the
  * background */
 void rt_pause(bool on);
 extern volatile int in_isr;
-uint64_t host_ticks_us(void);
 
 /* platform_sdl.c (main thread side) */
 typedef struct {

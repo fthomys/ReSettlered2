@@ -132,6 +132,15 @@ void sound_init(void)
     memcpy(MEM + SND_LIN + DIG_DDT, dig_ddt, sizeof dig_ddt);
 }
 
+Wav *wav_open_music(int rate, int channels)
+{
+    if (!opt_wav)
+        return NULL;
+    char path[1024];
+    snprintf(path, sizeof path, "%s.music.wav", opt_wav);
+    return wav_open(path, rate, channels, 16);
+}
+
 void music_shutdown(void);
 void opl_shutdown(void);
 

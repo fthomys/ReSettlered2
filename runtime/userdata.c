@@ -11,10 +11,13 @@
  * says what that is (game->save_dir, game->user_files); the game
  * directory is then only read.
  *
- * On the first start the save directory is filled from the game's own, so
+ * A save directory that is new or empty is filled from the game's own, so
  * existing saved games and the campaign progress come along; GOG's
  * installer keeps that folder elsewhere, hence a list of places. The
- * game directory keeps its copy. */
+ * game directory keeps its copy. Empty counts as new because the
+ * launcher's button for the saved games creates the folder, and a player
+ * may press it before the game ever started: the game then found no
+ * MISSION.DAT and stopped at every start. */
 #include <stdio.h>
 #include <string.h>
 
@@ -126,6 +129,24 @@ static void fill_save_dir(const char *save)
     WARN("no save directory in the game directory to fill %s from", save);
 }
 
+/* Not every copy has a save directory to fill from: Heroic keeps GOG's in
+ * its own config folder, not in the game's. The files the game cannot
+ * start without are then written with their initial content (config
+ * "save_defaults"). */
+static void write_save_defaults(void)
+{
+    for (const char *const *p = game->save_defaults; p && p[0] && p[1]; p += 2) {
+        char dos[256], host[1536];
+        snprintf(dos, sizeof dos, "%s\\%s", game->save_dir, p[0]);
+        if (dos_to_host(dos, host, sizeof host, true))
+            continue;
+        if (dos_to_host(dos, host, sizeof host, false) && SDL_SaveFile(host, p[1], strlen(p[1])))
+            INFO("wrote %s with its initial content", host);
+        else
+            WARN("cannot write %s: %s", dos, SDL_GetError());
+    }
+}
+
 void user_data_init(void)
 {
     if (!game->user_dir[0])
@@ -145,14 +166,16 @@ void user_data_init(void)
         char save[1536];
         snprintf(save, sizeof save, "%s/%s", dir, game->save_dir);
         SDL_PathInfo info;
-        if (!SDL_GetPathInfo(save, &info)) {
-            if (!SDL_CreateDirectory(save)) {
-                WARN("cannot create %s: %s", save, SDL_GetError());
-                return;
-            }
-            fill_save_dir(save);
+        if (!SDL_GetPathInfo(save, &info) && !SDL_CreateDirectory(save)) {
+            WARN("cannot create %s: %s", save, SDL_GetError());
+            return;
         }
+        bool used = false;
+        SDL_EnumerateDirectory(save, found_entry, &used);
+        if (!used)
+            fill_save_dir(save);
         dos_mount(game->save_dir, save);
+        write_save_defaults();
     }
     for (const char *const *f = game->user_files; *f; f++) {
         const char *name = strrchr(*f, '\\');

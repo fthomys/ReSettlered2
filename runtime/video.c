@@ -68,7 +68,6 @@ static uint8_t dac_write_idx, dac_read_idx, dac_comp, dac_read_comp;
 static uint32_t pal32[256];
 static uint32_t pal_gen = 1;
 static bool map_cache_valid;
-static bool frame_dirty = true;
 static uint64_t last_present;
 
 static void pal_update(int i)
@@ -494,7 +493,6 @@ static void set_mode(uint16_t mode, bool clear)
     map_layer.pixels = 0;
     map_cache_valid = false;
     platform_frame_map(NULL);
-    frame_dirty = true;
     INFO("video mode %#x: %dx%d%s%s", cur_mode, scr_w, scr_h, graphics ? "" : " (text)",
          lfb_mode ? " linear" : "");
     char title[96];
@@ -533,7 +531,6 @@ void video_frame_tick(void)
     if (!map_layer.pixels)
         platform_frame_map(NULL);
     platform_submit_frame(src, scr_w, scr_h, scr_pitch, pal32);
-    frame_dirty = false;
 }
 
 /* Vertical retrace is derived from the host clock at 70 Hz for mode 13h

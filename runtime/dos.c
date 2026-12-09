@@ -853,19 +853,25 @@ void dos_int21(Regs *r)
         break;
     }
     case 0x48: {
-        uint16_t seg;
-        uint32_t a = dosmem_alloc(R_BX(r), &seg);
-        if (!a) {
-            set_bx(r, 0);
+        uint16_t seg, sel;
+        if (!dosmem_alloc(R_BX(r), &seg, &sel)) {
+            set_bx(r, (uint16_t)dosmem_largest());
             set_error(r, 8);
             break;
         }
-        /* DOS/4GW returns a selector in protected mode */
-        set_ax(r, r->rm ? seg : sel_alloc(a, R_BX(r) * 16u - 1));
+        /* DOS/4GW returns the block's selector in protected mode */
+        set_ax(r, r->rm ? seg : sel);
         break;
     }
-    case 0x49:
+    case 0x49: {
+        /* ES holds the selector in protected mode, the segment in real mode */
+        int b = dosmem_find(r->es, r->rm);
+        if (b < 0)
+            set_error(r, 9);
+        else
+            dosmem_free(b);
         break;
+    }
     case 0x4A:
         break;
     case 0x4C:

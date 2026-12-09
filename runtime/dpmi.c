@@ -31,15 +31,30 @@ uint32_t sel_base(uint16_t sel)
     return ldt[i].base;
 }
 
+/* n free descriptors in a row, the first one's selector, or 0 */
+static uint16_t sel_run(unsigned n, uint32_t base, uint32_t limit, uint16_t access)
+{
+    for (unsigned i = 9; n && i + n <= MAX_DESC; i++) {
+        unsigned k = 0;
+        while (k < n && !ldt[i + k].used)
+            k++;
+        if (k < n) {
+            i += k;
+            continue;
+        }
+        for (k = 0; k < n; k++)
+            ldt[i + k] = (Desc){base, limit, access, true};
+        return (uint16_t)(i << 3);
+    }
+    return 0;
+}
+
 static uint16_t sel_new(uint32_t base, uint32_t limit, uint16_t access)
 {
-    for (unsigned i = 9; i < MAX_DESC; i++) {
-        if (!ldt[i].used) {
-            ldt[i] = (Desc){base, limit, access, true};
-            return (uint16_t)(i << 3);
-        }
-    }
-    fatal("out of selectors");
+    uint16_t s = sel_run(1, base, limit, access);
+    if (!s)
+        fatal("out of selectors");
+    return s;
 }
 
 uint16_t sel_alloc(uint32_t base, uint32_t limit)
@@ -113,7 +128,9 @@ typedef struct {
 } DosBlock;
 static DosBlock dosblk[64];
 
-uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg)
+/* The block's address, its real-mode segment and the selector that
+ * covers it; 0 when there is no room. */
+uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg, uint16_t *sel)
 {
     uint32_t at = DOSMEM_START;
     for (;;) {
@@ -132,9 +149,11 @@ uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg)
         return 0;
     for (int i = 0; i < 64; i++) {
         if (!dosblk[i].used) {
-            dosblk[i] = (DosBlock){at, paras, sel_alloc(at, paras * 16 - 1), true};
+            dosblk[i] = (DosBlock){at, paras, sel_alloc(at, paras ? paras * 16 - 1 : 0), true};
             if (seg)
                 *seg = (uint16_t)(at >> 4);
+            if (sel)
+                *sel = dosblk[i].sel;
             memset(MEM + at, 0, paras * 16);
             return at;
         }
@@ -142,15 +161,40 @@ uint32_t dosmem_alloc(uint32_t paras, uint16_t *seg)
     return 0;
 }
 
-static DosBlock *dosblk_by_sel(uint16_t sel)
+int dosmem_find(uint16_t id, bool rm)
 {
     for (int i = 0; i < 64; i++)
-        if (dosblk[i].used && dosblk[i].sel == sel)
-            return &dosblk[i];
-    return NULL;
+        if (dosblk[i].used && (rm ? dosblk[i].start == (uint32_t)id << 4 : dosblk[i].sel == id))
+            return i;
+    return -1;
 }
 
-static uint32_t dosmem_largest(void)
+void dosmem_free(int block)
+{
+    dosblk[block].used = false;
+    ldt[dosblk[block].sel >> 3].used = false;
+}
+
+/* Grows or shrinks the block in place, up to the next block; when it does
+ * not fit, *most is the size it could have. The selector's limit
+ * follows. */
+bool dosmem_resize(int block, uint32_t paras, uint32_t *most)
+{
+    DosBlock *b = &dosblk[block];
+    uint32_t end = DOSMEM_END;
+    for (int i = 0; i < 64; i++)
+        if (i != block && dosblk[i].used && dosblk[i].start > b->start && dosblk[i].start < end)
+            end = dosblk[i].start;
+    if (paras > (end - b->start) / 16) {
+        *most = (end - b->start) / 16;
+        return false;
+    }
+    b->paras = paras;
+    ldt[b->sel >> 3].limit = paras ? paras * 16 - 1 : 0;
+    return true;
+}
+
+uint32_t dosmem_largest(void)
 {
     uint32_t best = 0;
     for (uint32_t at = DOSMEM_START; at < DOSMEM_END; at += 16) {
@@ -188,6 +232,9 @@ static uint32_t heap_top = HEAP_START;
 
 static uint32_t xmem_alloc(uint32_t size)
 {
+    /* rounding up past 4 GiB would make it 0, which any free block fits */
+    if (size > HEAP_END - HEAP_START)
+        return 0;
     size = (size + 0xFFF) & ~0xFFFu;
     for (int i = 0; i < nmemblk; i++) {
         if (!memblk[i].used && memblk[i].size >= size) {
@@ -196,10 +243,12 @@ static uint32_t xmem_alloc(uint32_t size)
             return memblk[i].addr;
         }
     }
-    if (heap_top + size > HEAP_END || nmemblk == 4096)
+    if (size > HEAP_END - heap_top || nmemblk == 4096)
         return 0;
     uint32_t a = heap_top;
-    heap_top += size + 0x1000;   /* guard page between blocks */
+    heap_top += size;
+    /* a guard page between blocks, where there is room for one */
+    heap_top += HEAP_END - heap_top < 0x1000 ? HEAP_END - heap_top : 0x1000;
     mem_commit(a, size);
     memblk[nmemblk++] = (MemBlock){a, size, true};
     return a;
@@ -261,12 +310,11 @@ void dpmi_int31(void)
     uint16_t fn = AX;
     TRACE("dpmi %04x bx=%04x cx=%04x dx=%04x", fn, BX, CX, DX);
     switch (fn) {
-    case 0x0000: {           /* allocate LDT descriptors */
-        uint16_t first = 0;
-        for (unsigned k = 0; k < CX; k++) {
-            uint16_t s = sel_new(0, 0, 0x92);
-            if (k == 0)
-                first = s;
+    case 0x0000: {           /* allocate LDT descriptors, CX of them in a row */
+        uint16_t first = sel_run(CX, 0, 0, 0x92);
+        if (!first) {
+            fail(CX ? 0x8011 : 0x8021);
+            break;
         }
         AX = first;
         ok();
@@ -361,40 +409,34 @@ void dpmi_int31(void)
         break;
     }
     case 0x0100: {           /* allocate DOS memory */
-        uint16_t seg;
-        if (!dosmem_alloc(BX, &seg)) {
+        uint16_t seg, sel;
+        if (!dosmem_alloc(BX, &seg, &sel)) {
             BX = (uint16_t)dosmem_largest();
             fail(0x0008);
             break;
         }
         AX = seg;
-        DX = dosblk_by_sel(0) ? 0 : 0;
-        for (int i = 0; i < 64; i++)
-            if (dosblk[i].used && dosblk[i].start == (uint32_t)seg << 4)
-                DX = dosblk[i].sel;
+        DX = sel;
         ok();
         break;
     }
     case 0x0101: {           /* free DOS memory */
-        DosBlock *b = dosblk_by_sel(DX);
-        if (b) {
-            b->used = false;
-            ldt[b->sel >> 3].used = false;
-        }
+        int b = dosmem_find(DX, false);
+        if (b >= 0)
+            dosmem_free(b);
         ok();
         break;
     }
     case 0x0102: {           /* resize DOS memory */
-        DosBlock *b = dosblk_by_sel(DX);
-        if (!b) {
+        int b = dosmem_find(DX, false);
+        uint32_t most;
+        if (b < 0) {
             fail(0x8022);
-            break;
-        }
-        if (BX <= b->paras || b->start + BX * 16u <= DOSMEM_END) {
-            b->paras = BX;
-            ok();
-        } else {
+        } else if (!dosmem_resize(b, BX, &most)) {
+            BX = (uint16_t)most;
             fail(0x0008);
+        } else {
+            ok();
         }
         break;
     }

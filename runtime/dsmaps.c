@@ -59,16 +59,6 @@ typedef struct {
 static const char *const music_rom[2] = {"data/music/menu.wav", "data/music/game.wav"};
 static const char *const music_file[2] = {"MENU.WAV", "GAME.WAV"};
 
-static uint16_t le16(const uint8_t *p)
-{
-    return (uint16_t)(p[0] | p[1] << 8);
-}
-
-static uint32_t le32(const uint8_t *p)
-{
-    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
-
 /* Lengths come from the image itself; one that reaches past its end
  * would otherwise ask malloc for up to 4 GiB first */
 static uint8_t *rom_read(Rom *r, uint32_t off, uint32_t len)

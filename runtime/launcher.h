@@ -135,6 +135,7 @@ typedef enum {
     T_P_DRAG_BOARD_TOUCH,
     T_P_WHEEL_ZOOM,
     T_P_WHEEL_ZOOM_TOUCH,
+    T_P_POINTER_STAYS,
     T_P_SMOOTH_SCROLL,
     T_P_SMOOTH_FIGURES,
     T_P_DISPLAY_PACE,
@@ -143,7 +144,6 @@ typedef enum {
     T_P_SPEED,
     T_P_SPEED_TOUCH,
     T_P_SPEED_START,        /* %d: 1, 2 or 4 */
-    T_P_GEOLOGIST,
     T_P_SEAFARING,
     T_P_HARBOUR_SITES,
     T_P_SHIP_FIXES,
@@ -175,6 +175,7 @@ typedef enum {
     T_TRANSLATE_FAILED,
     T_GAME_FAILED,
     T_GAME_CRASHED,         /* %d: exit code */
+    T_GAME_NOT_STARTED,
     T_SEE_LOG,
     T_UPDATE_AVAILABLE,     /* %s: the version */
     T_UPDATE_BUTTON,
@@ -206,5 +207,32 @@ typedef enum {
 
 extern const char *const launcher_de[T_COUNT], *const launcher_en[T_COUNT];
 const char *tr(Text t);
+
+/* A file's own name, the last part of its path. Android's file picker
+ * answers with a content:// URI whose last part holds it escaped
+ * (Download%2FX.SWD). Empty when there is none. (launcher.c) */
+void file_name(const char *path, char *name, size_t namesz);
+
+/* GeneralUser GS by S. Christian Collins, which the launcher offers to
+ * download. Its license (v2.0) lets software use it, and asks that nobody
+ * links to the author's own download files but offers a copy instead: the
+ * release soundfont-generaluser-gs-2.0.3 of this project holds one with
+ * the license text, and the sha256 pins it. S2R_SOUNDFONT_URL points tests
+ * at a stand-in folder (file:// is fine). */
+#define GUGS_URL "https://github.com/fthomys/ReSettlered2/releases/download/soundfont-generaluser-gs-2.0.3"
+#define GUGS_FILE "GeneralUser-GS.sf2"
+#define GUGS_LICENSE "GeneralUser-GS-LICENSE.txt"
+#define GUGS_SIZE 32319396
+#define GUGS_SHA256 "9575028c7a1f589f5770fccc8cff2734566af40cd26ed836944e9a5152688cfe"
+#define GUGS_LICENSE_PAGE "https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt"
+
+/* soundfont.c: the SoundFont the player chose (file), or GeneralUser GS
+ * downloaded, into USER_SOUNDFONTS of data_dir under name; 0 or a
+ * LAUNCH_ reason with err */
+int soundfont_import(const char *data_dir, const char *file, char *name, size_t namesz, char *err, size_t errsz);
+int soundfont_download(const char *data_dir, char *name, size_t namesz, char *err, size_t errsz);
+/* of the running download, 0 to 1 */
+float soundfont_progress(const char *data_dir);
+bool has_sf2_end(const char *name);
 
 #endif

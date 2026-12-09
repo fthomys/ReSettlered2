@@ -1,12 +1,22 @@
 ---
 name: feedback-antislop
-description: Load the antislop skills (core + copywriting) before writing code, comments or docs in this project
+description: Load the antislop skills before writing code, comments or docs, and run the antislop check on every draft
 metadata:
   type: feedback
 ---
 
-Load `antislop` and `antislop-copywriting` via Skill before writing or editing code, comments or docs, in every session, mode DURING. The mode was picked for a session and is not saved in ~/.config/antislop/settings.json, so a new session asks again unless it is saved there.
+Load `antislop` and `antislop-copywriting` via Skill before writing or
+editing code, comments or docs, in every session, mode DURING.
 
-**Why:** the owner wants code and docs that are worth reading: comments that explain, plain prose, no filler.
+Loading is not enough: before a draft is shown or committed, run the
+antislop check on it (the copywriting checklist; for README headers and
+other visible pages the Delivery Gate items that apply: links resolve,
+contrast, alt text, claims match the code) and report the result with it.
+The owner asked whether a draft had been through antislop (2026-12-08)
+when it came without the check.
 
-**How to apply:** comments explain non-obvious reasons only (DOS/x86 quirks, why a heuristic exists); no em dashes; README and docs plain and factual. The antislop-code skill is not installed here; it comes with the antislop release and is never downloaded by the agent.
+**Why:** the owner wants code and docs that are worth reading: comments
+that explain, plain prose, no filler.
+
+**How to apply:** comments explain non-obvious reasons only; no em or en
+dashes; docs plain and factual and short (CLAUDE.md, "Docs").

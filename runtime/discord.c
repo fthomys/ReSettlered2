@@ -19,6 +19,7 @@
  * names cannot hold a backslash, so on Windows it is a prefix put before
  * "discord-ipc-N" instead, such as \\.\pipe\s2r-test-. */
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -98,22 +99,9 @@ static bool conn_write(Conn c, const void *p, size_t n)
     return WriteFile(c, p, (DWORD)n, &w, NULL) && w == n;
 }
 
-/* A pipe read returns what is there, which may be less than asked for */
-static bool conn_read(Conn c, void *p, size_t n)
-{
-    uint8_t *b = p;
-    while (n) {
-        DWORD r;
-        if (!ReadFile(c, b, (DWORD)n, &r, NULL) || r == 0)
-            return false;
-        b += r;
-        n -= r;
-    }
-    return true;
-}
-
-/* 1 when data waits, 0 after timeout_ms without, -1 when the pipe broke.
- * Pipes opened without overlapped I/O cannot be waited on, so this peeks. */
+/* How many bytes wait once some do, 0 after timeout_ms without, -1 when
+ * the pipe broke. Pipes opened without overlapped I/O cannot be waited on,
+ * so this peeks. */
 static int conn_wait(Conn c, int timeout_ms)
 {
     uint64_t end = SDL_GetTicks() + (uint64_t)timeout_ms;
@@ -122,11 +110,30 @@ static int conn_wait(Conn c, int timeout_ms)
         if (!PeekNamedPipe(c, NULL, 0, NULL, &avail, NULL))
             return -1;
         if (avail)
-            return 1;
+            return avail > INT_MAX ? INT_MAX : (int)avail;
         if (SDL_GetTicks() >= end)
             return 0;
         SDL_Delay(5);
     }
+}
+
+/* n bytes by SDL_GetTicks() == end. A pipe read blocks until it has what
+ * it asked for, so it asks only for what waits. */
+static bool conn_read(Conn c, void *p, size_t n, uint64_t end)
+{
+    uint8_t *b = p;
+    while (n) {
+        uint64_t now = SDL_GetTicks();
+        int avail = now < end ? conn_wait(c, (int)(end - now)) : 0;
+        if (avail <= 0)
+            return false;
+        DWORD r, want = (DWORD)(n < (size_t)avail ? n : (size_t)avail);
+        if (!ReadFile(c, b, want, &r, NULL) || r == 0)
+            return false;
+        b += r;
+        n -= r;
+    }
+    return true;
 }
 
 static int self_pid(void)
@@ -181,10 +188,24 @@ static bool conn_write(Conn fd, const void *p, size_t n)
     return true;
 }
 
-static bool conn_read(Conn fd, void *p, size_t n)
+static int conn_wait(Conn fd, int timeout_ms)
+{
+    struct pollfd p = {fd, POLLIN, 0};
+    int r;
+    /* a signal is no lost connection */
+    while ((r = poll(&p, 1, timeout_ms)) < 0 && errno == EINTR)
+        ;
+    return r < 0 ? -1 : r > 0;
+}
+
+/* n bytes by SDL_GetTicks() == end; after poll a read does not block */
+static bool conn_read(Conn fd, void *p, size_t n, uint64_t end)
 {
     uint8_t *b = p;
     while (n) {
+        uint64_t now = SDL_GetTicks();
+        if (now >= end || conn_wait(fd, (int)(end - now)) <= 0)
+            return false;
         ssize_t r = read(fd, b, n);
         if (r < 0 && errno == EINTR)
             continue;
@@ -194,16 +215,6 @@ static bool conn_read(Conn fd, void *p, size_t n)
         n -= (size_t)r;
     }
     return true;
-}
-
-static int conn_wait(Conn fd, int timeout_ms)
-{
-    struct pollfd p = {fd, POLLIN, 0};
-    int r;
-    /* a signal is no lost connection */
-    while ((r = poll(&p, 1, timeout_ms)) < 0 && errno == EINTR)
-        ;
-    return r < 0 ? -1 : r > 0;
 }
 
 static int self_pid(void)
@@ -228,6 +239,9 @@ static bool send_frame(Conn fd, uint32_t op, const char *json, size_t len)
 /* Discord's frames are a few KB; a length beyond this comes from
  * something else on the socket and is not read through */
 #define FRAME_MAX 65536
+/* Once a frame begins, the rest of it has this long: a peer that stops
+ * halfway would otherwise hold the thread, and the presence, for good. */
+#define FRAME_MS  3000
 
 /* One frame within timeout_ms: 1 read, 0 nothing came, -1 connection gone.
  * Payloads longer than the buffer are cut. */
@@ -236,19 +250,20 @@ static int read_frame(Conn fd, int timeout_ms, uint32_t *op, char *json, size_t 
     int r = conn_wait(fd, timeout_ms);
     if (r == 0)
         return 0;
+    uint64_t end = SDL_GetTicks() + FRAME_MS;
     uint32_t head[2];
-    if (r < 0 || !conn_read(fd, head, sizeof head))
+    if (r < 0 || !conn_read(fd, head, sizeof head, end))
         return -1;
     *op = head[0];
     if (head[1] > FRAME_MAX)
         return -1;
     size_t len = head[1], keep = len < size - 1 ? len : size - 1;
-    if (!conn_read(fd, json, keep))
+    if (!conn_read(fd, json, keep, end))
         return -1;
     json[keep] = 0;
     for (char skip[256]; len > keep;) {
         size_t n = len - keep < sizeof skip ? len - keep : sizeof skip;
-        if (!conn_read(fd, skip, n))
+        if (!conn_read(fd, skip, n, end))
             return -1;
         keep += n;
     }

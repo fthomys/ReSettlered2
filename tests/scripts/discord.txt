@@ -10,10 +10,10 @@
 8.0 click 320 380
 9.0 mouse 320 170
 9.5 click 320 170
-10.5 mouse 320 212
-11.0 click 320 212
+10.5 mouse 320 288
+11.0 click 320 288
 12.0 shot off
-13.5 mouse 320 212
-14.0 click 320 212
+13.5 mouse 320 288
+14.0 click 320 288
 15.0 shot on
 18.0 quit

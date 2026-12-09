@@ -42,15 +42,7 @@ static const char *const STRING_OPS[] = {"movsb", "movsw", "movsd", "stosb", "st
                                          "lodsw", "lodsd", "scasb", "scasw", "scasd", "cmpsb", "cmpsw",
                                          "cmpsd", NULL};
 
-static bool is_one_of(const char *s, const char *const *list)
-{
-    for (; *list; list++)
-        if (!strcmp(s, *list))
-            return true;
-    return false;
-}
-
-#define MN(...) is_one_of(mn, (const char *const[]){__VA_ARGS__, NULL})
+#define MN(...) str_in(mn, (const char *const[]){__VA_ARGS__, NULL})
 
 static bool is_fpu_prefix(uint8_t b)
 {
@@ -152,31 +144,20 @@ static unsigned seg_bit(const char *seg)
 
 static long body_index(const Body *b, uint32_t a)
 {
-    size_t lo = 0, hi = b->n;
-    while (lo < hi) {
-        size_t mid = (lo + hi) / 2;
-        if (b->addrs[mid] < a)
-            lo = mid + 1;
-        else
-            hi = mid;
-    }
-    return lo < b->n && b->addrs[lo] == a ? (long)lo : -1;
+    return find_u32(b->addrs, b->n, a);
 }
 
 static long entry_index(const Program *p, uint32_t t)
 {
-    size_t lo = 0, hi = p->nentries;
-    while (lo < hi) {
-        size_t mid = (lo + hi) / 2;
-        if (p->sorted_entries[mid] < t)
-            lo = mid + 1;
-        else
-            hi = mid;
-    }
-    return lo < p->nentries && p->sorted_entries[lo] == t ? (long)lo : -1;
+    return find_u32(p->sorted_entries, p->nentries, t);
 }
 
 static int *retlive_arr;        /* per sorted entry */
+/* Flags each entry reads before it sets them, its own or ones it passes
+ * through to a return. Targets of indirect calls and jumps are taken to
+ * read none: their union would make every flag live before every such
+ * call, and from there in every function. */
+static int *livein_arr;
 
 void prog_init(Program *p, Analyzer *an, const uint32_t *noreturn, size_t nnoreturn, bool mode16,
                const char *prefix)
@@ -234,12 +215,6 @@ static void raw_succs(const Program *p, const Insn *ins, U32Vec *out)
     vec_push(out, INSN_END(ins));
 }
 
-static int cmp_u32(const void *a, const void *b)
-{
-    uint32_t x = *(const uint32_t *)a, y = *(const uint32_t *)b;
-    return x < y ? -1 : x > y;
-}
-
 static Body *build_body(Program *p, uint32_t F)
 {
     Body *b = xcalloc(1, sizeof *b);
@@ -279,7 +254,6 @@ static Body *build_body(Program *p, uint32_t F)
             if (!map_has(&seen, internal->v[i]) && map_has(p->insns, internal->v[i]))
                 vec_push(&work, internal->v[i]);
     }
-    /* sorted(x for x in seen if x in insns) */
     b->addrs = xmalloc((seen.n + 1) * sizeof *b->addrs);
     for (size_t i = 0; i < seen.cap; i++)
         if (seen.state[i] == 1 && map_has(p->insns, seen.keys[i]))
@@ -313,8 +287,18 @@ static Body *build_body(Program *p, uint32_t F)
     return b;
 }
 
-/* per-instruction live-out flag masks */
-static void liveness(Program *p, Body *b)
+/* flags live on entry of the function at t, as far as known */
+static int livein_at(const Program *p, uint32_t t)
+{
+    long e = entry_index(p, t);
+    return e >= 0 ? livein_arr[e] : 0;
+}
+
+/* Per-instruction live-out flag masks; returns the flags live on entry. A
+ * call defines every flag, since after it they are the callee's, but uses
+ * the ones the callee reads on entry; an edge into another entry carries
+ * that entry's. */
+static int liveness(Program *p, Body *b)
 {
     long F = entry_index(p, b->entry);
     int *use = xcalloc(b->n + 1, sizeof *use), *dfn = xcalloc(b->n + 1, sizeof *dfn);
@@ -325,6 +309,10 @@ static void liveness(Program *p, Body *b)
         flags_ud(ins, &use[i], &dfn[i]);
         if (!strcmp(ins->mn, "ret") || !strcmp(ins->mn, "retf"))
             extra[i] = retlive_arr[F];
+        if (!strcmp(ins->mn, "call") && ins->nops && ins->ops[0].kind == OP_IMM)
+            use[i] |= livein_at(p, ins->ops[0].imm);
+        for (size_t k = 0; k < b->tail[i].n; k++)
+            extra[i] |= livein_at(p, b->tail[i].v[k]);
         succ_idx[i] = xmalloc((b->succ[i].n + 1) * sizeof **succ_idx);
         for (size_t k = 0; k < b->succ[i].n; k++)
             succ_idx[i][k] = body_index(b, b->succ[i].v[k]);
@@ -346,6 +334,8 @@ static void liveness(Program *p, Body *b)
             }
         }
     }
+    long start = body_index(b, b->entry);
+    int entry_in = start >= 0 ? live_in[start] : 0;
     for (size_t i = 0; i < b->n; i++)
         free(succ_idx[i]);
     free(succ_idx);
@@ -353,12 +343,15 @@ static void liveness(Program *p, Body *b)
     free(dfn);
     free(extra);
     free(live_in);
+    return entry_in;
 }
 
 void prog_solve(Program *p, bool quiet)
 {
     free(retlive_arr);
+    free(livein_arr);
     retlive_arr = xcalloc(p->nentries + 1, sizeof *retlive_arr);
+    livein_arr = xcalloc(p->nentries + 1, sizeof *livein_arr);
     for (size_t i = 0; i < p->nentries; i++)
         map_put(&p->bodies, p->sorted_entries[i], build_body(p, p->sorted_entries[i]));
     int indirect_need = 0;
@@ -367,7 +360,11 @@ void prog_solve(Program *p, bool quiet)
         int new_ind = indirect_need;
         for (size_t e = 0; e < p->nentries; e++) {
             Body *b = map_get(&p->bodies, p->sorted_entries[e]);
-            liveness(p, b);
+            int in = liveness(p, b);
+            if ((livein_arr[e] | in) != livein_arr[e]) {
+                livein_arr[e] |= in;
+                changed = true;
+            }
             int rl = retlive_arr[e];
             for (size_t i = 0; i < b->n; i++) {
                 const Insn *ins = map_get(p->insns, b->addrs[i]);
@@ -402,11 +399,14 @@ void prog_solve(Program *p, bool quiet)
         }
         if (!changed) {
             if (!quiet) {
-                size_t nret = 0;
-                for (size_t e = 0; e < p->nentries; e++)
+                size_t nret = 0, nin = 0;
+                for (size_t e = 0; e < p->nentries; e++) {
                     nret += retlive_arr[e] != 0;
+                    nin += livein_arr[e] != 0;
+                }
                 printf("flag liveness converged after %d iterations (indirect-return flags 0x%x, "
-                       "%zu functions return flags)\n", it + 1, indirect_need, nret);
+                       "%zu functions return flags, %zu read flags on entry)\n", it + 1, indirect_need,
+                       nret, nin);
             }
             return;
         }
@@ -1816,7 +1816,7 @@ static void insn(Em *e, const Insn *ins, int live)
         return emit(e, af("if (%s) %s", CONDS[c].expr, go(e, ins, OPS[0].imm)));
     if (c >= 0)
         return emit(e, wr(e, &OPS[0], ins, af("(uint8_t)(%s ? 1 : 0)", CONDS[c].expr), 0));
-    if (is_one_of(mn, STRING_OPS))
+    if (str_in(mn, STRING_OPS))
         return string_op(e, ins);
     NOTIMPL(e, "unsupported");
 }
@@ -1897,7 +1897,6 @@ char *prog_generate(Program *p, uint32_t entry, int *unimpl)
     free(nouts);
     char *res = astrdup(out.s);
     buf_free(&out);
-    /* code.count('rt_unimpl(') */
     for (const char *q = res; (q = strstr(q, "rt_unimpl(")); q++)
         (*unimpl)++;
     return res;

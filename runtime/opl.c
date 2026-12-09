@@ -68,11 +68,7 @@ static bool opl_open(void)
         failed = true;
         return false;
     }
-    if (opt_wav) {
-        char path[1024];
-        snprintf(path, sizeof path, "%s.music.wav", opt_wav);
-        wav = wav_open(path, OPL_RATE, 2, 16);
-    }
+    wav = wav_open_music(OPL_RATE, 2);
     SDL_ResumeAudioStreamDevice(stream);
     opened = true;
     INFO("music: OPL3 FM synthesis");

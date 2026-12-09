@@ -71,6 +71,9 @@
 /* The productivity window (prodfix.c) */
 #define FN_PROD_WINDOW      00463519    /* EAX the window, its vtable set: builds the rows of the productivity window */
 
+/* The activity window (pointer.c) */
+#define FN_POINTER_TO       00445230    /* EAX the game window, EDX, EBX where its pointer goes, CX 1 to add its +0x98 to x */
+
 /* Return addresses that tell callers apart */
 #define RET_STARTUP_MAX     0x41042fu   /* FN_RES_MAX after reading RES.DAT */
 #define RET_MENU_MAX        0x460838u   /* FN_RES_MAX building the resolution menu */

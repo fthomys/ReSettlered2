@@ -93,8 +93,11 @@ Name: "{autodesktop}\ReSettlered II"; Filename: "{app}\ReSettlered2.exe"; Tasks:
 [Run]
 Filename: "{app}\ReSettlered2.exe"; Description: "{cm:LaunchProgram,ReSettlered II}"; Flags: nowait postinstall skipifsilent
 ; the launcher's update runs this installer with /SILENT /RELAUNCH=1 and
-; quits; the new version starts once it is in place (runtime/update.c)
-Filename: "{app}\ReSettlered2.exe"; Flags: nowait skipifnotsilent; Check: Relaunch
+; quits; the new version starts once it is in place (runtime/update.c).
+; An update of an /ALLUSERS install asks for administrator rights again
+; (the previous install's privileges), and without runasoriginaluser the
+; program would then run with them; postinstall above implies the flag.
+Filename: "{app}\ReSettlered2.exe"; Flags: nowait skipifnotsilent runasoriginaluser; Check: Relaunch
 
 [Code]
 function Relaunch: Boolean;

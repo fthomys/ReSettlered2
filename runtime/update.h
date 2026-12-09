@@ -36,9 +36,4 @@ float update_progress(void);        /* of the download, 0 to 1, or -1 */
  * UPD_FAILED. */
 void update_start(void);
 
-/* Fetches url into out with the system's curl (Android: Java's HTTPS),
- * waiting for it; false with the reason in err. accept: the Accept
- * header's value. */
-bool net_fetch(const char *url, const char *out, const char *accept, char *err, size_t errsz);
-
 #endif

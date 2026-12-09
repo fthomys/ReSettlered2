@@ -208,7 +208,8 @@ jobs:
 
   # The Android app (docs/android.md), an early test: the runner's SDK
   # gets the NDK and CMake the build names, make the files it shares with
-  # the desktop launcher.
+  # the desktop launcher. Nightlies are release builds too, since a debug
+  # build lets adb read the app's data.
   android:
     needs: version
     runs-on: ubuntu-latest
@@ -231,18 +232,13 @@ jobs:
             echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
             export S2R_KEYSTORE="$RUNNER_TEMP/release.jks"
           fi
-          if [[ $GITHUB_REF == refs/tags/v* ]]; then
-            export BUILD_TYPE=release
-          else
-            export BUILD_TYPE=debug
-          fi
-          tools/android.sh arm64-v8a,x86_64
+          BUILD_TYPE=release tools/android.sh arm64-v8a,x86_64
           mkdir -p dist
-          cp "build/android/gradle/app/outputs/apk/$BUILD_TYPE/app-arm64-v8a-$BUILD_TYPE.apk" \
+          cp build/android/gradle/app/outputs/apk/release/app-arm64-v8a-release.apk \
             "dist/ReSettlered2-$VERSION-android-arm64.apk"
-          cp "build/android/gradle/app/outputs/apk/$BUILD_TYPE/app-x86_64-$BUILD_TYPE.apk" \
+          cp build/android/gradle/app/outputs/apk/release/app-x86_64-release.apk \
             "dist/ReSettlered2-$VERSION-android-x86_64.apk"
-          cp "build/android/gradle/app/outputs/apk/$BUILD_TYPE/app-universal-$BUILD_TYPE.apk" \
+          cp build/android/gradle/app/outputs/apk/release/app-universal-release.apk \
             "dist/ReSettlered2-$VERSION-android.apk"
       - uses: actions/upload-artifact@v7
         with:

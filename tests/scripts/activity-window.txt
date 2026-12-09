@@ -1,0 +1,24 @@
+# Free game at 1360x768 (--res 1360x768): a left click on the land opens
+# the activity window. With "pointer_stays" on (the default) the pointer
+# stays on the clicked spot in opened and nudged; with it off (pointer_stays=0
+# in the settings.ini of the --user-dir) the game puts it on the window's
+# first button in opened, and the one-pixel nudge sends it back to the spot
+# in nudged. Then the pointer goes over a building button and the right
+# button closes the window: in closed the pointer is still there with the
+# patch on, back on the spot with it off.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 270
+6.0 click 160 270
+8.0 mouse 125 423
+8.5 click 125 423
+13.0 mouse 380 300
+13.5 click 380 300
+15.0 shot opened
+15.5 mouse 381 300
+16.5 shot nudged
+17.0 mouse 470 340
+18.0 shot over-window
+18.5 click 470 340 r
+20.0 shot closed
+20.5 quit

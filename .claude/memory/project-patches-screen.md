@@ -1,50 +1,31 @@
 ---
 name: project-patches-screen
-description: Owner's decisions (2026-12-06) for turning the ReSettlered II settings page into a Patches page with checkboxes and sub-patches
+description: Owner's rules for the Patches page: what is a patch, groups, defaults, sub-patches, phones
 metadata:
   type: project
 ---
 
-Owner decided on 2026-12-06: the game's ReSettlered II page becomes a
-Patches page. Unchecked means unpatched (the game as in 1996).
+The ReSettlered II page is a list of patches; unticked means the game as in
+1996. The list is `runtime/patchlist.h`, shared by the game's page, the
+overlay and the launcher; `docs/patches.md` describes it for players.
 
-- Only patches that change the game are on it (keyboard camera, middle
-  drag, grabbing the map, wheel zoom, speed, seafaring, later bug fixes).
-  Fullscreen, scaling, music and Discord stay settings on a page of their
-  own.
-- Base patches the game needs or that are the project's frame (map frame
-  for any resolution, big resolutions, name in the main menu, the map
-  buttons ReSettlered II and Siedler DS) are always on and not listed.
+- Only changes to the game are patches. Fullscreen, scaling, music and
+  Discord are settings on a page of their own.
+- The base the project needs (map frame, large resolutions, the name on
+  the main menu, the map chooser's buttons) is always on and not listed.
+  So is "Geologe" for "Gelehrter" in the German texts: the owner made it a
+  fixed text fix, not a patch (2026-12-08).
+- Groups: Comfort (on by default, act at once), Game and Fixes (off by
+  default, ask before switching on), Cheats (off, ask nothing).
 - Sub-patches stand indented under their patch and are grey while it is
-  off. Patches with a value (camera speed, starting speed) get a
-  sub-entry that steps through the values.
-- One page with group headings (Komfort, Spiel, later Fehlerbehebungen).
-- Defaults: comfort patches on, game-changing ones (seafaring, fixes) off.
-- All patches take effect at once, in the running game too (owner changed
-  this the same day: first it was "from the next game"). Ticking a game
-  patch asks first (game: a page, launcher: a modal) because saved games
-  started without it may break.
-- First start of the launcher: two ticks, "Komfort-Patches" (on) and
-  "Spiel-Patches" (off); the launcher's main page has a Patches button
-  below Tools (owner, later the same day: not inside Settings) with the same
-  patch list as the game.
-- Android: everything that makes no sense on a phone is left out
-  (Discord, keyboard camera, middle mouse button).
+  off; a patch with values gets a sub-entry that steps through them.
+- Every patch acts at once, in a running game too.
+- The launcher's first start has two ticks, comfort (on) and game (off);
+  its main page has a Patches button of its own, not inside Settings.
+- On a phone, what needs a keyboard or a mouse is left out.
 
 **Why:** the owner wants players to see exactly what differs from the
-original and switch each piece.
+original and to switch each piece.
 
-- Since 2026-12-06 a third group "Fehlerbehebungen" (PATCH_FIX, asks
-  first like game patches); its first patch "Seefahrt-Fehler beheben" has
-  the ship fixes as sub-patches. The game's patch page scrolls with
-  Hoch/Runter buttons once it has more than 14 rows.
-
-- A fourth group "Cheats" (PATCH_CHEAT, asks nothing, off at the first
-  start): "Römische Kampagne: alle Kapitel frei" (unlock.c). patch_asks()
-  says which groups ask (game and fixes).
-
-**How to apply:** new gameplay changes (like the seafaring fixes the owner
-asked for after a Reddit thread) are added as patches in this list, off by
-default. See [[ts2ge-architecture]].
-
-- 2026-12-07 (1.1.2): comfort patch "Geologe statt Gelehrter" (geologist.c, on by default, offered on phones): ONGAME and NAMES texts only, not the campaign letters. Owner put the rest of the 1.1.2 ideas on the roadmap: crash fix for EN/GOG configs, launcher first-start overlap, seafaring route leaks.
+**How to apply:** a new gameplay change becomes a patch in this list, off
+by default when it changes how the game plays. See [[ts2ge-architecture]].

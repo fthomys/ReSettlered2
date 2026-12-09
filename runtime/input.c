@@ -40,7 +40,6 @@ static int press_x[3], press_y[3], release_x[3], release_y[3];
 static uint16_t cb_mask;
 static uint16_t cb_sel;
 static uint32_t cb_off;
-static int cursor_shown = -1;
 
 void input_init(void)
 {
@@ -378,15 +377,10 @@ void input_int33(Regs *r)
     case 0x0000: case 0x0021:
         set_ax(r, 0xFFFF);
         set_bx(r, 2);
-        cursor_shown = -1;
         cb_mask = 0;
         break;
-    case 0x0001:
-        if (cursor_shown < 0)
-            cursor_shown++;
-        break;
-    case 0x0002:
-        cursor_shown--;
+    case 0x0001: case 0x0002:
+        /* show and hide: the game draws its own pointer */
         break;
     case 0x0003:
         set_bx(r, (uint16_t)mbuttons);

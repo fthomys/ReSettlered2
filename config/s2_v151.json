@@ -31,7 +31,7 @@
     "relocate": "The landscape renderer (object 3, 0x4d0000) fills one 32-byte record per screen line at 0x630084 (mov edi, 0x630084), room for 768 lines. Moved as one block to a 6x copy (4608 lines) so taller resolutions do not overwrite the variables behind it.",
     "patches": "C fixes and features written with runtime/mod.h, shared by every version that has an address table (patch_addresses, patches/s2/<version>/addr.h)",
     "music_drivers": "Miles FM drivers recompiled from DRIVERS/ for FM music; they drive the OPL chip core in runtime/opl.c. ADLIBG.MDI is left out: it looks for the AdLib Gold control chip, which opl.c does not model, so that setting falls back to General MIDI.",
-    "user_data": "What the game writes goes to the player's data folder (SDL's pref path: ~/.local/share/ReSettlered2 on Linux), in a folder per version: the save directory, filled from the game's own on the first start, and the files it rewrites (the colour remap table at every start, the logs on errors). The game directory is only read."
+    "user_data": "What the game writes goes to the player's data folder (SDL's pref path: ~/.local/share/ReSettlered2 on Linux), in a folder per version: the save directory, filled from the game's own while it is new or empty (save_from) and given the files the game cannot start without when they are missing (save_defaults: SAVE\\MISSION.DAT, the campaign progress), and the files it rewrites (the colour remap table at every start, the logs on errors). The game directory is only read."
   },
   "mouse_xy": "0x617865",
   "runtime_imm": {
@@ -61,6 +61,9 @@
     "save_from": [
       "SAVE"
     ],
+    "save_defaults": {
+      "MISSION.DAT": "1100000000\r\n\u001a"
+    },
     "files": [
       "DATA\\REMAP.DAT",
       "HEAP.LOG",
