@@ -4,6 +4,15 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.2.6 (2026-12-09)
+
+- Press X to toggle building status. S still scrolls the map when keyboard
+  scrolling is enabled (#19).
+- The German game now always calls the geologist "Geologe" in job labels
+  and on buttons.
+- The docs record tests on Apple Silicon Macs, the Galaxy S26 Ultra and
+  the Galaxy Tab S11.
+
 ## v1.2.5 (2026-12-08)
 
 - New comfort patch "Activity window: pointer stays put", on by default:
