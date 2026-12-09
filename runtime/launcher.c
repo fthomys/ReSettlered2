@@ -1361,7 +1361,7 @@ static void page_update(void)
 static void bottom_lines(void)
 {
     char v[160];
-    snprintf(v, sizeof v, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_revision);
+    snprintf(v, sizeof v, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_version);
     /* on a phone the column holds five buttons and Quit, so the lines go
      * onto the foot of the picture */
     float x = L.phone ? main_picture_x() + 16 : COL_X;

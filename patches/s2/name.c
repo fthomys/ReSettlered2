@@ -40,7 +40,7 @@ static MenuHook hook = {.built = built};
 static void init(void)
 {
     char s[64];
-    snprintf(s, sizeof s, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_revision);
+    snprintf(s, sizeof s, "ReSettlered II - %s %s - %s", rt_platform, rt_arch, rt_version);
     text = menu_string(s, sizeof s);
     menu_hook(&hook);
 }

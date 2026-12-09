@@ -171,7 +171,7 @@ so the game starts without it.
 | `userdata.c` | The data folder: mounts what the game writes there (config `user_data`), fills an empty save folder from the game's, writes files the game cannot start without (`save_defaults`) |
 | `settings.c` | `settings.ini`, numbers but for the language's code, from any thread. `settings_set` writes the whole file from memory, so the launcher reads it again after the game ended |
 | `patchlist.h` | The switchable patches: key, group, parent, default, values, whether a phone offers it. Header only, so TinyCC needs no export |
-| `version.c` | Git revision, OS and CPU for the main menu line |
+| `version.c` | Git revision, OS and CPU for the main menu line; a clean build of a release tag shows the version first, `v1.2.6 (c1188f8)` |
 | `mod.c`, `mod.h` | The mod and patch interface |
 | `platform_sdl.c`, `png.c`, `icon.h` | Window, presenting frames, fullscreen, screenshots, input capture, headless mode, input scripts, the window icon |
 | `dsmaps.c` | `--ds-maps`: maps and music of a DS cartridge image, with 8.3 names and repaired headers; a damaged image is refused instead of walked for ever |

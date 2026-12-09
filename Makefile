@@ -102,6 +102,10 @@ REV := $(shell git rev-parse --short HEAD 2>/dev/null)
 REV := $(if $(REV),$(REV)$(if $(shell git status --porcelain --untracked-files=no 2>/dev/null),+),dev)
 # the commit's time, which the launcher's update check compares (runtime/update.c)
 REV_TIME := $(or $(shell git log -1 --format=%ct 2>/dev/null),0)
+# A clean build of a release tag shows "v1.2.6 (c1188f8)", every other the
+# revision alone. rt_revision stays the bare one: the update check compares it.
+TAG := $(if $(findstring +,$(REV)),,$(shell git describe --tags --exact-match --match 'v[0-9]*' HEAD 2>/dev/null))
+SHOWN := $(if $(TAG),$(TAG) ($(REV)),$(REV))
 VERSION_H := $(BUILD)/version.h
 
 # Targets that do not build the game's code skip the generated source list,
@@ -213,8 +217,8 @@ $(MOD_LIST): FORCE
 
 $(VERSION_H): FORCE
 	@mkdir -p $(BUILD)
-	@printf '#define RESETTLERED_REV "%s"\n#define RESETTLERED_TIME %sLL\n' '$(REV)' '$(REV_TIME)' | cmp -s - $@ || \
-	    printf '#define RESETTLERED_REV "%s"\n#define RESETTLERED_TIME %sLL\n' '$(REV)' '$(REV_TIME)' > $@
+	@printf '#define RESETTLERED_REV "%s"\n#define RESETTLERED_SHOWN "%s"\n#define RESETTLERED_TIME %sLL\n' '$(REV)' '$(SHOWN)' '$(REV_TIME)' | cmp -s - $@ || \
+	    printf '#define RESETTLERED_REV "%s"\n#define RESETTLERED_SHOWN "%s"\n#define RESETTLERED_TIME %sLL\n' '$(REV)' '$(SHOWN)' '$(REV_TIME)' > $@
 
 $(BUILD)/rt/version.o: $(VERSION_H)
 $(BUILD)/rt/version.o: CFLAGS += -I$(BUILD)

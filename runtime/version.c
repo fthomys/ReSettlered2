@@ -3,6 +3,7 @@
 #include "version.h"
 
 const char rt_revision[] = RESETTLERED_REV;
+const char rt_version[] = RESETTLERED_SHOWN;
 const long long rt_revision_time = RESETTLERED_TIME;
 
 #if defined(_WIN32)

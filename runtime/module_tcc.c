@@ -46,7 +46,7 @@ static const struct { const char *name; const void *addr; bool data; } exports[]
     S(rt_fallthrough) S(rt_hlt) S(rt_in8) S(rt_in16) S(rt_in32) S(rt_int) S(rt_int_rm)
     S(rt_jump) S(rt_load_seg) S(rt_log) S(rt_out8) S(rt_out16) S(rt_out32)
     S(rt_ret_mismatch) S(rt_service_irq) S(rt_special) S(rt_sti) S(rt_unimpl) S(rt_register_cb)
-    D(rt_revision) D(rt_platform) D(rt_arch) S(fatal)
+    D(rt_revision) D(rt_version) D(rt_platform) D(rt_arch) S(fatal)
     S(mod_alloc) S(mod_log) S(mod_note_replace) S(mod_register)
     S(settings_get) S(settings_set) S(platform_base_dir) S(platform_set_fullscreen)
     S(platform_set_smooth) S(platform_output_size) S(platform_display_size)

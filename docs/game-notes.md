@@ -184,7 +184,7 @@ text widget at x 0, y 460, 270 wide, style 0. Text 0x164, the date line
 rectangle (draw method 0x44fb50); the width comes from 0x494b7c, which
 adds up the glyph widths of the style's font (style table 0x5fc702, 34
 bytes per style, font number first; fonts at 0x618b2c).
-`patches/s2/name.c` adds "ReSettlered II - Linux x86-64 - <revision>" at y 440
+`patches/s2/name.c` adds "ReSettlered II - Linux x86-64 - <version>" at y 440
 with a rectangle exactly as wide as the text, starting where the copyright
 text starts.
 
