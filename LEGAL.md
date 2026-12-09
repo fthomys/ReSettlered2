@@ -33,6 +33,13 @@ Write to [git@fthomys.me](mailto:git@fthomys.me). A notice should include:
 - a statement that you believe in good faith that the use is not
   authorized
 
+This page and the address above cover the main repository,
+[fthomys/ReSettlered2](https://github.com/fthomys/ReSettlered2), and its
+releases. A fork, or a copy on another site, belongs to whoever runs it,
+and the project cannot change or remove it. For one of those, write to
+its owner or use the host's takedown process. On GitHub that is the
+[DMCA takedown policy](https://docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy).
+
 ## Mods and maps
 
 - The patches in `patches/` and the example mod in `examples/mods/` are

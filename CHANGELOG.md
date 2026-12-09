@@ -14,7 +14,7 @@ the release tags. The packages are on the
 - Releases show their version before the revision, in the launcher and on
   the game's main menu: `v1.2.7 (c1188f8)`.
 - `LEGAL.md` says what must never be shared and whom rights holders write
-  to.
+  to. It covers the main repository; forks are their owners' matter.
 
 ## v1.2.6 (2026-12-09)
 
