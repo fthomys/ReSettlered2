@@ -2,12 +2,12 @@
  *
  * Each language has one file, lang_<code>.c, with a table indexed by the
  * IDs below; the texts are UTF-8 and menu_set_string turns them into the
- * game's code page. The game's language decides: the word LANGUAGE is 1
- * for German and 0 for English, set by the build (the German one starts
- * at 1) and by the command line options DT and ENG. A text missing from a
- * table, or a language without a table, falls back to English, so
- * lang_en.c has every text, including the ones every language writes the
- * same way. */
+ * game's code page. The language the launcher resolved (ui_language)
+ * decides, else the game's language: the word LANGUAGE is 1 for German and
+ * 0 for English, set by the build (the German one starts at 1) and by the
+ * command line options DT and ENG. A text missing from a table, or a
+ * language without a table, falls back to English, so lang_en.c has every
+ * text, including the ones every language writes the same way. */
 #ifndef S2R_LANG_H
 #define S2R_LANG_H
 
@@ -121,6 +121,7 @@ typedef enum {
 
 extern const char *const lang_de[L_COUNT];
 extern const char *const lang_en[L_COUNT];
+extern const char *const lang_it[L_COUNT];
 
 /* The text in the game's current language, UTF-8 */
 const char *lang(LangText id);

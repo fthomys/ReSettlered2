@@ -38,10 +38,10 @@ The files linked there are the project memory carried between machines
   and icons in `assets/` are our own (`tools/logo.py`).
 - Tests never talk to the owner's real Discord: headless runs connect
   only with `S2R_DISCORD_DIR`, pointed at `tests/discord-standin.py`.
-- Text the player sees goes into `patches/s2/lang_en.c` and `lang_de.c`
-  (UTF-8, through `lang()`), never as a literal in the patch code; the
-  launcher window's into `runtime/launcher_en.c` and `launcher_de.c`
-  (through `tr()`).
+- Text the player sees goes into `patches/s2/lang_en.c`, `lang_de.c` and
+  `lang_it.c` (UTF-8, through `lang()`), never as a literal in the patch
+  code; the launcher window's into `runtime/launcher_en.c`, `launcher_de.c`
+  and `launcher_it.c` (through `tr()`).
 - Keep `docs/`, `README.md`, this file and `.claude/` up to date with
   every change, in the same commit as the change. A change is not done
   while they describe the old state.

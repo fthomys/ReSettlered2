@@ -40,8 +40,9 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
  * malloc'd; NULL when the file is missing or not such a picture */
 uint32_t *lbm_load(const char *path, int *w, int *h);
 
-/* launcher_de.c, launcher_en.c: the window's texts, UTF-8, in the language
- * of the system (German or English) */
+/* launcher_de.c, launcher_en.c, launcher_it.c: the window's texts, UTF-8, in
+ * the language of the system (German, English or Italian) or of the
+ * language window */
 typedef enum {
     T_SUBTITLE,
     T_QUIT,
@@ -205,7 +206,8 @@ typedef enum {
     T_COUNT
 } Text;
 
-extern const char *const launcher_de[T_COUNT], *const launcher_en[T_COUNT];
+extern const char *const launcher_de[T_COUNT], *const launcher_en[T_COUNT],
+    *const launcher_it[T_COUNT];
 const char *tr(Text t);
 
 /* A file's own name, the last part of its path. Android's file picker

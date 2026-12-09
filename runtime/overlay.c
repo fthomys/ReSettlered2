@@ -5,8 +5,8 @@
  * a live UI-scale change rebuilds Settlers II's screen and windows.
  *
  * Triggered from the "ReSettlered II" button added to the game's in-game
- * Options window (patches/s2/options.c) or via Alt+O. Follows the game's
- * active language (German or English). */
+ * Options window (patches/s2/options.c) or via Alt+O. Follows the language
+ * window's choice, else the game's active language (German or English). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -238,6 +238,78 @@ static const char *const ov_de[OT_COUNT] = {
     [OT_KEY_SCREENSHOT] = "Druck: Bildschirmfoto in Bilder/ReSettlered2",
 };
 
+static const char *const ov_it[OT_COUNT] = {
+    [OT_SETTINGS] = "Impostazioni",
+    [OT_PATCHES] = "Patch",
+    [OT_KEYS] = "Tasti e mouse",
+    [OT_CLOSE] = "Chiudi",
+    [OT_ON] = "Attivo",
+    [OT_OFF] = "Disattivo",
+    [OT_FULLSCREEN] = "Schermo intero",
+    [OT_DYNAMIC_RES] = "Risoluzione dinamica",
+    [OT_UI_SCALE] = "Interfaccia",
+    [OT_MAP_SCALE] = "Scala mappa",
+    [OT_SCALE_AUTO] = "Automatica",
+    [OT_SCALE_MATCH_UI] = "come l'interfaccia",
+    [OT_SCALING] = "Scalatura",
+    [OT_SHARP] = "Pixel nitidi",
+    [OT_SMOOTH] = "Morbido",
+    [OT_MUSIC] = "Musica (al riavvio)",
+    [OT_MUSIC_AUTO] = "Automatica",
+    [OT_MUSIC_FM] = "FM",
+    [OT_MUSIC_GM] = "General MIDI",
+    [OT_MUSIC_DS] = "Settlers DS",
+    [OT_DISCORD] = "Stato Discord",
+    [OT_SHOW_FPS] = "Mostra frequenza fotogrammi",
+    [OT_LIVE_SIZE] = "Interfaccia %dx%d  (finestra %dx%d)",
+    [OT_GROUP_COMFORT] = "Comodità",
+    [OT_GROUP_GAME] = "Gioco",
+    [OT_GROUP_FIX] = "Correzioni",
+    [OT_GROUP_CHEAT] = "Trucchi",
+    [OT_CAMERA_KEYS] = "Sposta la mappa con i tasti",
+    [OT_CAMERA_SPEED] = "Velocità dei tasti: %s",
+    [OT_SLOW] = "Lenta",
+    [OT_NORMAL] = "Normale",
+    [OT_FAST] = "Rapida",
+    [OT_MIDDLE_DRAG] = "Il tasto centrale trascina la mappa",
+    [OT_DRAG_BOARD] = "Il tasto destro afferra la mappa",
+    [OT_DRAG_BOARD_TOUCH] = "Il dito afferra la mappa",
+    [OT_WHEEL_ZOOM] = "Zoom con la rotella",
+    [OT_WHEEL_ZOOM_TOUCH] = "Zoom con due dita",
+    [OT_POINTER_STAYS] = "Finestra attività: il puntatore resta fermo",
+    [OT_SMOOTH_SCROLL] = "Scorrimento fluido",
+    [OT_SMOOTH_FIGURES] = "Figure animate in modo fluido",
+    [OT_DISPLAY_PACE] = "Frequenza fotogrammi del display",
+    [OT_MAX_FPS] = "Al massimo: %s",
+    [OT_FPS_DISPLAY] = "come il display",
+    [OT_SPEED] = "Velocità di gioco fino a 4x (V)",
+    [OT_SPEED_TOUCH] = "Velocità di gioco fino a 4x",
+    [OT_SPEED_START] = "Velocità iniziale: %dx",
+    [OT_SEAFARING] = "Navigazione nel gioco libero",
+    [OT_HARBOUR_SITES] = "Genera punti porto",
+    [OT_SHIP_FIXES] = "Correggi il trasporto navale",
+    [OT_FIX_SHARE] = "Nessun viaggio a vuoto",
+    [OT_FIX_WANT] = "Nessuna richiesta di porto in sospeso",
+    [OT_FIX_ANCHOR] = "Nessun crash quando un porto cade",
+    [OT_ALL_CHAPTERS] = "Campagna romana: tutti i capitoli aperti",
+    [OT_ALL_LANDS] = "Campagna mondiale: tutte le terre aperte",
+    [OT_RISK_TITLE] = "Attivare una patch del gioco?",
+    [OT_RISK_TEXT] = "Questa patch cambia il funzionamento del gioco. Ha effetto subito, "
+                     "nel gioco in corso e nei salvataggi che carichi. I giochi iniziati "
+                     "senza potrebbero dare errori; salva prima se il gioco ti importa.",
+    [OT_RISK_CONFIRM] = "Attiva",
+    [OT_RISK_CANCEL] = "Annulla",
+    [OT_KEY_SPEED] = "V: velocità 1x, 2x, 4x",
+    [OT_KEY_ARROWS] = "Frecce, W A S D: sposta la mappa",
+    [OT_KEY_BUILDING_STATUS] = "X: mostra e nascondi lo stato degli edifici",
+    [OT_KEY_MIDDLE] = "Tasto centrale: sposta la mappa",
+    [OT_KEY_RIGHT] = "Tasto destro: afferra la mappa o muovi la camera",
+    [OT_KEY_WHEEL] = "Rotella: ingrandisci e riduci la mappa",
+    [OT_KEY_FULLSCREEN] = "Alt+Enter: schermo intero",
+    [OT_KEY_OPTIONS] = "Alt+O: opzioni di ReSettlered II",
+    [OT_KEY_SCREENSHOT] = "Stamp: screenshot in Immagini/ReSettlered2",
+};
+
 static SDL_Window *ov_window;
 static SDL_Renderer *ov_renderer;
 static bool ov_open;
@@ -246,7 +318,8 @@ static int confirm_patch = -1;
 static UiScroll settings_scroll, patches_scroll, keys_scroll;
 
 static SDL_AtomicInt want_open;
-static SDL_AtomicInt lang_german = {-1};
+static SDL_AtomicInt game_lang = {-1};  /* the game's language word: 0 or 1 */
+static SDL_AtomicInt ui_lang = {-1};    /* 0 English, 1 German, 2 Italian */
 static SDL_AtomicInt change_bits;
 
 static SDL_Mutex *tile_lock;
@@ -254,24 +327,26 @@ static uint32_t *tile_argb;
 static int tile_w, tile_h;
 static bool tile_dirty;
 
-static bool is_german(void)
+/* The language the launcher resolved (ui_language), since that is the
+ * launcher's language too. A game started without the launcher has none
+ * and follows the game's language word (platform_set_language). */
+static int language(void)
 {
-    int v = SDL_GetAtomicInt(&lang_german);
+    int v = SDL_GetAtomicInt(&ui_lang);
     if (v >= 0)
-        return v != 0;
-    int n = 0;
-    SDL_Locale **loc = SDL_GetPreferredLocales(&n);
-    bool de = loc && n > 0 && loc[0]->language && !strcmp(loc[0]->language, "de");
-    SDL_free(loc);
-    SDL_SetAtomicInt(&lang_german, de ? 1 : 0);
-    return de;
+        return v;
+    v = settings_get("ui_language", -1);
+    if (v < 0)
+        return SDL_GetAtomicInt(&game_lang) == 1 ? 1 : 0;
+    SDL_SetAtomicInt(&ui_lang, v);
+    return v;
 }
 
 static const char *tr_ov(OverlayText id)
 {
-    if (is_german() && ov_de[id])
-        return ov_de[id];
-    return ov_en[id];
+    int lang = language();
+    const char *const *table = lang == 1 ? ov_de : lang == 2 ? ov_it : ov_en;
+    return table[id] ? table[id] : ov_en[id];
 }
 
 void platform_open_options(void)
@@ -281,7 +356,7 @@ void platform_open_options(void)
 
 void platform_set_language(int german)
 {
-    SDL_SetAtomicInt(&lang_german, german ? 1 : 0);
+    SDL_SetAtomicInt(&game_lang, german ? 1 : 0);
 }
 
 void platform_notify_change(uint32_t bits)

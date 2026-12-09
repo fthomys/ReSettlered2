@@ -178,7 +178,7 @@ so the game starts without it.
 | `host.h`, `host_posix.c`, `host_win32.c` | Address space, threads, faults, time |
 | `cpu.h`, `fpu.h`, `rt.h`, `image.h` | CPU state, helpers for the generated code, shared declarations, the memory map |
 | `module.h`, `module_static.c`, `module_tcc.c`, `tcclibc/` | The game module: linked in by make, or translated and compiled at start ([launcher.md](launcher.md#compiling-the-game)) |
-| `launcher.c`, `launcher_de.c`, `launcher_en.c`, `lbm.c` | The launcher window, its texts and the game's menu pictures ([launcher.md](launcher.md)) |
+| `launcher.c`, `launcher_de.c`, `launcher_en.c`, `launcher_it.c`, `lbm.c` | The launcher window, its texts and the game's menu pictures ([launcher.md](launcher.md)) |
 | `ui.c`, `truetype.c` | The drawing kit of the launcher, the overlay and the phone's buttons, in the look of the game's menus |
 | `overlay.c` | The ReSettlered II overlay in a game (Settings, Patches, Keys), opened by Alt+O or the button `options.c` adds to the game menu |
 | `update.c`, `net.c`, `soundfont.c`, `install.c` | Updates, downloads, the SoundFont, the copy of the game ([launcher.md](launcher.md)) |
@@ -337,7 +337,7 @@ The patches:
 |---|---|
 | `menu.c`, `menu.h` | Owns the menu functions (page builder, events, texts, backgrounds) and lets the other files hook in, since a function can be replaced only once |
 | `options.c` | The ReSettlered II pages on the main menu (Patches, Settings, Keys), and the green button it adds to the game menu (`FN_WINDOW_ADD`) that opens the overlay through a cloned vtable slot |
-| `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c` | The texts of the patches, one UTF-8 table per language, picked by the game's language word with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
+| `lang.h`, `lang.c`, `lang_en.c`, `lang_de.c`, `lang_it.c` | The texts of the patches, one UTF-8 table per language, picked by the language the launcher resolved or else the game's language word, with English as the fallback; `menu_set_string` turns them into the fonts' code page 437 |
 | `name.c` | The ReSettlered II line on the main menu |
 | `resolution.c` | Modern sizes in the resolution menu |
 | `frame.c` | The map frame at any size |

@@ -76,32 +76,40 @@ static struct {
 } modal = {.confirm = -1};
 
 /* settings.ini keys of the launcher's own */
-#define SET_LANGUAGE "launcher_language"   /* 1 German, 0 English, unset: the system's */
+#define SET_LANGUAGE "launcher_language"   /* 0 English, 1 German, 2 Italian, unset: the system's */
+#define SET_UI_LANGUAGE "ui_language"      /* the language in use, for the game's own texts */
 #define SET_LOG "log"                      /* 0 normal, 1 debug, 2 trace */
 #define SET_UPDATES "update_channel"      /* update.h: 0 off, 1 stable, 2 nightly */
 
 /* ---- texts ---- */
 
 static const char *const *texts = launcher_en;
+static int ui_lang;                     /* SET_LANGUAGE's value in use */
 
 const char *tr(Text t)
 {
     return texts[t] ? texts[t] : launcher_en[t];
 }
 
-static bool system_german(void)
+/* the system's language, as SET_LANGUAGE's value */
+static int system_language(void)
 {
     int n = 0;
     SDL_Locale **loc = SDL_GetPreferredLocales(&n);
-    bool de = loc && n > 0 && loc[0]->language && !strcmp(loc[0]->language, "de");
+    const char *l = loc && n > 0 ? loc[0]->language : NULL;
+    int lang = l && !strcmp(l, "de") ? 1 : l && !strcmp(l, "it") ? 2 : 0;
     SDL_free(loc);
-    return de;
+    return lang;
 }
 
 static void choose_language(void)
 {
     int set = settings_get(SET_LANGUAGE, -1);
-    texts = (set < 0 ? system_german() : set == 1) ? launcher_de : launcher_en;
+    ui_lang = set < 0 ? system_language() : set;
+    texts = ui_lang == 1 ? launcher_de : ui_lang == 2 ? launcher_it : launcher_en;
+    /* the game's pages and the overlay speak it too, as the system's
+     * language may not be the chosen one */
+    settings_set(SET_UI_LANGUAGE, ui_lang);
 }
 
 static void say(const char *fmt, ...)
@@ -132,7 +140,8 @@ static void build_date(long long minutes, char *out, size_t n)
     time_t t = (time_t)(minutes * 60);
     struct tm tm;
     localtime_r(&t, &tm);
-    strftime(out, n, texts == launcher_de ? "%d.%m.%Y %H:%M" : "%Y-%m-%d %H:%M", &tm);
+    strftime(out, n, ui_lang == 1 ? "%d.%m.%Y %H:%M" : ui_lang == 2 ? "%d/%m/%Y %H:%M"
+        : "%Y-%m-%d %H:%M", &tm);
 }
 
 /* Android installs an older build only after the app is removed with its
@@ -1081,7 +1090,7 @@ static void place_backdrop(Picture *p)
 static const struct {
     const char *name;
     int setting;
-} languages[] = {{"English", 0}, {"Deutsch", 1}};
+} languages[] = {{"English", 0}, {"Deutsch", 1}, {"Italiano", 2}};
 static bool language_open;
 
 static void language_button(float x, float y, float w, float h)
@@ -1101,11 +1110,10 @@ static void draw_languages(void)
     float h = 70 + n * step + 10 + bh + 30;
     float x = (pw - w) / 2, y0 = (ph - h) / 2;
     float y = ui_frame(x, y0, w, h, tr(T_LANGUAGE_TITLE)) + 10;
-    bool de = texts == launcher_de;
     for (int i = 0; i < n; i++, y += step) {
         char label[80];
         /* the language in use is marked */
-        bool now = languages[i].setting == (de ? 1 : 0);
+        bool now = languages[i].setting == ui_lang;
         snprintf(label, sizeof label, now ? "> %s <" : "%s", languages[i].name);
         if (ui_button(x + 30, y, w - 60, bh, label, BUTTON_GREEN)) {
             settings_set(SET_LANGUAGE, languages[i].setting);

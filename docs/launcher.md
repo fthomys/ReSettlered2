@@ -33,8 +33,8 @@ without game files, so nothing can get in.
 
 ## Pages
 
-The window is 800x600 design pixels, scaled to the display, in German or
-English (the system's language, or the language window).
+The window is 800x600 design pixels, scaled to the display, in German,
+English or Italian (the system's language, or the language window).
 
 | Page | What it holds |
 |---|---|

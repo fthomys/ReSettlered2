@@ -109,4 +109,7 @@ S also toggles building status when "Move the map with keys" is off.
 
 The game's language comes from the build, or from its command line
 (`-- DT` or `-- ENG`) when `DATA/TXT/` has the texts for it. The English
-(UK) copy has both; the German and GOG ones only their own.
+(UK) copy has both; the German and GOG ones only their own. The pages of
+ReSettlered II and the overlay follow the language the launcher resolved
+(the system's or the language window's); the game's own texts stay with
+the copy.
