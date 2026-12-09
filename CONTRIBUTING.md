@@ -20,9 +20,10 @@ test and debug: [docs/development.md](docs/development.md).
   A new address goes into the table of every version
   (`tools/addrmap.py` maps it). Addresses in docs and comments are the
   German 1.51's.
-- Text the player sees goes into `patches/s2/lang_en.c` and
-  `lang_de.c` (through `lang()`); the launcher's into
-  `runtime/launcher_en.c` and `launcher_de.c` (through `tr()`).
+- Text the player sees goes into `patches/s2/lang_en.c`, `lang_de.c` and
+  `lang_it.c` (through `lang()`); the launcher's into
+  `runtime/launcher_en.c`, `launcher_de.c` and `launcher_it.c` (through
+  `tr()`).
 - Gameplay changes are patches in `runtime/patchlist.h`, switchable,
   and off by default when they change how the game plays.
 - Tests never use your real data or Discord. Scripts that click
