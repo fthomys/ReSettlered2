@@ -41,6 +41,7 @@
   <a href="CONTRIBUTING.md">Contributing</a> ·
   <a href="CREDITS.md">Credits</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
+  <a href="LEGAL.md">Legal</a> ·
   <a href="https://github.com/fthomys/ReSettlered2/issues">Issues</a>
 </p>
 
@@ -223,8 +224,8 @@ Building on each system, the command line options, tests and debugging:
 
 GPL-3.0-or-later, see [LICENSE](LICENSE). Third-party code keeps its own
 license, see [CREDITS.md](CREDITS.md). The game is not part of this
-project: its files, and anything built from them, stay under Blue Byte's
-copyright. Never share `gen/`, `build/` or a program built with `GAME=`.
+project: what stays under its copyright and must never be shared is in
+[LEGAL.md](LEGAL.md).
 
 ## AI disclosure
 

@@ -70,6 +70,9 @@ The files linked there are the project memory carried between machines
 - `CREDITS.md` lists third-party code and what the packages bring;
   `PRIVACY.md` says when the program goes online and what it sends. Both
   change with the code they describe.
+- `LEGAL.md` says what must never be shared, whom rights holders write
+  to and what is deleted from issues. It changes when the launcher keeps
+  something new from the player's copy.
 - `docs/game-notes.md` holds what is known about the game and is needed
   again: addresses, structures, formats, how a system of the game works,
   the game's own bugs. Not every change goes there: not what our patches
