@@ -175,10 +175,16 @@ runs on TinyCC and the launcher says so once.
 (Apple Silicon, and Intel on `macos-15-intel`), Windows (MSYS2 UCRT64) and
 Android, and packs it with `tools/package.sh` (`make dist` does the same
 locally). Every push to `main` replaces the pre-release `nightly`; a tag
-`v*` makes a release, with `packaging/release-notes.md` above GitHub's
-list of changes. A tag with a hyphen (`v0.2.0-rc1`) makes a pre-release.
-The notes end with a hidden line naming the commit and its time, which the
-updates read.
+`v*` makes a release. A tag with a hyphen (`v0.2.0-rc1`) makes a
+pre-release.
+
+`tools/release-notes.sh` writes a release's notes: the version's section
+of `CHANGELOG.md`, then `packaging/release-notes.md`, then GitHub's new
+contributors and its link to the commits. A tag whose version has no
+section stops the run before the builds; a pre-release needs none.
+`tools/release-notes.sh v1.2.8` prints the notes before you tag, and every
+run shows the newest section's notes on its page. The notes end with a
+hidden line naming the commit and its time, which the updates read.
 
 | System | Package |
 |---|---|

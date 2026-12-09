@@ -6,11 +6,13 @@
 # pre-release "nightly", made anew each time; a tag v* (v0.1.0) makes a
 # GitHub release with them. The launcher's updates read both through the
 # GitHub API (runtime/update.c): artifacts of a run need a login to
-# download, releases do not. Each release's notes end with a line naming
-# the commit and its time, which tells a build whether the release is
-# newer than itself. No game files are
-# involved: the launcher program holds no code of the game and translates
-# the player's S2.EXE on their machine (docs/launcher.md).
+# download, releases do not. A release's notes are made by
+# tools/release-notes.sh from the version's section of CHANGELOG.md and
+# packaging/release-notes.md; a tag without that section stops the run
+# before the builds. The notes end with a line naming the commit and its
+# time, which tells a build whether the release is newer than itself. No
+# game files are involved: the launcher program holds no code of the game
+# and translates the player's S2.EXE on their machine (docs/launcher.md).
 name: Build
 
 on:
@@ -38,12 +40,22 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
     steps:
+      - uses: actions/checkout@v7
       - id: v
         run: |
           if [[ $GITHUB_REF == refs/tags/v* ]]; then
             echo "version=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
           else
             echo "version=nightly-$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+      # A tag whose version has no section in CHANGELOG.md fails here, before
+      # the builds. Other runs show the newest section's notes on their page.
+      - name: Release notes
+        run: |
+          if [[ $GITHUB_REF == refs/tags/v* ]]; then
+            tools/release-notes.sh "$GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+          else
+            tools/release-notes.sh --latest >> "$GITHUB_STEP_SUMMARY"
           fi
 
   linux:
@@ -277,14 +289,27 @@ jobs:
           # a tag with a hyphen (v0.2.0-rc1) is a pre-release
           pre=()
           [[ $VERSION == *-* ]] && pre=(--prerelease)
+          # GitHub's notes bring "New Contributors" and the compare link,
+          # counted from the version below this one in the changelog; a
+          # release without them is still a release
+          generated() {
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" \
+              -f tag_name="$VERSION" "$@" --jq .body
+          }
+          previous=$(tools/release-notes.sh --previous "$VERSION")
+          { [[ -n $previous ]] && generated -f previous_tag_name="$previous" > github.md; } ||
+            generated > github.md || {
+              echo "::warning::GitHub's generated notes are missing from the release"
+              : > github.md
+            }
+          tools/release-notes.sh "$VERSION" github.md > notes.md
           # the line runtime/update.c reads: which commit, made when
-          { cat packaging/release-notes.md; echo
-            echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->"
-          } > notes.md
+          echo >> notes.md
+          echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->" >> notes.md
           # the Intel build is not tried on a Mac yet; only the nightly has it
           rm -f dist/*-macos-x86_64.dmg
           gh release create "$VERSION" dist/*.{AppImage,tar.gz,dmg,exe,zip,apk} --title "ReSettlered II $VERSION" \
-            --notes-file notes.md --generate-notes "${pre[@]}"
+            --notes-file notes.md "${pre[@]}"
 
   # the launcher's nightly channel: one pre-release, replaced by every push
   # to main; not marked as the latest, so the stable channel never sees it

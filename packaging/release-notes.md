@@ -1,4 +1,6 @@
-Play your copy of **The Settlers II Gold Edition 1.51** (German, English or GOG) as a native program, without DOSBox. The game is not included: the first start asks for your game folder. What changed: [CHANGELOG.md](https://github.com/fthomys/ReSettlered2/blob/main/CHANGELOG.md).
+## Install
+
+Play your copy of **The Settlers II Gold Edition 1.51** (German, English or GOG) as a native program, without DOSBox. The game is not included: the first start asks for your game folder.
 
 | System | Download |
 |---|---|
