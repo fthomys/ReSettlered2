@@ -95,9 +95,10 @@
   bundled compiler then builds the faster version, once per version.
 - It looks for a new release on GitHub at every start. Settings switches
   it to the nightly or turns the check off.
-- It speaks German, English or Italian, the system's language or the one
-  chosen in the language window; the game's own texts are German or
-  English, as the copy you have.
+- It speaks German, English or Italian: your system's language, or the
+  one you choose in the language window. ReSettlered II's pages in the
+  game follow it. The game's own texts are German or English, as your
+  copy has them.
 
 ### Discord
 - While Discord runs, your status shows the main menu, or the kind of game

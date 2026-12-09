@@ -14,9 +14,10 @@
  * without a word */
 #define MAX_KEYS 128
 
+/* numbers but for the language, which is its code */
 static struct {
     char key[32];
-    int value;
+    char value[24];
 } items[MAX_KEYS];
 static int nitems;
 static char path[1024];
@@ -65,7 +66,7 @@ void settings_load(void)
                 continue;
             memcpy(items[nitems++].key, line, strlen(line) + 1);
         }
-        items[i].value = atoi(eq + 1);
+        snprintf(items[i].value, sizeof items[i].value, "%.*s", (int)strcspn(eq + 1, "\r\n"), eq + 1);
     }
     SDL_UnlockMutex(lock);
     fclose(f);
@@ -75,13 +76,24 @@ int settings_get(const char *key, int fallback)
 {
     SDL_LockMutex(lock);
     int i = find(key);
-    int value = i < nitems ? items[i].value : fallback;
+    int value = i < nitems ? atoi(items[i].value) : fallback;
     SDL_UnlockMutex(lock);
     return value;
 }
 
+/* a copy, as the other thread may change the value meanwhile */
+bool settings_get_text(const char *key, char *out, size_t n)
+{
+    SDL_LockMutex(lock);
+    int i = find(key);
+    if (i < nitems)
+        snprintf(out, n, "%s", items[i].value);
+    SDL_UnlockMutex(lock);
+    return i < nitems;
+}
+
 /* Headless runs keep the value for the run but write nothing */
-void settings_set(const char *key, int value)
+void settings_set_text(const char *key, const char *value)
 {
     SDL_LockMutex(lock);
     int i = find(key);
@@ -90,14 +102,21 @@ void settings_set(const char *key, int value)
     else if (i == nitems)
         WARN("settings: no room for %s", key);
     if (i < nitems)
-        items[i].value = value;
+        snprintf(items[i].value, sizeof items[i].value, "%s", value);
     FILE *f = path[0] ? fopen(path, "w") : NULL;
     if (f) {
         for (int k = 0; k < nitems; k++)
-            fprintf(f, "%s=%d\n", items[k].key, items[k].value);
+            fprintf(f, "%s=%s\n", items[k].key, items[k].value);
         fclose(f);
     } else if (path[0]) {
         WARN("cannot write %s", path);
     }
     SDL_UnlockMutex(lock);
+}
+
+void settings_set(const char *key, int value)
+{
+    char text[16];
+    snprintf(text, sizeof text, "%d", value);
+    settings_set_text(key, text);
 }

@@ -2,12 +2,12 @@
  *
  * Each language has one file, lang_<code>.c, with a table indexed by the
  * IDs below; the texts are UTF-8 and menu_set_string turns them into the
- * game's code page. The language the launcher resolved (ui_language)
- * decides, else the game's language: the word LANGUAGE is 1 for German and
- * 0 for English, set by the build (the German one starts at 1) and by the
- * command line options DT and ENG. A text missing from a table, or a
- * language without a table, falls back to English, so lang_en.c has every
- * text, including the ones every language writes the same way. */
+ * game's code page. The language of runtime/language.c decides: the
+ * player's or the system's, else the game's own, which the word LANGUAGE
+ * holds (1 for German, 0 for English, set by the build and by the command
+ * line options DT and ENG). A text missing from a table, or a language
+ * without a table, falls back to English, so lang_en.c has every text,
+ * including the ones every language writes the same way. */
 #ifndef S2R_LANG_H
 #define S2R_LANG_H
 

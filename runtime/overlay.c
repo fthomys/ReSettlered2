@@ -5,8 +5,8 @@
  * a live UI-scale change rebuilds Settlers II's screen and windows.
  *
  * Triggered from the "ReSettlered II" button added to the game's in-game
- * Options window (patches/s2/options.c) or via Alt+O. Follows the language
- * window's choice, else the game's active language (German or English). */
+ * Options window (patches/s2/options.c) or via Alt+O, in the language of
+ * language.c. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -295,8 +295,8 @@ static const char *const ov_it[OT_COUNT] = {
     [OT_ALL_LANDS] = "Campagna mondiale: tutte le terre aperte",
     [OT_RISK_TITLE] = "Attivare una patch del gioco?",
     [OT_RISK_TEXT] = "Questa patch cambia il funzionamento del gioco. Ha effetto subito, "
-                     "nel gioco in corso e nei salvataggi che carichi. I giochi iniziati "
-                     "senza potrebbero dare errori; salva prima se il gioco ti importa.",
+                     "nel gioco in corso e nei salvataggi che carica. I giochi iniziati "
+                     "senza potrebbero dare errori; salvi prima se il gioco Le importa.",
     [OT_RISK_CONFIRM] = "Attiva",
     [OT_RISK_CANCEL] = "Annulla",
     [OT_KEY_SPEED] = "V: velocità 1x, 2x, 4x",
@@ -318,8 +318,6 @@ static int confirm_patch = -1;
 static UiScroll settings_scroll, patches_scroll, keys_scroll;
 
 static SDL_AtomicInt want_open;
-static SDL_AtomicInt game_lang = {-1};  /* the game's language word: 0 or 1 */
-static SDL_AtomicInt ui_lang = {-1};    /* 0 English, 1 German, 2 Italian */
 static SDL_AtomicInt change_bits;
 
 static SDL_Mutex *tile_lock;
@@ -327,36 +325,18 @@ static uint32_t *tile_argb;
 static int tile_w, tile_h;
 static bool tile_dirty;
 
-/* The language the launcher resolved (ui_language), since that is the
- * launcher's language too. A game started without the launcher has none
- * and follows the game's language word (platform_set_language). */
-static int language(void)
-{
-    int v = SDL_GetAtomicInt(&ui_lang);
-    if (v >= 0)
-        return v;
-    v = settings_get("ui_language", -1);
-    if (v < 0)
-        return SDL_GetAtomicInt(&game_lang) == 1 ? 1 : 0;
-    SDL_SetAtomicInt(&ui_lang, v);
-    return v;
-}
-
 static const char *tr_ov(OverlayText id)
 {
-    int lang = language();
-    const char *const *table = lang == 1 ? ov_de : lang == 2 ? ov_it : ov_en;
-    return table[id] ? table[id] : ov_en[id];
+    static const char *const *const tables[LANG_COUNT] = {
+        [LANG_EN] = ov_en, [LANG_DE] = ov_de, [LANG_IT] = ov_it,
+    };
+    const char *const *table = tables[language_now()];
+    return table && table[id] ? table[id] : ov_en[id];
 }
 
 void platform_open_options(void)
 {
     SDL_SetAtomicInt(&want_open, 1);
-}
-
-void platform_set_language(int german)
-{
-    SDL_SetAtomicInt(&game_lang, german ? 1 : 0);
 }
 
 void platform_notify_change(uint32_t bits)

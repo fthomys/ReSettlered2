@@ -420,6 +420,7 @@ int main(int argc, char **argv)
     game = module_load(opt_gen_dir);
     check_game_exe();
     settings_load();
+    language_load();
     if (!music_given) {
         /* the ReSettlered II page stores the choice for the next start */
         int m = settings_get("music", MUSIC_AUTO);

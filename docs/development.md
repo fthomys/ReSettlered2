@@ -4,8 +4,9 @@ The rules for changes are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Setup
 
-You need GNU make, gcc or clang, SDL3, Python 3 for the developer tools and
-tests (standard library only), and your own copy of the game. On Windows
+You need GNU make, gcc or clang, SDL3, Python 3 for the build's text check,
+the developer tools and tests (standard library only), and your own copy of
+the game. On Windows
 all of it comes from MSYS2 ([porting.md](porting.md#windows-with-msys2)),
 on macOS from Homebrew ([porting.md](porting.md#macos)).
 

@@ -8,16 +8,16 @@ const char *const launcher_it[T_COUNT] = {
     [T_OK] = "OK",
     [T_ERROR] = "Errore",
     [T_WELCOME_TITLE] = "Benvenuto",
-    [T_WELCOME_TEXT] = "Con ReSettlered II giochi a The Settlers II Gold Edition come "
-        "programma nativo, senza DOSBox. Il gioco non è incluso. Ti serve la tua copia: "
+    [T_WELCOME_TEXT] = "Con ReSettlered II gioca a The Settlers II Gold Edition come "
+        "programma nativo, senza DOSBox. Il gioco non è incluso. Le serve una copia propria: "
         "la Gold Edition 1.51 tedesca o inglese, oppure la versione GOG.",
-    [T_WELCOME_COPY] = "Scegli la cartella in cui è installato The Settlers II (quella "
+    [T_WELCOME_COPY] = "Scelga la cartella in cui è installato The Settlers II (quella "
         "con S2.EXE). I file del gioco vengono copiati nella cartella dati di "
         "ReSettlered II, quindi la cartella non serve più dopo.",
     [T_COMFORT_PATCHES] = "Attiva le patch di comodità",
-    [T_COMFORT_HINT] = "Sposta la mappa con i tasti, afferrarla con il tasto centrale o "
-        "destro, ingrandisci con la rotella, velocità di gioco fino a 4x.",
-    [T_COMFORT_HINT_TOUCH] = "Afferra la mappa con un dito, ingrandisci con due dita, "
+    [T_COMFORT_HINT] = "Spostare la mappa con i tasti, afferrarla con il tasto centrale o "
+        "destro, ingrandire con la rotella, velocità di gioco fino a 4x.",
+    [T_COMFORT_HINT_TOUCH] = "Afferrare la mappa con un dito, ingrandire con due dita, "
         "velocità di gioco fino a 4x.",
     [T_GAME_PATCHES] = "Attiva le patch del gioco",
     [T_GAME_HINT] = "Navigazione nel gioco libero, con punti porto per le mappe che non "
@@ -29,9 +29,9 @@ const char *const launcher_it[T_COUNT] = {
     [T_COPY_AMOUNT] = "%d di %d MB",
     [T_DS_TITLE] = "Mappe da The Settlers DS",
     [T_DS_TEXT] = "The Settlers DS ha oltre cento mappe per il gioco libero che non sono "
-        "mai uscite su PC. Scegli un'immagine della tua cartuccia (un file .nds) per "
+        "mai uscite su PC. Scelga un'immagine della Sua cartuccia (un file .nds) per "
         "aggiungerle: la scelta delle mappe nel gioco le elencherà sotto «Settlers DS». "
-        "Arriva anche la musica, sotto Impostazioni, Musica. Puoi farlo anche più tardi "
+        "Arriva anche la musica, sotto Impostazioni, Musica. Può farlo anche più tardi "
         "sotto Mappe.",
     [T_DS_CHOOSE] = "Scegli immagine…",
     [T_SKIP] = "Salta",
@@ -51,10 +51,10 @@ const char *const launcher_it[T_COUNT] = {
     [T_EDITION_EN] = "The Settlers II Gold Edition 1.51, inglese",
     [T_EDITION_GOG] = "The Settlers II Gold Edition 1.51 di GOG",
     [T_GAME_COPIED] = "Il gioco è stato copiato.",
-    [T_MAPS_TEXT] = "Le tue mappe (.swd e .wld) compaiono nel gioco libero nella scelta "
+    [T_MAPS_TEXT] = "Le Sue mappe (.swd e .wld) compaiono nel gioco libero nella scelta "
         "delle mappe, nella sezione per le mappe proprie. Le mappe da Settlers DS hanno "
         "lì un pulsante dedicato.",
-    [T_MAPS_COUNT] = "Le tue mappe: %d    Mappe da Settlers DS: %d",
+    [T_MAPS_COUNT] = "Mappe proprie: %d    Mappe da Settlers DS: %d",
     [T_DS_IMPORT] = "Mappe da Settlers DS…",
     [T_MAP_IMPORT] = "Importa una mappa…",
     [T_MAPS_OPEN] = "Apri la cartella «Proprie»",
@@ -76,20 +76,20 @@ const char *const launcher_it[T_COUNT] = {
     [T_SF_TEXT] = "ReSettlered II può scaricare la SoundFont GeneralUser GS 2.0.3 di "
         "S. Christian Collins (31 MB). È gratuita e la sua licenza ne permette l'uso in "
         "programmi come questo; il testo della licenza viene salvato insieme. Oppure "
-        "scegli un tuo file .sf2.",
+        "scelga un Suo file .sf2.",
     [T_SF_DOWNLOAD] = "Scarica",
     [T_SF_CHOOSE] = "Scegli un file…",
     [T_SF_LICENSE] = "Leggi la licenza",
     [T_SF_LOADING] = "Scaricando GeneralUser GS: %d di %d MB",
     [T_DOWNLOAD_FAILED] = "Il download non è riuscito.",
     [T_CANCEL] = "Annulla",
-    [T_SET_LANGUAGE] = "Lingua: Italiano",
+    [T_SET_LANGUAGE] = "Lingua: %s",
     [T_SET_PATCHES] = "Patch",
     [T_SET_FPS] = "Mostra frequenza fotogrammi: %s",
     [T_RISK_TITLE] = "Attivare una patch del gioco?",
     [T_RISK_TEXT] = "Questa patch cambia il funzionamento del gioco. Ha effetto subito, "
-        "nel gioco in corso e nei salvataggi che carichi. I giochi iniziati senza "
-        "potrebbero dare errori; salva prima se il gioco ti importa.",
+        "nel gioco in corso e nei salvataggi che carica. I giochi iniziati senza "
+        "potrebbero dare errori; salvi prima se il gioco Le importa.",
     [T_RISK_CONFIRM] = "Attiva",
     [T_RISK_CANCEL] = "Annulla",
     [T_SET_LOG] = "Log: %s",
@@ -101,7 +101,7 @@ const char *const launcher_it[T_COUNT] = {
     [T_MUSIC_FM] = "FM",
     [T_MUSIC_GM] = "General MIDI",
     [T_MUSIC_DS] = "Settlers DS",
-    [T_PATCHES_TEXT] = "Ciò che non è spuntato resta come nell'originale. Nel gioco trovi "
+    [T_PATCHES_TEXT] = "Ciò che non è spuntato resta come nell'originale. Nel gioco trova "
         "la stessa lista sotto Opzioni, ReSettlered II.",
     [T_GROUP_COMFORT] = "Comodità",
     [T_GROUP_GAME] = "Gioco",
@@ -137,7 +137,7 @@ const char *const launcher_it[T_COUNT] = {
     [T_LOG_NORMAL] = "normale",
     [T_LOG_DEBUG] = "dettagliato",
     [T_LOG_TRACE] = "tutto",
-    [T_TOOLS_TEXT] = "Aiuto per quando qualcosa va storto. Allega il log a una "
+    [T_TOOLS_TEXT] = "Aiuto per quando qualcosa va storto. Alleghi il log a una "
         "segnalazione di bug su GitHub.",
     [T_CHANGE_FOLDER] = "Cambia cartella del gioco…",
     [T_RETRANSLATE] = "Traduci di nuovo",
@@ -146,7 +146,7 @@ const char *const launcher_it[T_COUNT] = {
     [T_OPEN_DATA] = "Apri la cartella dati",
     [T_OPEN_LOG] = "Apri il log",
     [T_CHECK_OK] = "La copia del gioco è completa: %s.",
-    [T_CHECK_BAD] = "Manca qualcosa alla copia del gioco. Scegli di nuovo la cartella del "
+    [T_CHECK_BAD] = "Manca qualcosa alla copia del gioco. Scelga di nuovo la cartella del "
         "gioco sotto Strumenti.",
     [T_TRANSLATED] = "S2.EXE è stato tradotto di nuovo.",
     [T_NOT_DS] = "Questa non è un'immagine di The Settlers DS.",
@@ -176,8 +176,8 @@ const char *const launcher_it[T_COUNT] = {
     [T_UPDATE_CHECK_FAILED] = "Impossibile raggiungere GitHub per cercare aggiornamenti. "
         "I dettagli sono nel log.",
     [T_UPDATE_SELF_BUILT] = "Questa copia è stata compilata dai sorgenti e non si aggiorna "
-        "da sola. Usa git pull per ottenere la nuova versione.",
-    [T_UPDATE_BROWSER] = "Il browser sta scaricando la nuova versione. Tocca il file "
+        "da sola. Usi git pull per ottenere la nuova versione.",
+    [T_UPDATE_BROWSER] = "Il browser sta scaricando la nuova versione. Tocchi il file "
         "scaricato e Android la installerà sopra questa.",
     [T_LANGUAGE_TITLE] = "Lingua",
     [T_HUD_SPEED] = "Velocità",

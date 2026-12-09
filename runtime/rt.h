@@ -91,6 +91,22 @@ _Noreturn void fatal(const char *fmt, ...) __attribute__((format(printf, 1, 2)))
 void settings_load(void);
 int settings_get(const char *key, int fallback);
 void settings_set(const char *key, int value);
+bool settings_get_text(const char *key, char *out, size_t n);
+void settings_set_text(const char *key, const char *value);
+
+/* language.c: the language of ReSettlered II's own texts, in the launcher
+ * window, the overlay and the pages in the game (docs/launcher.md,
+ * Languages). The tables of all three are indexed by these. */
+enum { LANG_EN, LANG_DE, LANG_IT, LANG_COUNT };
+typedef struct {
+    const char *code;   /* ISO 639-1: matched against the system's locales, saved as the setting */
+    const char *name;   /* in the language itself */
+    const char *date;   /* strftime's format for a day and time */
+} Language;
+extern const Language languages[LANG_COUNT];
+void language_load(void);       /* after settings_load */
+void language_choose(int lang); /* the language window's choice, saved */
+int language_now(void);
 extern int opt_fullscreen;          /* -1 remembered choice, 0 window, 1 fullscreen */
 
 /* version.c: git revision of the build ("+" if it had changes), OS, CPU */
@@ -430,7 +446,7 @@ enum {
     PLATFORM_CHANGE_DISCORD     = 1u << 3,
 };
 void platform_open_options(void);
-void platform_set_language(int german);
+void platform_set_language(int german);      /* language.c: the game's own language */
 void platform_notify_change(uint32_t bits);
 uint32_t platform_take_changes(void);
 void overlay_init(struct SDL_Window *w, struct SDL_Renderer *r);

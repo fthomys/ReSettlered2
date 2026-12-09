@@ -76,40 +76,18 @@ static struct {
 } modal = {.confirm = -1};
 
 /* settings.ini keys of the launcher's own */
-#define SET_LANGUAGE "launcher_language"   /* 0 English, 1 German, 2 Italian, unset: the system's */
-#define SET_UI_LANGUAGE "ui_language"      /* the language in use, for the game's own texts */
 #define SET_LOG "log"                      /* 0 normal, 1 debug, 2 trace */
 #define SET_UPDATES "update_channel"      /* update.h: 0 off, 1 stable, 2 nightly */
 
 /* ---- texts ---- */
 
-static const char *const *texts = launcher_en;
-static int ui_lang;                     /* SET_LANGUAGE's value in use */
-
 const char *tr(Text t)
 {
-    return texts[t] ? texts[t] : launcher_en[t];
-}
-
-/* the system's language, as SET_LANGUAGE's value */
-static int system_language(void)
-{
-    int n = 0;
-    SDL_Locale **loc = SDL_GetPreferredLocales(&n);
-    const char *l = loc && n > 0 ? loc[0]->language : NULL;
-    int lang = l && !strcmp(l, "de") ? 1 : l && !strcmp(l, "it") ? 2 : 0;
-    SDL_free(loc);
-    return lang;
-}
-
-static void choose_language(void)
-{
-    int set = settings_get(SET_LANGUAGE, -1);
-    ui_lang = set < 0 ? system_language() : set;
-    texts = ui_lang == 1 ? launcher_de : ui_lang == 2 ? launcher_it : launcher_en;
-    /* the game's pages and the overlay speak it too, as the system's
-     * language may not be the chosen one */
-    settings_set(SET_UI_LANGUAGE, ui_lang);
+    static const char *const *const tables[LANG_COUNT] = {
+        [LANG_EN] = launcher_en, [LANG_DE] = launcher_de, [LANG_IT] = launcher_it,
+    };
+    const char *const *table = tables[language_now()];
+    return table && table[t] ? table[t] : launcher_en[t];
 }
 
 static void say(const char *fmt, ...)
@@ -140,8 +118,7 @@ static void build_date(long long minutes, char *out, size_t n)
     time_t t = (time_t)(minutes * 60);
     struct tm tm;
     localtime_r(&t, &tm);
-    strftime(out, n, ui_lang == 1 ? "%d.%m.%Y %H:%M" : ui_lang == 2 ? "%d/%m/%Y %H:%M"
-        : "%Y-%m-%d %H:%M", &tm);
+    strftime(out, n, languages[language_now()].date, &tm);
 }
 
 /* Android installs an older build only after the app is removed with its
@@ -1086,16 +1063,18 @@ static void place_backdrop(Picture *p)
     }
 }
 
-/* the languages, each in its own name, and SET_LANGUAGE's value for it */
-static const struct {
-    const char *name;
-    int setting;
-} languages[] = {{"English", 0}, {"Deutsch", 1}, {"Italiano", 2}};
 static bool language_open;
+
+static const char *language_label(void)
+{
+    static char label[80];
+    snprintf(label, sizeof label, tr(T_SET_LANGUAGE), languages[language_now()].name);
+    return label;
+}
 
 static void language_button(float x, float y, float w, float h)
 {
-    if (ui_button(x, y, w, h, tr(T_SET_LANGUAGE), BUTTON_GREEN) && !busy())
+    if (ui_button(x, y, w, h, language_label(), BUTTON_GREEN) && !busy())
         language_open = true;
 }
 
@@ -1104,7 +1083,7 @@ static void draw_languages(void)
 {
     ui_dim();
     ui_block(false);
-    int n = (int)(sizeof languages / sizeof languages[0]);
+    int n = LANG_COUNT;
     float pw = L.phone ? L.w : UI_W, ph = L.phone ? L.h : UI_H;
     float bh = L.phone ? L.btn : 34, step = bh + 10, w = L.phone ? 420 : 340;
     float h = 70 + n * step + 10 + bh + 30;
@@ -1113,11 +1092,9 @@ static void draw_languages(void)
     for (int i = 0; i < n; i++, y += step) {
         char label[80];
         /* the language in use is marked */
-        bool now = languages[i].setting == ui_lang;
-        snprintf(label, sizeof label, now ? "> %s <" : "%s", languages[i].name);
+        snprintf(label, sizeof label, i == language_now() ? "> %s <" : "%s", languages[i].name);
         if (ui_button(x + 30, y, w - 60, bh, label, BUTTON_GREEN)) {
-            settings_set(SET_LANGUAGE, languages[i].setting);
-            choose_language();
+            language_choose(i);
             language_open = false;
         }
     }
@@ -1619,7 +1596,7 @@ static void page_settings(void)
     soundfont_label(label, sizeof label, sub_place(sub.row).w - 24);
     if (sub_button(label))
         soundfont_open = true;
-    if (sub_button(tr(T_SET_LANGUAGE)))
+    if (sub_button(language_label()))
         language_open = true;
     int fps = settings_get("show_fps", 0);
     snprintf(label, sizeof label, tr(T_SET_FPS), tr(fps ? T_ON : T_OFF));
@@ -1833,7 +1810,7 @@ int launcher_run(int argc, char **argv)
     snprintf(gen_path, sizeof gen_path, "%sgen", data);
     snprintf(ds_path, sizeof ds_path, "%sdsmaps", data);
     settings_load();
-    choose_language();
+    language_load();
     check_downgrade();
     dialog.lock = SDL_CreateMutex();
     if (!ui_open("ReSettlered II"))

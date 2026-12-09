@@ -53,6 +53,7 @@ const char *const lang_de[L_COUNT] = {
     [L_SEAFARING] = "Seefahrt im freien Spiel",
     [L_HARBOUR_SITES] = "Hafenplätze erzeugen",
     [L_GROUP_FIX] = "Fehlerbehebungen",
+    [L_GROUP_CHEAT] = "Cheats",
     [L_ROWS_UP] = "Hoch",
     [L_ROWS_DOWN] = "Runter",
     [L_SHIP_FIXES] = "Seefahrt-Fehler beheben",

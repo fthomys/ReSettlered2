@@ -40,9 +40,8 @@ bool module_build_gcc(const char *gen_dir, Progress *progress, char *err, size_t
  * malloc'd; NULL when the file is missing or not such a picture */
 uint32_t *lbm_load(const char *path, int *w, int *h);
 
-/* launcher_de.c, launcher_en.c, launcher_it.c: the window's texts, UTF-8, in
- * the language of the system (German, English or Italian) or of the
- * language window */
+/* launcher_<code>.c: the window's texts, UTF-8, one table per language of
+ * rt.h; a text a table lacks is shown in English */
 typedef enum {
     T_SUBTITLE,
     T_QUIT,
@@ -103,7 +102,7 @@ typedef enum {
     T_SF_LOADING,           /* %d of %d MB */
     T_DOWNLOAD_FAILED,
     T_CANCEL,
-    T_SET_LANGUAGE,
+    T_SET_LANGUAGE,         /* %s: the language's own name */
     T_SET_PATCHES,
     T_SET_FPS,              /* %s: on or off */
     /* before a game patch goes on */

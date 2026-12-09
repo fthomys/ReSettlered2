@@ -65,8 +65,8 @@ GAME_EXE_DEP := $(subst $(space),\$(space),$(GAME_EXE))
 # module_static.c links gen/ in; module_tcc.c compiles it at start, and
 # the launcher window (launcher.c and the files after it) copies the game
 # into the data folder for it (install.c)
-LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c runtime/launcher_de.c \
-    runtime/launcher_en.c runtime/launcher_it.c runtime/lbm.c runtime/net.c runtime/soundfont.c runtime/update.c
+LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c $(wildcard runtime/launcher_??.c) \
+    runtime/lbm.c runtime/net.c runtime/soundfont.c runtime/update.c
 RT_SRCS := $(filter-out $(LAUNCHER_SRCS),$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 
@@ -251,6 +251,13 @@ $(BUILD)/rt/truetype.o: WARN := -w
 
 $(BUILD)/rt/%.o: runtime/%.c | $(BUILD)/rt
 	$(CC) $(CFLAGS) $(WARN) $(SDL_CFLAGS) -c -o $@ $<
+
+# a text with other printf arguments than the English one stops the build
+TEXTS_OK := $(BUILD)/texts.ok
+$(TEXTS_OK): tools/check_texts.py $(wildcard runtime/launcher_??.c patches/s2/lang_??.c) runtime/overlay.c | $(BUILD)/rt
+	python3 tools/check_texts.py
+	@touch $@
+$(BUILD)/rt/overlay.o: $(TEXTS_OK)
 
 $(BUILD)/gen/%.o: $(GEN)/%.c | $(BUILD)/gen
 	$(CC) $(CFLAGS) $(GEN_WARN) -c -o $@ $<

@@ -33,8 +33,8 @@ without game files, so nothing can get in.
 
 ## Pages
 
-The window is 800x600 design pixels, scaled to the display, in German,
-English or Italian (the system's language, or the language window).
+The window is 800x600 design pixels, scaled to the display, in one of
+the [languages](#languages).
 
 | Page | What it holds |
 |---|---|
@@ -70,6 +70,40 @@ RIFF form `sfbk`); **Read license** opens it on the author's GitHub. The
 new file replaces the old one in `soundfonts/` only when complete
 (`runtime/soundfont.c`). The release is a pre-release that is never
 "latest", so the update check does not see it.
+
+## Languages
+
+| Language | Code | Launcher | Overlay | Patches' pages |
+|---|---|---|---|---|
+| English | `en` | `runtime/launcher_en.c` | `ov_en` in `runtime/overlay.c` | `patches/s2/lang_en.c` |
+| German | `de` | `runtime/launcher_de.c` | `ov_de` | `patches/s2/lang_de.c` |
+| Italian | `it` | `runtime/launcher_it.c` | `ov_it` | `patches/s2/lang_it.c` |
+
+`runtime/language.c` picks one language for all three:
+
+1. the choice of the language window, kept in `launcher_language` as the
+   code;
+2. else the first of the system's preferred languages in the table;
+3. else the game's own, German or English. A headless run skips step 2,
+   so its screenshots are the same on every machine.
+
+The game's own texts stay in the language of the copy
+([patches.md](patches.md#keys)). A text a table lacks is shown in English.
+
+A new language takes these steps:
+
+1. Add it to the enum and to `languages[]` (`runtime/rt.h`,
+   `runtime/language.c`): code, own name, date format.
+2. Copy the three English tables, translate them, and add each to the
+   `tables[]` of `tr()` (`launcher.c`), `tr_ov()` (`overlay.c`) and
+   `lang()` (`patches/s2/lang.c`).
+3. Add its row to the table above.
+
+`tools/check_texts.py` runs with `make`. It stops the build when a text
+takes other printf arguments than the English one, or when English does
+not have it. A text one language lacks and another words differently is
+listed as missing. The patches' pages use the game's fonts, code page 437:
+a language needs its letters there (`menu_set_string`).
 
 ## The game as a process
 
