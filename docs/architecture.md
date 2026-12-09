@@ -248,39 +248,87 @@ and not DOS 48h, 49h or 4Ah (traced during a free game with seafaring).
 
 Banked VESA modes copy the 64 KB window to and from a VRAM buffer at every
 bank switch. A patch marks the end of a frame with `video_frame_end()`
-(`patches/s2/present.c`, at the return of the window loop 0x486b80). The
-runtime presents it, then waits until the main thread has taken the
-picture and a shortest interval has passed, servicing interrupts
-meanwhile. So the game draws in step with the display (238 to 239 frames
-on a 240 Hz monitor) instead of at 60; the comfort patch `display_pace`
-switches that, and `max_fps` caps it. A frame that takes longer than 80%
-of the display's period moves the pace to every second (third, fourth)
-period, back only below 60% of the faster one. The game's speed does not
-depend on any of it. Without `video_frame_end` marks for a quarter second,
-a switch back to bank 0 counts as the end of a frame.
+(`patches/s2/present.c`): the runtime presents it, then waits until the
+main thread has taken the picture (woken by a condition variable the
+moment it is) and a shortest interval has passed, servicing interrupts
+meanwhile. So the game draws in step with the display, at its refresh
+rate (measured: 238 to 239 frames on a 240 Hz monitor, one or two shown
+twice a second), instead of at 60 beside it. That is the comfort patch
+`display_pace` (off: the old steady 60); its value `max_fps` (0, the
+default, follows the display; 60, 120, 144, 240) sets the interval;
+headless runs keep 60. The game's speed does not depend on it. A frame
+that takes longer than 80% of the display's period moves the pace to every
+second (third, fourth) period, back only below 60% of the faster one: one
+period now and two the next juddered while dragging at 2560x1440 on 240
+Hz, a steady 120 does not.
 
-Two more layers can come with a frame:
+A patch can also provide a separate high-resolution map buffer
+(`video_frame_map`; `zoom.c` does in single-player mode when `map_scale` is
+set independently of the UI, while split screen renders in place). The main
+map view installs reusable `mod_alloc` terrain and output bitmaps (sized to
+the display or grown geometrically up to `VIDEO_MAX_W x VIDEO_MAX_H`) onto
+its view object and keeps them installed across frames so partial terrain
+updates outside `FN_RENDER_MAP` (building or upgrading roads, lifting fog of
+war, border updates) draw directly into the high-resolution ring buffer;
+`zoom_restore_view()` restores the original game-owned pointers when
+switching back to Match UI or before the game window is destroyed (match
+exit or live resize). The UI's map bitmap holds a sentinel
+palette index (`0xFC`) under the top-right status icons and UI windows;
+`video.c` compares the 8-bit map buffer and palette generation against the
+last uploaded frame so static frames skip palette conversion and GPU uploads,
+converts changed frames directly into `platform_sdl.c`'s staging buffer
+(`platform_map_begin`) and swaps buffers under `frame_lock` without copying,
+while updating the transparency mask (keeping non-main map views such as
+observation windows opaque) and crop rectangle every frame. `platform_sdl.c`
+draws the high-resolution map texture behind the alpha-keyed UI texture with
+GPU zoom and smooth scroll, and `FN_MAP_EVENT` maps UI pointer coordinates
+back into high-resolution map coordinates. Live window and display metrics
+(`platform_output_size` from `SDL_GetRenderOutputSize`,
+`platform_display_size`, `platform_display_scale_pct`) let `resolution.c`
+refresh mode 0x107 via `video_set_custom_mode_cb` right before VBE mode query
+(`4F01`). Mid-match, `present.c` checks `resolution_live_resize()` after
+`FN_WINDOW_RUN` on the game window: once a resize settles (150 ms), it saves
+the camera center (`zoom_save_camera`), locates the game's display manager
+(checking the global slot before `RES_CHOICE` first, then the active call
+stack, validating all fields via `dpmi_in_heap` and the live `SCREEN` and
+game window pointers, requiring no new guest addresses), and triggers the
+game's own screen and window rebuild loop so the border, toolbar and map fill
+the new window aspect ratio with no letterboxing. When dynamic resolution is
+off and `map_scale` is independent, `zoom.c` still resizes the
+high-resolution map buffer live.
 
-- A separate map (`video_frame_map`). With `map_scale` set apart from
-  the UI, `zoom.c` lets the main map view render into a larger `mod_alloc`
-  bitmap during `FN_RENDER_MAP` and puts the game's pointers back after.
-  The UI's map area holds palette index 0xFC as a transparency key.
-  `video.c` converts only frames that changed, straight into the staging
-  buffer of `platform_sdl.c`, which draws the map texture behind the UI
-  with GPU zoom and smooth scrolling. `FN_MAP_EVENT` maps clicks back.
-- A shift (`video_frame_shift`). The map is drawn a fraction of a game
-  pixel further on than the game drew it, where a game pixel covers more
-  than one and a half of the display's. `video.c` compares the screen with
-  the map's own picture and hands on a mask, so the toolbar, windows and
-  the pointer stay still. Pictures handed over between the game's frames
-  (`video_frame_tick`) carry no shift.
+A patch can also say that a rectangle of the frame shows the map a
+fraction of a game pixel further on than the game drew it
+(`video_frame_shift`; `zoom.c` does, with the camera's position beyond
+whole map pixels from `camera.c`). The presenting side draws the picture,
+then that rectangle again from a source moved by the fraction, so on a
+scaled display the map moves in screen pixels instead of game pixels.
+Zoomed in, `zoom.c` takes whole buffer pixels of the fraction into its
+enlargement and passes on only the rest. What lies over the map stays in
+place: `video.c` compares the screen with the map's own picture and hands
+on a mask, and the presenting side draws only the map's pixels shifted,
+from a second texture with the rest transparent, over the unshifted
+picture. The toolbar, the frame's corners, windows and the pointer differ
+from the map's picture and keep still. In a frame where the map was drawn
+anew but not yet copied to the screen (more than a quarter differs, every
+frame while scrolling) the screen is compared with the last frame's map
+and gets that frame's shift. All this only where a game pixel covers more
+than one and a half of the display's; at one to one the shift would not be
+seen and costs a few milliseconds a frame. Pictures handed over between
+the game's frames (`video_frame_tick`: menus, loading, a new video mode)
+carry no shift, and the presenting side drops a rectangle that does not
+fit the picture. Before that, ending a 1280x720 game left the last shift
+standing; the slower TinyCC build handed over the new 640x480 menu from
+the tick while the menu was being set up, and the layer was read from
+past the end of the smaller picture (a host fault while the guest was in
+0x462188).
 
-A resize in a running game: `resolution.c` sets mode 0x107 from the live
-window size before each VBE mode query. After `FN_WINDOW_RUN`,
-`present.c` checks `resolution_live_resize()`; once a resize has settled
-(150 ms) it saves the camera, finds the game's display manager and sets
-its rebuild flag, and the game rebuilds its screen and windows itself
-([game-notes.md](game-notes.md#screen-modes-and-the-resolution-menu)).
+Without `video_frame_end` marks for a quarter second, a switch back to
+bank 0 is taken as the end of a frame instead. That guess breaks for games that copy only changed rectangles: at
+2560 pixels a bank holds 25 rows, and with the pointer near the top edge
+one frame returned to bank 0 several times, each time showing half a frame
+and waiting up to 16 ms. Mode 0x107 has the size in `video_custom_w/h`; see
+[game-notes.md](game-notes.md#screen-modes-and-the-resolution-menu).
 
 ### Input
 

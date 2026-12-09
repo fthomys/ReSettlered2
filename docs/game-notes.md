@@ -295,12 +295,18 @@ holds:
 Across the three landscape palettes (`PAL5` Greenland, `PAL6` Wasteland,
 `PAL7` Winter), palette index 0xFE is the transparency key in `PAL5` and
 `PAL7` but is a visible dark brown in `PAL6`, whereas index 0xFC (252) is an
-unused duplicate black in all three palettes. `patches/s2/zoom.c` either
-enlarges part of the map buffer in place after 0x477388 or (in single player
-with `map_scale` set independently of the UI) temporarily redirects the view
-object's terrain and output bitmaps to larger `mod_alloc` buffers, clears the
-UI map bitmap with 0xFC as a transparency key, composites the high-resolution
-map behind the UI in SDL, and translates mouse event positions back.
+unused duplicate black in all three palettes. Out-of-band terrain updates
+(building or upgrading roads, lifting fog of war, border changes) call
+the view's partial-redraw helper (`0x47700f` in GOG) from `0x4492f4` and
+`0x449468` outside `FN_RENDER_MAP`, drawing directly into `[view + 0x2a]` at
+ring offset `+0x1c/+0x1e`. `patches/s2/zoom.c` either enlarges part of the
+map buffer in place after 0x477388 or (in single player with `map_scale` set
+independently of the UI) installs larger `mod_alloc` terrain and output
+bitmaps on the view object for the duration of the match (restoring the
+original pointers via `zoom_restore_view()` before window teardown or when
+returning to Match UI), clears the UI map bitmap with 0xFC as a transparency
+key, composites the high-resolution map behind the UI in SDL, and translates
+mouse event positions back.
 
 ### Map views besides the main one
 
