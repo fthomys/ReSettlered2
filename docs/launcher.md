@@ -38,7 +38,7 @@ English (the system's language, or the language window).
 
 | Page | What it holds |
 |---|---|
-| Main | the game's main menu picture (`GFX/PICS/SETUP010.LBM` of the copy) with Play, Maps, Settings, Tools, Patches and Quit where the game has its buttons; the version lines; bottom right, the other ReSettlered projects (`projects[]` in `launcher.c`) |
+| Main | the game's main menu picture (`GFX/PICS/SETUP010.LBM` of the copy) with Play, Maps, Settings, Tools, Patches and Quit where the game has its buttons; the version lines; bottom right, GitHub (the project's page) above the other ReSettlered projects (`projects[]` in `launcher.c`) |
 | Maps | the DS maps; importing a `.swd` or `.wld` into the copy's `WORLDS` (the map chooser's section for the player's own maps), checked and given a DOS name; opening that folder |
 | Settings | fullscreen, scaling, music, the SoundFont, the frame rate overlay, language, the log level (normal, detailed, everything: `-v` for the game), the update channel |
 | Tools | another game folder, translating again, checking the copy, opening the saved games, the data folder and the log, looking for updates |
