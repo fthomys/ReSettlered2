@@ -256,8 +256,8 @@ static void patch_changed(int id)
 /* ---- the widgets ---- */
 
 static const LangText key_lines[] = {
-    L_KEY_SPEED, L_KEY_ARROWS, L_KEY_MIDDLE, L_KEY_RIGHT,
-    L_KEY_WHEEL, L_KEY_FULLSCREEN, L_KEY_OPTIONS, L_KEY_SCREENSHOT,
+    L_KEY_SPEED, L_KEY_ARROWS, L_KEY_BUILDING_STATUS, L_KEY_MIDDLE,
+    L_KEY_RIGHT, L_KEY_WHEEL, L_KEY_FULLSCREEN, L_KEY_OPTIONS, L_KEY_SCREENSHOT,
 };
 #define NKEYLINES (int)(sizeof key_lines / sizeof key_lines[0])
 

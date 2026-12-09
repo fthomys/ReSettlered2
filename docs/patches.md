@@ -97,12 +97,15 @@ folder, `soundfonts/` next to the program and the system's places.
 |---|---|
 | V | game speed 1x, 2x, 4x |
 | Arrow keys, W A S D | move the map |
+| X | toggle building status |
 | Middle button, drag | move the map |
 | Right button, drag | grab the map or move the camera |
 | Mouse wheel | zoom |
 | Alt+Enter | fullscreen on and off |
 | Alt+O | the ReSettlered II overlay in a game |
 | PrintScreen | a screenshot into `Pictures/ReSettlered2/` |
+
+S also toggles building status when "Move the map with keys" is off.
 
 The game's language comes from the build, or from its command line
 (`-- DT` or `-- ENG`) when `DATA/TXT/` has the texts for it. The English

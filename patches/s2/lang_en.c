@@ -82,6 +82,7 @@ const char *const lang_en[L_COUNT] = {
     [L_ALL_LANDS] = "World campaign: all lands open",
     [L_KEY_SPEED] = "V: game speed 1x, 2x, 4x",
     [L_KEY_ARROWS] = "Arrow keys, W A S D: move the map",
+    [L_KEY_BUILDING_STATUS] = "X: toggle building status",
     [L_KEY_MIDDLE] = "Drag with the middle button: move the map",
     [L_KEY_RIGHT] = "Drag with the right button: grab the map or move the camera",
     [L_KEY_WHEEL] = "Mouse wheel: zoom the map in and out",

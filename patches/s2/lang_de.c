@@ -63,6 +63,7 @@ const char *const lang_de[L_COUNT] = {
     [L_ALL_LANDS] = "Welt-Kampagne: alle Länder frei",
     [L_KEY_SPEED] = "V: Spieltempo 1x, 2x, 4x",
     [L_KEY_ARROWS] = "Pfeiltasten, W A S D: Karte bewegen",
+    [L_KEY_BUILDING_STATUS] = "X: Gebäudestatus ein- und ausblenden",
     [L_KEY_MIDDLE] = "Mittlere Maustaste ziehen: Karte bewegen",
     [L_KEY_RIGHT] = "Rechte Maustaste ziehen: Karte greifen oder Kamera fahren",
     [L_KEY_WHEEL] = "Mausrad: Karte vergrößern und verkleinern",

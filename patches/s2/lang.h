@@ -97,6 +97,7 @@ typedef enum {
     /* the key overview, one line each */
     L_KEY_SPEED,
     L_KEY_ARROWS,
+    L_KEY_BUILDING_STATUS,
     L_KEY_MIDDLE,
     L_KEY_RIGHT,
     L_KEY_WHEEL,

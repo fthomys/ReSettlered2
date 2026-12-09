@@ -85,6 +85,7 @@ typedef enum {
     OT_RISK_CANCEL,
     OT_KEY_SPEED,
     OT_KEY_ARROWS,
+    OT_KEY_BUILDING_STATUS,
     OT_KEY_MIDDLE,
     OT_KEY_RIGHT,
     OT_KEY_WHEEL,
@@ -157,6 +158,7 @@ static const char *const ov_en[OT_COUNT] = {
     [OT_RISK_CANCEL] = "Cancel",
     [OT_KEY_SPEED] = "V: game speed 1x, 2x, 4x",
     [OT_KEY_ARROWS] = "Arrow keys, W A S D: move the map",
+    [OT_KEY_BUILDING_STATUS] = "X: toggle building status",
     [OT_KEY_MIDDLE] = "Drag with the middle button: move the map",
     [OT_KEY_RIGHT] = "Drag with the right button: grab the map or move the camera",
     [OT_KEY_WHEEL] = "Mouse wheel: zoom the map in and out",
@@ -227,6 +229,7 @@ static const char *const ov_de[OT_COUNT] = {
     [OT_RISK_CANCEL] = "Abbrechen",
     [OT_KEY_SPEED] = "V: Spieltempo 1x, 2x, 4x",
     [OT_KEY_ARROWS] = "Pfeiltasten, W A S D: Karte bewegen",
+    [OT_KEY_BUILDING_STATUS] = "X: Gebäudestatus ein- und ausblenden",
     [OT_KEY_MIDDLE] = "Mittlere Maustaste ziehen: Karte bewegen",
     [OT_KEY_RIGHT] = "Rechte Maustaste ziehen: Karte greifen oder Kamera fahren",
     [OT_KEY_WHEEL] = "Mausrad: Karte vergrößern und verkleinern",
@@ -650,8 +653,8 @@ static void draw_patches_tab(float x, float y, float w, float h)
 static void draw_keys_tab(float x, float y, float w, float h)
 {
     static const OverlayText lines[] = {
-        OT_KEY_SPEED, OT_KEY_ARROWS, OT_KEY_MIDDLE, OT_KEY_RIGHT,
-        OT_KEY_WHEEL, OT_KEY_FULLSCREEN, OT_KEY_OPTIONS, OT_KEY_SCREENSHOT,
+        OT_KEY_SPEED, OT_KEY_ARROWS, OT_KEY_BUILDING_STATUS, OT_KEY_MIDDLE,
+        OT_KEY_RIGHT, OT_KEY_WHEEL, OT_KEY_FULLSCREEN, OT_KEY_OPTIONS, OT_KEY_SCREENSHOT,
     };
     int n = (int)(sizeof lines / sizeof lines[0]);
     float lh = ui_line_height(FONT_BODY) + 12.f;

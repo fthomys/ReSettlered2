@@ -16,6 +16,9 @@
 /* Functions */
 #define FN_RES_MAX          004236f4    /* highest resolution index the memory allows */
 #define FN_GAME_KEY         00443ffc    /* game window key handler */
+#define FN_FILE_READ        004803bb    /* EAX file, EDX buffer, EBX size */
+#define RET_HELP_READ       0x445245u   /* file read for the text help window */
+#define GAME_KEY_TABLE      0x443e54u   /* game window jump table indexed by scancode - 2 */
 #define FN_MAP_DRAW         00448b58    /* draws a map view */
 #define FN_DRAW_FIGURE      0041b174    /* draws figure EAX at node pixel EBX, ECX; 3 stack arguments */
 #define FN_SHIPS_HARBOUR_GONE 00440b57    /* EAX ship list, EDX harbour: resets the transport ships bound for it */

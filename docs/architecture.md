@@ -349,7 +349,8 @@ The patches:
 | `shipfix.c` | The ship transport fixes: `FN_WARE_SHARE`, `FN_REQUEST_DELETE`, `FN_SHIPS_HARBOUR_GONE` |
 | `prodfix.c` | Always on: gives the GOG build's productivity window a spare bar for rows without one ([game-notes.md](game-notes.md#bugs-of-the-game)) |
 | `unlock.c` | The campaign cheats: the menu window's copy of `SAVEMISSION.DAT` set open before each page, and `FN_WORLD_OPEN` answering yes |
-| `camera.c`, `keys.c` | Keyboard scrolling and grabbing the map with the middle or right button; `keys.c` owns the game window's key handler |
+| `camera.c` | Keyboard scrolling and grabbing the map with the middle or right button |
+| `keys.c` | Game window key handler; uses the original building status action for X and updates the game's keyboard help in memory |
 | `speed.c` | Game speed |
 | `seafaring.c` | Harbours and ships in free games: ship pictures always, the shipyard's button on maps with harbour sites, generated harbour sites when switched on |
 | `cdfiles.c` | A picture of the game's own for the credits picture the German and English (UK) versions leave on the CD |

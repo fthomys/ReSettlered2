@@ -11,8 +11,8 @@
  * which moves the camera the way the pointer goes, from starting. With the
  * setting off, right-drag is the game's.
  *
- * While keyboard scrolling is on, S and the arrows no longer reach the
- * game's own handler (S does nothing visible there). W, A and D still do,
+ * While keyboard scrolling is on, the game's arrow steps and S shortcut
+ * would interfere with smooth scrolling. W, A and D still reach the game,
  * so the "winter" cheat can be typed. A key only counts as held while the
  * game window got its press and the host still reports it down, so a key
  * let go over another window does not keep scrolling. */

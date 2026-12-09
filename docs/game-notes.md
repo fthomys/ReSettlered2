@@ -355,10 +355,9 @@ next mouse movement; `patches/s2/pointer.c` skips all three moves.
 | map window +0x23 | Right-drag flag: event type 4 (right button down) of 0x448cd0 sets it after 0x449490, type 5 clears it; while it is set the game scrolls by the mickeys. The game holds its pointer still while the right button is down, with the flag cleared too. `zoom.c` clears it after type 4 when the map is grabbed instead, and `camera.c` follows the host pointer. |
 | game window +0xd9 | Its map view |
 
-Keys the game window uses: 1 to 6 with Alt (speed, with the cheat), Q,
-Y/Z, I, P, S, H, L, C, V, B, N, M, Space, F1, F2, F6 to F12, the arrows,
-End, Page Down and keypad 5. `patches/s2/camera.c` keeps S and the
-arrows from the game while keyboard scrolling is on.
+Keys the original game window uses: 1 to 6 with Alt (speed, with the cheat),
+Q, Y/Z, I, P, S (building status), H, L, C, V, B, N, M, Space, F1, F2,
+F6 to F12, the arrows, End, Page Down and keypad 5.
 
 ## Seafaring
 
