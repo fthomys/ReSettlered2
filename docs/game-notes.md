@@ -626,7 +626,29 @@ pieces, `menu.wav` (1:46) and `game.wav` (2:19), RIFF WAV with plain PCM,
 11025 Hz, mono, 16 bit. `data/sounddat/SOUND.LST` holds the sound effects;
 there are no songs in XMIDI.
 
-## Music volume
+## Music
+
+| Address | What |
+|---|---|
+| 0x5f7c99 | Word: 0 no music, 1 MIDI, 2 audio CD (`MUSIC_MODE`) |
+| 0x5f7c9b | Word: the song or CD track chosen |
+| 0x4140ce | Plays song AX as MIDI (`FN_MIDI_SONG`, GOG 0x4140b0): sets the two words, then 0x47b08a with 0 and with the song. 0x4140c9 is the same for song 1, called at startup |
+| 0x47b08a | Starts song AX, 0 stops: loads `DATA\SOUNDDAT\SNG\SNG_%4.4d.DAT` (0x47a79e), then `AIL_init_sequence`, `AIL_start_sequence`, volume 127 and `AIL_set_sequence_loop_count` (0x49a885) with 0, for ever. Does nothing if the song already plays |
+| 0x616b6c, 0x616b6d, 0x616b73 | Byte: a song is loaded; word: its number; pointer: its AIL sequence |
+| AIL sequence +4, +0x2c | Status and loop count. At the end of the song (meta event 0x2f, 0x4a4ee8) a count of 0 starts it again; otherwise the count goes down, and at 0 the sequence stops, the status becomes 2 (done) and the count 1 |
+| AIL sequence +0x74, +0x84 | Four loops inside a song: where each begins and its rounds to go (0 for ever, -1 unused). Controller 116 (0x4a4619) opens one with its value as the count; controller 117 with a value of 64 or more (0x4a464d) jumps back to the last one opened, or closes it when its count runs out. The jump lands on the 116 again, so every round opens the loop once more, until all four are in use |
+| 0x44d472 | Events of the music window: items 0x30d4 to 0x3105 play song item - 0x30d3, 0x3106 switches the music off. The window (0x44d399) has 14 buttons |
+| 0x41419c | Audio CD only: when the track ended, the next by the mode at 0x5f7cb9 (0 the same, 1 random between the tracks at 0x5f7cbd and 0x5f7cc1, 2 the next) |
+
+Song 1 starts with the main menu and repeats until the player picks
+another in the music window. Nothing changes the MIDI song by itself.
+The songs last one to four minutes. Each opens a loop with count 0 after
+its intro (controller 116) and jumps back just before its end (117), so
+it never reaches the end. Songs 7 and 14 open the loop but have no 117:
+they play to the end, and the loop count 0 of the sequence starts them
+again.
+
+### Volume
 
 The MIDI volume ("Midi Lautstärke") in the in-game options window is AIL's sequence volume:
 every channel's volume (controller 7) goes out again as the song's value

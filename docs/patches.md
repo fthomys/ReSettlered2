@@ -29,6 +29,8 @@ without them may run into errors.
 | | At most | as the display | or at most 60, 120, 144 or 240 frames a second |
 | | Game speed up to 4x (V) | on | V steps through 1x, 2x and 4x, kept for the next start; off, V switches between 1x and 2x |
 | | Speed at start | 1x | 1x, 2x, 4x |
+| | Shuffle the music | off | the 14 MIDI songs take turns in random order, each one once before any comes again; off, a song repeats until you pick another in the music window, as in 1996 |
+| | Plays per song | 2 | 1, 2 or 3 times before the next song |
 | Game | Seafaring in free games | off | the shipyard builds ships on maps with harbour sites |
 | | Generate harbour sites | on | a free game on a map without harbour sites gets some, where the campaign maps have theirs: castle sites by the coast, at least 10 nodes apart |
 | Fixes | Fix the ship transport | off | faults of the game's ship transport ([game-notes.md](game-notes.md#ship-transport)), each a sub-patch |

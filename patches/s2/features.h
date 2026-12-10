@@ -59,6 +59,10 @@ void discord_frame(void);
 /* The player switched the Discord status on or off */
 void discord_apply(int on);
 
+/* shuffle.c */
+/* Once per pass of a window loop, in the menus and in a game */
+void shuffle_frame(void);
+
 /* options.c */
 /* Applies setting changes made in the live in-game overlay and syncs language */
 void options_poll_changes(void);

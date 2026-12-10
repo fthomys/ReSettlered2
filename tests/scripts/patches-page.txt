@@ -19,14 +19,14 @@
 13.3 mouse 555 385
 13.5 click 555 385
 14.0 shot scrolled
-14.5 mouse 320 260
-15.0 click 320 260
+14.5 mouse 320 310
+15.0 click 320 310
 16.0 shot confirm
 16.5 mouse 440 310
 17.0 click 440 310
 18.0 shot seafaring-on
-18.3 mouse 152 285
-18.6 click 152 285
+18.3 mouse 152 335
+18.6 click 152 335
 19.0 shot harbour-off
 19.5 mouse 320 450
 20.0 click 320 450

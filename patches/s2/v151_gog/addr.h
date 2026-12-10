@@ -79,6 +79,9 @@
 #define FN_ACTIVITY_REFRESH 0045b3b1    /* EAX the activity window: moves it and gives it the buttons of another clicked spot */
 #define FN_WINDOW_ACTIVATE  0048672c    /* EAX the game window, EDX one of its windows: makes it the active window, on top */
 
+/* The music (shuffle.c) */
+#define FN_MIDI_SONG        004140b0    /* AX song 1 to 14: stops the music and plays it as MIDI, for ever */
+
 /* Return addresses that tell callers apart */
 #define RET_STARTUP_MAX     0x41042fu   /* FN_RES_MAX after reading RES.DAT */
 #define RET_MENU_MAX        0x460838u   /* FN_RES_MAX building the resolution menu */
@@ -87,6 +90,10 @@
 /* Data */
 #define GAME_WINDOW_VTABLE  0x574fc8u
 #define GAME_WINDOW         0x6167ecu   /* pointer: the game window being handled; a map view's events set their own */
+#define MUSIC_MODE          0x5f7bd1u   /* word: 0 no music, 1 MIDI, 2 audio CD */
+#define SONG_PLAYING        0x616a94u   /* byte: a MIDI song is loaded */
+#define SONG_NUMBER         0x616a95u   /* word: that song */
+#define SONG_SEQUENCE       0x616a9bu   /* pointer: its AIL sequence */
 #define LANGUAGE            0x601154u   /* word: 1 German, else English */
 #define SPEED               0x5f7862u   /* word: simulation steps per frame */
 #define FIGURES             0x5fa9d4u   /* pointer: the figure records */

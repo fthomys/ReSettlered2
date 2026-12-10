@@ -26,6 +26,8 @@ is in [CHANGELOG.md](../CHANGELOG.md).
       seen in play
 - [ ] "Activity window: autofocus" seen in play (the test script
       shows it headless, on all three versions)
+- [ ] "Shuffle the music" heard in a game, with FM and General MIDI and
+      on a phone (#22; headless only the song changes in the log)
 - [ ] English: `--res` is ignored (the build is older than dynamic
       resolution)
 - [ ] Game heap at 2560x1440 on Windows: the `RT_DATA` fix confirmed (the

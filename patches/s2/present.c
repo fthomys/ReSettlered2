@@ -25,6 +25,7 @@ MOD_REPLACE(FN_WINDOW_RUN)
     CPU saved = cpu;
     video_frame_end();
     options_poll_changes();
+    shuffle_frame();
     bool rebuild = alive && win && RD(win) == GAME_WINDOW_VTABLE &&
                    resolution_live_resize(win, sp, bp);
     cpu = saved;

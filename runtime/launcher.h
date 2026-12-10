@@ -145,6 +145,8 @@ typedef enum {
     T_P_SPEED,
     T_P_SPEED_TOUCH,
     T_P_SPEED_START,        /* %d: 1, 2 or 4 */
+    T_P_MUSIC_SHUFFLE,
+    T_P_SHUFFLE_ROUNDS,     /* %d: 1 to 3 */
     T_P_SEAFARING,
     T_P_HARBOUR_SITES,
     T_P_SHIP_FIXES,
