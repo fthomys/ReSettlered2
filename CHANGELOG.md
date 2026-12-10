@@ -4,6 +4,16 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.2.8 (2026-12-10)
+
+- New comfort patch "Activity window: autofocus", on by default: after a
+  click on another spot of the land, the activity window names the building
+  under the pointer at once, without a click into the window first (#21).
+- New comfort patch "Shuffle the music", off by default: the 14 MIDI songs
+  take turns in random order, each one once before any comes again. "Plays
+  per song" sets how often a song runs before the next, 1 to 3 times (#22).
+- `LEGAL.md` calls ReSettlered II a fan project.
+
 ## v1.2.7 (2026-12-09)
 
 - The launcher, the overlay and ReSettlered II's pages in the game speak
