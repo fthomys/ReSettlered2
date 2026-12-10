@@ -12,6 +12,9 @@
 /build/
 *.pkl
 
+# Screenshots show the game's artwork: none belongs in the repository root
+/*.png
+
 # Local tooling
 /.venv/
 __pycache__/
