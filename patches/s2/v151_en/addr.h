@@ -72,8 +72,10 @@
 /* The productivity window (prodfix.c) */
 #define FN_PROD_WINDOW      004639a9    /* EAX the window, its vtable set: builds the rows of the productivity window */
 
-/* The activity window (pointer.c) */
+/* The activity window (pointer.c, focus.c) */
 #define FN_POINTER_TO       004454e4    /* EAX the game window, EDX, EBX where its pointer goes, CX 1 to add its +0x98 to x */
+#define FN_ACTIVITY_REFRESH 0045b76f    /* EAX the activity window: moves it and gives it the buttons of another clicked spot */
+#define FN_WINDOW_ACTIVATE  00486bec    /* EAX the game window, EDX one of its windows: makes it the active window, on top */
 
 /* Return addresses that tell callers apart */
 #define RET_STARTUP_MAX     0x41042fu   /* FN_RES_MAX after reading RES.DAT */
@@ -82,6 +84,7 @@
 
 /* Data */
 #define GAME_WINDOW_VTABLE  0x574ff8u
+#define GAME_WINDOW         0x6168a8u   /* pointer: the game window being handled; a map view's events set their own */
 #define LANGUAGE            0x601210u   /* word: 1 German, else English */
 #define SPEED               0x5f790eu   /* word: simulation steps per frame */
 #define FIGURES             0x5faa80u   /* pointer: the figure records */

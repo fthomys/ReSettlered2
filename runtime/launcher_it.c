@@ -118,6 +118,7 @@ const char *const launcher_it[T_COUNT] = {
     [T_P_WHEEL_ZOOM] = "Zoom con la rotella",
     [T_P_WHEEL_ZOOM_TOUCH] = "Zoom con due dita",
     [T_P_POINTER_STAYS] = "Finestra attività: il puntatore resta fermo",
+    [T_P_ACTIVITY_FOCUS] = "Finestra attività: focus automatico",
     [T_P_SMOOTH_SCROLL] = "Scorrimento fluido",
     [T_P_SMOOTH_FIGURES] = "Figure animate in modo fluido",
     [T_P_DISPLAY_PACE] = "Frequenza fotogrammi del display",

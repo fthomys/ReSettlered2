@@ -117,6 +117,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_P_WHEEL_ZOOM] = "Mausrad-Zoom",
     [T_P_WHEEL_ZOOM_TOUCH] = "Zoom mit zwei Fingern",
     [T_P_POINTER_STAYS] = "Aktionsfenster: Zeiger bleibt stehen",
+    [T_P_ACTIVITY_FOCUS] = "Aktionsfenster: Autofokus",
     [T_P_SMOOTH_SCROLL] = "Weiches Scrollen",
     [T_P_SMOOTH_FIGURES] = "Figuren laufen flüssig",
     [T_P_DISPLAY_PACE] = "Bildrate wie der Bildschirm",

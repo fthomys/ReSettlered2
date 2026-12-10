@@ -346,6 +346,7 @@ The patches:
 | `zoom.c` | Wheel zoom of the map view |
 | `geologist.c` | Always on: "Geologe" for "Gelehrter" in the German texts, through the text filter of `menu.c` |
 | `pointer.c` | Keeps the pointer still at the activity window: `FN_POINTER_TO` does nothing while the patch is on |
+| `focus.c` | Makes the activity window the active window again when a click on another spot moved it: `FN_WINDOW_ACTIVATE` after `FN_ACTIVITY_REFRESH` |
 | `motion.c` | Draws each walking figure between its last two steps, then restores it |
 | `shipfix.c` | The ship transport fixes: `FN_WARE_SHARE`, `FN_REQUEST_DELETE`, `FN_SHIPS_HARBOUR_GONE` |
 | `prodfix.c` | Always on: gives the GOG build's productivity window a spare bar for rows without one ([game-notes.md](game-notes.md#bugs-of-the-game)) |

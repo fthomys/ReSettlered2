@@ -45,6 +45,7 @@ const char *const lang_it[L_COUNT] = {
     [L_WHEEL_ZOOM] = "Zoom con la rotella",
     [L_WHEEL_ZOOM_TOUCH] = "Zoom con due dita",
     [L_POINTER_STAYS] = "Finestra attività: puntatore fermo",
+    [L_ACTIVITY_FOCUS] = "Finestra attività: focus automatico",
     [L_SMOOTH_SCROLL] = "Scorrimento fluido",
     [L_SMOOTH_FIGURES] = "Figure animate fluide",
     [L_SPEED] = "Velocità fino a 4x (V)",

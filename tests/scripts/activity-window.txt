@@ -6,6 +6,10 @@
 # in nudged. Then the pointer goes over a building button and the right
 # button closes the window: in closed the pointer is still there with the
 # patch on, back on the spot with it off.
+# The window then opens on a building site and a click on a second spot
+# moves it there. With "activity_focus" on (the default) it names the
+# building under the pointer in second-spot ("Forsthaus", "Forester"); with
+# activity_focus=0 its bottom line stays empty, as in 1996.
 3.0 mouse 320 240
 3.5 click 320 240
 5.5 mouse 160 270
@@ -21,4 +25,11 @@
 18.0 shot over-window
 18.5 click 470 340 r
 20.0 shot closed
-20.5 quit
+20.5 mouse 640 420
+21.0 click 640 420
+22.0 mouse 600 480
+22.5 click 600 480
+23.0 mouse 690 487
+23.2 mouse 705 487
+24.0 shot second-spot
+24.5 quit

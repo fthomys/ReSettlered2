@@ -342,11 +342,38 @@ buttons (0x45b846 leaves the one for the pointer in 0x616924) and puts
 the pointer on the middle of that button with 0x4454e4. 0x45b6ca puts it
 back on the noted spot when the window closes. The game window keeps the
 kind of window open at +0xe7 (1 the activity window) and the window at
-+0xed; when the clicked spot's options change, 0x444ca8 refreshes the
-activity window with 0x45b76f, which notes the pointer again and puts it
-on the button again. Under DOS the moves held. With a host pointer the
-game cannot move, the drawn pointer jumps onto the button and back at the
-next mouse movement; `patches/s2/pointer.c` skips all three moves.
++0xed. A left click on the land while it is open (0x448e47 in the map
+view's events) closes it if the spot is the same (0x444c84); on another
+spot 0x444ca8 refreshes the activity window with 0x45b76f
+(`FN_ACTIVITY_REFRESH`, GOG 0x45b3b1), which gives it the new spot's
+buttons, moves it there, notes the pointer again and puts it on the
+button again. Nothing else calls the refresh. Under DOS the moves held.
+With a host pointer the game cannot move, the drawn pointer jumps onto the
+button and back at the next mouse movement; `patches/s2/pointer.c` skips
+all three moves.
+
+### The active window
+
+The game window holds its open windows and hands them the input. A
+window's events arrive at vtable +0x20: EAX the window, EDX the game
+window, BX the type, ECX the event, one stack argument.
+
+| Address | What |
+|---|---|
+| game window +0x40 | List of its open windows |
+| game window +0x88 | The active window; the game window itself when none is |
+| 0x486718 | Opens window EDX in game window EAX: into the list, then active through 0x486c1c. 0x444a78 opens the activity window with it |
+| 0x48674c | Closes window EDX: out of the list and into the queue at +0x55, which 0x486f40 empties. If it was active, the top window left becomes active, else the game window |
+| 0x486c1c | Makes window EDX of game window EAX active (`FN_WINDOW_ACTIVATE`, English 0x486bec, GOG 0x48672c): the old one gets vtable +0x48 with 1 and event 0x10, the new one +0x48 with 2, the top place in the list and event 0xf. An active window's title bar is drawn darker |
+| 0x486c9c | Mouse events of the game window, flags in the event's byte +4. Movement (4) goes as type 1 to the active window only. A press (8 left, 0x10 right) makes the top window under the pointer active, or the game window when none is there, and sends it type 2 or 4. Releases (0x20, 0x40) go to the active window as types 3 and 5 |
+| 0x486ed8 | Keys go to the active window as type 0xb. An active activity window lets them through to the game (seen with Space) |
+| 0x6168c0 | The game window being handled (`GAME_WINDOW`); the map view's events set it at 0x448d04 |
+
+Only the active window gets mouse movements, so only it lights up the
+button under the pointer and names it in its bottom line. A click on the
+land makes the game window active. Opening the activity window makes that
+one active, but the refresh for another spot does not: the moved window
+names nothing until it is clicked (`patches/s2/focus.c` activates it).
 
 | Address | What |
 |---|---|

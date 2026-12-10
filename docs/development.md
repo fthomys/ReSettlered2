@@ -166,7 +166,7 @@ STEPS` and `game ARGS` (`runtime/launcher.c` lists them).
 | `seafaring.txt` | seafaring switched on, a free game | `--res 1360x768 -v` |
 | `resettlered-maps.txt`, `ds-maps.txt` | a free game on the first map of each section | `--res 1360x768`; DS maps need a `--user-dir` filled by `--ds-maps` |
 | `right-grab.txt` | the grabbed map follows a captured right-drag while the pointer stays | |
-| `activity-window.txt` | the pointer stays at the activity window (`pointer_stays=0` for the old jump) | `--res 1360x768`, scratch `--user-dir` |
+| `activity-window.txt` | the pointer stays at the activity window (`pointer_stays=0` for the old jump), and the window names a building after a click on a second spot (`activity_focus=0`: it does not) | `--res 1360x768`, scratch `--user-dir` |
 | `discord.txt` | the Discord status off and on, against `tests/discord-standin.py` | `S2R_DISCORD_DIR` |
 | `launcher.txt` | the launcher's first start with `orig/` and the DS image, then a game | `build/resettlered-tcc`, `SDL_VIDEO_DRIVER=offscreen`, `--quit-after 14` |
 

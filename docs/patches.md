@@ -22,6 +22,7 @@ without them may run into errors.
 | | Right button grabs the map | on | the map follows the mouse while the pointer stays where the drag began; off, right-drag moves the camera the way the pointer goes, as in 1996 |
 | | Wheel zoom | on | zoom 100% to 600% with the wheel |
 | | Activity window: pointer stays put | on | the pointer stays where it is when the activity window opens and closes; off, the game moves it onto the window's first button and back |
+| | Activity window: autofocus | on | after a click on another spot of the land, the activity window shows the name of the building under the pointer at once; off, only after a click into the window, as in 1996 |
 | | Smooth scrolling | on | the map moves by fractions of a game pixel where a game pixel covers several screen pixels (phones, zoom) |
 | | Figures walk smoothly | off | settlers, donkeys, ships and animals are drawn between their last two steps, so they move evenly, one step behind the simulation |
 | | Frame rate of the display | on | the game draws at the display's refresh rate (or an even fraction of it when frames take too long); off, a steady 60 as in 1996 |

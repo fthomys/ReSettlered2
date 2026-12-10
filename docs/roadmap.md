@@ -24,6 +24,8 @@ is in [CHANGELOG.md](../CHANGELOG.md).
       and run the test scripts on it
 - [ ] English and GOG: the activity window patch and the message window fix
       seen in play
+- [ ] "Activity window: autofocus" seen in play (the test script
+      shows it headless, on all three versions)
 - [ ] English: `--res` is ignored (the build is older than dynamic
       resolution)
 - [ ] Game heap at 2560x1440 on Windows: the `RT_DATA` fix confirmed (the
