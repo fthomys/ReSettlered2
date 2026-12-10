@@ -2,7 +2,7 @@
 
 ## No game files
 
-ReSettlered II ships nothing of the game: no code, data, graphics, music
+ReSettlered II is a Fan Project and ships nothing of the game: no code, data, graphics, music
 or maps, and no tool to dump or decrypt a game. To play, you need your own
 copy of *The Settlers II Gold Edition* 1.51 (German, English (UK) or GOG's
 English (US)). The maps and music of *Die Siedler DS* come only from an
@@ -20,7 +20,7 @@ project's license, GPL-3.0-or-later, covers only its own code.
 ## Not affiliated
 
 ReSettlered II is an independent project and is not affiliated with or
-endorsed by Ubisoft, Blue Byte, GOG or Nintendo. All trademarks belong to
+endorsed by Ubisoft, Blue Byte, GOG. All trademarks belong to
 their owners.
 
 ## Rights holders
