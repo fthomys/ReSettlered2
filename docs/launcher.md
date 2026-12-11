@@ -45,6 +45,7 @@ must not be shared ([LEGAL.md](../LEGAL.md)).
 | LE header: pages, entry, stack, objects with size, base and flags | Whether the object layout matches a known build |
 | loader section hash | Whether the fixup and page tables are the same |
 | a short hash per 4 KB page, by object | How many pages differ from a known build: a handful means a patched file, nearly all means a rebuild with moved addresses |
+| a second hash per page (`image`), made without the bytes under fixup records | Whether a differing page also differs in memory: the loader overwrites those bytes, so a page that differs only there is the same game |
 
 The report holds numbers and hashes only: no bytes of the file, no strings,
 no folder names. A version is added by mapping its addresses with

@@ -13,8 +13,12 @@ tools/addrmap.py has to map.
 
 For each differing page the output gives its address in the relocated image
 and how much of the page lies under fixup records. The loader overwrites
-those bytes, so a difference only there does not change the game.
+those bytes, so a difference only there does not change the game. A report
+from v1.2.10 on also holds an "image" hash per page, made without those
+bytes: where it matches, the page is the same in memory and the file's
+bytes under fixups are all that differ.
 """
+import collections
 import hashlib
 import os
 import re
@@ -25,7 +29,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from le import LEFile  # noqa: E402
 
 DELTA = 0x400000            # where the recompiler loads the image
-FIXUP_BYTES = {7: 4, 8: 4, 5: 2, 2: 2, 6: 6}
+# the bytes a fixup overwrites, as recomp/le.c applies them; a 16-bit
+# selector (2) keeps its value
+FIXUP_BYTES = {5: 2, 6: 4, 7: 4, 8: 4}
 PAGE_HASH_CHARS = 8         # as in the report
 LISTED = 8                  # differing pages named one by one
 
@@ -38,8 +44,8 @@ def sha(data, chars):
     return hashlib.sha256(data).hexdigest()[:chars]
 
 
-def read_exe(path):
-    """The fields of the report, from a file."""
+def read_exe(path, le):
+    """The fields of the report, from a file and its loaded form."""
     raw = open(path, 'rb').read()
     h = u32(raw, 0x3C)
     num_pages, page_size, last_size = u32(raw, h + 0x14), u32(raw, h + 0x28), u32(raw, h + 0x2C)
@@ -55,7 +61,9 @@ def read_exe(path):
         'loader': (data_pages - h, sha(raw[h:data_pages], 16)),
         'objects': [],
         'hashes': {},
+        'image': {},
     }
+    masks = covered_bytes(le)
     for i in range(u32(raw, h + 0x44)):
         e = obj_table + i * 24
         size, base, flags, first, count = (u32(raw, e + k) for k in (0, 4, 8, 12, 16))
@@ -64,17 +72,37 @@ def read_exe(path):
             ent = page_table + (first + k - 1) * 4
             no = raw[ent] << 16 | raw[ent + 1] << 8 | raw[ent + 2]
             if raw[ent + 3] or not no:
-                r['hashes'][first + k] = 'zero----'
+                r['hashes'][first + k] = r['image'][first + k] = 'zero----'
                 continue
             off = data_pages + (no - 1) * page_size
             n = last_size if no == num_pages else page_size
-            r['hashes'][first + k] = sha(raw[off:off + n], PAGE_HASH_CHARS)
+            page = raw[off:off + n]
+            r['hashes'][first + k] = sha(page, PAGE_HASH_CHARS)
+            cleared = bytearray(page)
+            for at in masks.get(first + k, ()):
+                if at < len(cleared):
+                    cleared[at] = 0
+            r['image'][first + k] = sha(bytes(cleared), PAGE_HASH_CHARS)
     return r
+
+
+def covered_bytes(le):
+    """Per page (as the page table counts them): the offsets the loader overwrites."""
+    out = collections.defaultdict(set)
+    for f in le.fixups:
+        width = FIXUP_BYTES.get(f.kind, 0)
+        o = le.object_at(f.src)
+        if not o:
+            continue
+        for k in range(width):
+            rel = f.src + k - o.base
+            out[o.page_index + rel // le.page_size].add(rel % le.page_size)
+    return out
 
 
 def read_report(path):
     """The same fields, from the report's text."""
-    r = {'objects': [], 'hashes': {}}
+    r = {'objects': [], 'hashes': {}, 'image': {}}
     num = r'(0x[0-9a-f]+|\d+)'
     for line in open(path, encoding='utf-8'):
         line = line.strip()
@@ -102,10 +130,11 @@ def read_report(path):
             r['objects'].append(tuple(int(x, 0) for x in m.groups()))
             continue
         # a page hash line has no "size": "first page: hash hash ..."
-        m = re.match(r'(\d+): ((?:[0-9a-f]{8}|zero----|outside)(?: (?:[0-9a-f]{8}|zero----|outside))*)$', line)
+        m = re.match(r'(image )?\s*(\d+): ((?:[0-9a-f]{8}|zero----|outside)(?: (?:[0-9a-f]{8}|zero----|outside))*)$', line)
         if m:
-            for k, token in enumerate(m.group(2).split()):
-                r['hashes'][int(m.group(1)) + k] = token
+            into = r['image'] if m.group(1) else r['hashes']
+            for k, token in enumerate(m.group(3).split()):
+                into[int(m.group(2)) + k] = token
     return r
 
 
@@ -124,7 +153,8 @@ def fixup_coverage(le, first, count):
 
 
 def compare(report, path):
-    known = read_exe(path)
+    le = LEFile(path, DELTA)
+    known = read_exe(path, le)
     print('%s' % path)
     for key in ('size', 'stub', 'pages', 'entry', 'stack', 'tables', 'loader'):
         same = report.get(key) == known[key]
@@ -137,16 +167,23 @@ def compare(report, path):
     pages = sorted(known['hashes'])
     diff = [p for p in pages if report['hashes'].get(p) != known['hashes'][p]]
     print('  hashes   %d of %d pages differ' % (len(diff), len(pages)))
+    has_image = bool(report['image'])
+    if has_image:
+        in_memory = [p for p in pages if report['image'].get(p) != known['image'][p]]
+        print('  image    %d of %d pages differ (bytes under fixups left out)' % (len(in_memory), len(pages)))
     if not diff or len(diff) > LISTED * 4:
         return
-    le = LEFile(path, DELTA)
     cover = fixup_coverage(le, min(diff), max(diff) - min(diff) + 1)
     for p in diff[:LISTED]:
         obj, off = le.page_owner[p]
         lo = obj.base + off
         recs, covered = cover.get(p, (0, 0))
-        print('    page %d: object %d, %#x-%#x, %d fixups cover %d of %d bytes'
-              % (p, obj.index, lo, lo + le.page_size - 1, recs, covered, le.page_size))
+        verdict = ''
+        if has_image:
+            verdict = ', only bytes under fixups differ' if report['image'].get(p) == known['image'][p] \
+                else ', the page differs in memory'
+        print('    page %d: object %d, %#x-%#x, %d fixups cover %d of %d bytes%s'
+              % (p, obj.index, lo, lo + le.page_size - 1, recs, covered, le.page_size, verdict))
     if len(diff) > LISTED:
         print('    and %d more' % (len(diff) - LISTED))
 

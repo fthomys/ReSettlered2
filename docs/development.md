@@ -251,14 +251,17 @@ python3 tools/exediff.py report.txt orig/S2.EXE \
 
 | Result | Meaning | Next step |
 |---|---|---|
-| Header, stub and loader section the same, a few data pages differ | The known build with some data bytes changed | If no address of the config or the patches lies in those pages, list the hash (below) |
+| Header, stub and loader section the same, a few data pages differ | The known build with some bytes changed | If the `image` hashes of those pages match, only bytes the loader overwrites differ: list the hash (below). If they differ, list it only when no address of the config or the patches lies in those pages |
 | A code page differs | Patched code, so the config and the patches may not fit | Treat it as a new build |
 | The loader section differs, nearly all pages differ | Another build | [Supporting another game version](#supporting-another-game-version) |
 
-For each differing page the tool prints its address in the relocated image
-and how much of it lies under fixup records. The loader overwrites those
-bytes, so a difference only there does not reach the game. The report holds
-a hash per page, so it cannot say what the changed bytes are.
+For each differing page the tool prints its address in the relocated image,
+how much of it lies under fixup records and, when the report has them,
+whether the `image` hash differs too. The loader overwrites the bytes under
+fixups, so a page that differs only there is the same page in memory.
+Reports before v1.2.10 have no `image` hashes; the coverage then shows how
+much of the page could be involved. Neither hash says what the changed bytes
+are.
 
 A hash that passes goes into `sha256_variants` of that build's config
 (`sha256` and a `why` with what the report showed). The recompiler and the
