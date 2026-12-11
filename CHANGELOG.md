@@ -4,6 +4,14 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.3.0 (2026-12-11)
+
+- GOG's editions of 1.51 are the supported ones: German, French, Polish and
+  English (US). The README and the launcher's messages name them.
+- The report on an unknown `S2.EXE` (the **Copy the report** button and
+  `unknown-exe.txt`) is gone. A file the launcher does not know is refused
+  with a message that names these editions.
+
 ## v1.2.11 (2026-12-11)
 
 - A second English (UK) 1.51 `S2.EXE` is accepted (sha256 `04cfb8d4...`),
