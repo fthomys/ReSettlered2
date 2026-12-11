@@ -182,7 +182,7 @@ so the game starts without it.
 | `language.c` | The language of the launcher, the overlay and the patches' pages ([launcher.md](launcher.md#languages)) |
 | `ui.c`, `truetype.c` | The drawing kit of the launcher, the overlay and the phone's buttons, in the look of the game's menus |
 | `overlay.c` | The ReSettlered II overlay in a game (Settings, Patches, Keys), opened by Alt+O or the button `options.c` adds to the game menu |
-| `update.c`, `net.c`, `soundfont.c`, `install.c`, `exereport.c` | Updates, downloads, the SoundFont, the copy of the game, the report on an unknown `S2.EXE` ([launcher.md](launcher.md)) |
+| `update.c`, `net.c`, `soundfont.c`, `install.c` | Updates, downloads, the SoundFont, the copy of the game ([launcher.md](launcher.md)) |
 | `touch.c`, `hud.c`, `android.c` | Android only ([android.md](android.md)) |
 
 How the launcher, the game and the translation run as processes:
@@ -369,7 +369,7 @@ One file per supported executable, matched by sha256.
 | Key | Meaning |
 |---|---|
 | `sha256` | The executable this file describes |
-| `sha256_variants` | Files of the same build that differ in a few bytes (data the code does not read, or one code page with the same entries): each with its `sha256` and a `why` ([how they are chosen](development.md#another-hash-for-a-known-build)) |
+| `sha256_variants` | More files of the same build that differ in a few bytes: each with its `sha256` and a `why` |
 | `delta` | Relocation of the image |
 | `extra_entries`, `extra_entry_ranges` | Code the analysis cannot find on its own |
 | `noreturn` | Functions that never return |

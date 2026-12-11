@@ -17,8 +17,9 @@ without game files, so nothing can get in.
 ## First start
 
 1. The player chooses the folder Die Siedler II is installed in. The
-   sha256 of `S2.EXE` picks the config; an unknown or changed file is
-   refused, see [Unknown S2.EXE](#unknown-s2exe).
+   sha256 of `S2.EXE` picks the config; any other or changed file is
+   refused with a message that names the supported GOG editions
+   ([development.md](development.md#supporting-another-game-version)).
 2. Two ticks switch whole patch groups: comfort patches (on) and game
    patches (off). Each patch can be changed later.
 3. The game is copied into `game/` in the data folder (`runtime/install.c`):
@@ -30,30 +31,6 @@ without game files, so nothing can get in.
    [Compiling](#compiling-the-game)).
 
 `--install DIR` does steps 1 and 3 without the window.
-
-## Unknown S2.EXE
-
-A file that no config knows is refused before anything is copied. The
-error window offers **Copy the report**, and the same text is saved as
-`unknown-exe.txt` in the data folder (`runtime/exereport.c`). Nothing is
-sent anywhere: the player pastes it into an issue, since the file itself
-must not be shared ([LEGAL.md](../LEGAL.md)).
-
-| Report line | What it tells |
-|---|---|
-| file size, sha256, stub hash | The same file as a known one with a few bytes changed, or another build |
-| LE header: pages, entry, stack, objects with size, base and flags | Whether the object layout matches a known build |
-| loader section hash | Whether the fixup and page tables are the same |
-| a short hash per 4 KB page, by object | How many pages differ from a known build: a handful means a patched file, nearly all means a rebuild with moved addresses |
-| a second hash per page (`image`), made without the bytes under fixup records | Whether a differing page also differs in memory: the loader overwrites those bytes, so a page that differs only there is the same game |
-
-The report holds numbers and hashes only: no bytes of the file, no strings,
-no folder names. A version is added by mapping its addresses with
-`tools/addrmap.py`, which needs the file itself, so the report only
-decides whether that is worth asking for. A file that differs from a known
-build in a few pages may not be a new version: `tools/exediff.py` finds
-that, and its hash is added to the build's config
-([development.md](development.md#another-hash-for-a-known-build)).
 
 ## Pages
 

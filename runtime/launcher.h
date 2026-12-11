@@ -20,12 +20,6 @@ typedef struct Progress {
 bool module_installed(char *config, size_t configsz);
 /* the copy itself, in game/ of the data folder */
 const char *module_installed_dir(void);
-/* exereport.c: the text that describes an S2.EXE no config knows, for a
- * player to paste into an issue (malloc'd; digest is the file's sha256) */
-char *exe_report(const uint8_t *raw, size_t size, const char *digest);
-/* install.c: the report on the S2.EXE the last module_install refused, or
- * NULL; it stays until the next call */
-const char *module_unknown_report(void);
 
 /* module_tcc.c: the translation of game_dir's S2.EXE into gen_dir.
  * module_translated tells whether gen_dir is up to date; module_translate
@@ -171,8 +165,6 @@ typedef enum {
     T_OPEN_SAVES,
     T_OPEN_DATA,
     T_OPEN_LOG,
-    T_COPY_REPORT,
-    T_REPORT_COPIED,
     T_CHECK_OK,             /* %s: the edition */
     T_CHECK_BAD,
     T_TRANSLATED,

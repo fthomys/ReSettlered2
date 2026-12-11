@@ -4,7 +4,7 @@
   "sha256_variants": [
     {
       "sha256": "04cfb8d4be45a7bea682a6159886d0635d764521d0b03c7203fbdd03068b857d",
-      "why": "From a player's report on an unknown S2.EXE (a Polish GOG copy): the same size, header, DOS stub and loader section (so every fixup and page table), and 326 of 327 page hashes as the English (UK) 1.51. Only page 133 differs, object 1 at 0x494000 to 0x494fff, and it differs in memory too (the hash made without the bytes under fixups). The only address of this config or of the patches on it is the string width function 0x494b4c, which patches/s2/menu.c only calls (for name.c) and never replaces. Every other page is the English one byte for byte, so the calls into that page from outside keep their targets. The report holds a hash per page, so what changed on the page is not known, and this build has not been run."
+      "why": "GOG's Polish edition, the English (UK) 1.51 with two bytes changed: the jg at 0x494b83 (7f 12) in the width loop of the string width function 0x494b4c is two nops (90 90), so codes above 0xbf, the Polish letters, are measured too. Everything else is the same size, header, DOS stub, loader section and page for page. Run through the free game and the main menu on this build."
     }
   ],
   "delta": "0x400000",

@@ -73,8 +73,6 @@ static struct {
     char detail[1200];
     int confirm;                /* a game patch to switch on once confirmed, or -1 */
     bool notice;                /* a note, not an error: no log, the text not in red */
-    bool report;                /* the log button copies the report on an unknown S2.EXE instead */
-    bool copied;
 } modal = {.confirm = -1};
 
 /* settings.ini keys of the launcher's own */
@@ -105,7 +103,6 @@ static void show_error(const char *text, const char *detail)
     modal.open = true;
     modal.confirm = -1;
     modal.notice = false;
-    modal.report = false;
     snprintf(modal.text, sizeof modal.text, "%s", text);
     snprintf(modal.detail, sizeof modal.detail, "%.1150s", detail ? detail : "");
     status[0] = 0;
@@ -577,8 +574,6 @@ static void job_done(void)
         if (work.result) {
             WARN("install: %s", work.err);
             show_error(tr(reason(work.result)), work.err);
-            modal.report = work.result == LAUNCH_UNKNOWN_EXE && module_unknown_report();
-            modal.copied = false;
             page = first_start ? PAGE_WELCOME : PAGE_TOOLS;
             break;
         }
@@ -1795,20 +1790,13 @@ static void draw_modal(void)
         }
         return;
     }
-    if (modal.report) {
-        if (ui_button(x + 30, by, 200, bh, tr(modal.copied ? T_REPORT_COPIED : T_COPY_REPORT),
-                      BUTTON_GREEN) && SDL_SetClipboardText(module_unknown_report()))
-            modal.copied = true;
-    }
 #ifndef __ANDROID__
-    else if (!modal.notice && ui_button(x + 30, by, 200, bh, tr(T_OPEN_LOG), BUTTON_GREEN))
+    if (!modal.notice && ui_button(x + 30, by, 200, bh, tr(T_OPEN_LOG), BUTTON_GREEN))
         open_path(rt_log_path());
 #endif
     if (ui_button(x + w - 30 - 140, by, 140, bh, tr(T_OK), BUTTON_GREEN) ||
-        ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE)) {
+        ui_key(SDLK_RETURN) || ui_key(SDLK_ESCAPE))
         modal.open = false;
-        modal.report = false;
-    }
 }
 
 int launcher_run(int argc, char **argv)

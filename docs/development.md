@@ -205,11 +205,18 @@ enough to check levels or pitch in a recording.
 
 ## Supporting another game version
 
-| Version | `S2.EXE` sha256 | Config |
-|---|---|---|
-| German 1.51 | `9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392` | `config/s2_v151.json` |
-| English (UK) 1.51 | `38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613` | `config/s2_v151_en.json` |
-| English (US) 1.51, GOG | `2ca89f363618ff012e29d21d064e39f5b0980b63c93306941ff5232c2cf066d5` | `config/s2_v151_gog.json` |
+| GOG edition | `S2.EXE` | sha256 | Config |
+|---|---|---|---|
+| German | German 1.51 | `9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392` | `config/s2_v151.json` |
+| French | English (UK) 1.51 | `38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613` | `config/s2_v151_en.json` |
+| Polish | English (UK) 1.51, two bytes changed ([game-notes.md](game-notes.md#the-polish-gog-build)) | `04cfb8d4be45a7bea682a6159886d0635d764521d0b03c7203fbdd03068b857d` | `config/s2_v151_en.json` |
+| English (US) | English (US) 1.51 | `2ca89f363618ff012e29d21d064e39f5b0980b63c93306941ff5232c2cf066d5` | `config/s2_v151_gog.json` |
+
+Only the GOG editions are supported and tested. A config matches its own
+`sha256` and the ones in its `sha256_variants`, files of the same build with
+a few bytes changed; each entry says in its `why` what differs. Any other or
+changed `S2.EXE` is refused. A version is added only with its file at hand,
+as below.
 
 Builds of the game from the same sources keep the code and differ in where
 things are, so the work is finding addresses, not rewriting patches. The
@@ -237,34 +244,3 @@ English and GOG versions were added this way.
 A build from other sources (another patch level) gets much more `CHECK`.
 Its functions then have to be found by their instruction patterns, and a
 patch whose function changed may need its own code for that version.
-
-## Another hash for a known build
-
-A player's `S2.EXE` that no config knows comes with the launcher's
-[report](launcher.md#unknown-s2exe). `tools/exediff.py` reads it next to the
-known builds and says what differs:
-
-```
-python3 tools/exediff.py report.txt orig/S2.EXE \
-    orig-theotherversion/Settlr2G/SETTLER2/S2.EXE orig-gog/extracted/S2.EXE
-```
-
-| Result | Meaning | Next step |
-|---|---|---|
-| Header, stub and loader section the same, a few data pages differ | The known build with some bytes changed | If the `image` hashes of those pages match, only bytes the loader overwrites differ: list the hash (below). If they differ, list it only when no address of the config or the patches lies in those pages |
-| One code page differs, every other page is the same | Code changed in place. The pages that call into it are unchanged, so its entries keep their addresses | List the hash only if the config and the patches use the page's addresses just as call targets, and say in the `why` that the build was not run. If they read or replace anything there, treat it as a new build |
-| Several code pages differ | Patched code, so the config and the patches may not fit | Treat it as a new build |
-| The loader section differs, nearly all pages differ | Another build | [Supporting another game version](#supporting-another-game-version) |
-
-For each differing page the tool prints its address in the relocated image,
-how much of it lies under fixup records and, when the report has them,
-whether the `image` hash differs too. The loader overwrites the bytes under
-fixups, so a page that differs only there is the same page in memory.
-Reports before v1.2.10 have no `image` hashes; the coverage then shows how
-much of the page could be involved. Neither hash says what the changed bytes
-are.
-
-A hash that passes goes into `sha256_variants` of that build's config
-(`sha256` and a `why` with what the report showed). The recompiler and the
-launcher then take the file like the known one. The game module is built
-from the player's own file, so its bytes run as they are.

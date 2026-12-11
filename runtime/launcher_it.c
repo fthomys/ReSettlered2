@@ -10,7 +10,7 @@ const char *const launcher_it[T_COUNT] = {
     [T_WELCOME_TITLE] = "Benvenuto",
     [T_WELCOME_TEXT] = "Con ReSettlered II gioca a The Settlers II Gold Edition come "
         "programma nativo, senza DOSBox. Il gioco non è incluso. Le serve una copia propria: "
-        "la Gold Edition 1.51 tedesca o inglese, oppure la versione GOG.",
+        "la Gold Edition 1.51 di GOG in tedesco, francese, polacco o inglese (US).",
     [T_WELCOME_COPY] = "Scelga la cartella in cui è installato The Settlers II (quella "
         "con S2.EXE). I file del gioco vengono copiati nella cartella dati di "
         "ReSettlered II, quindi la cartella non serve più dopo.",
@@ -48,7 +48,7 @@ const char *const launcher_it[T_COUNT] = {
     [T_SETTINGS] = "Impostazioni",
     [T_TOOLS] = "Strumenti",
     [T_EDITION_DE] = "Die Siedler II Gold Edition 1.51, tedesca",
-    [T_EDITION_EN] = "The Settlers II Gold Edition 1.51, inglese",
+    [T_EDITION_EN] = "The Settlers II Gold Edition 1.51, inglese, francese o polacco",
     [T_EDITION_GOG] = "The Settlers II Gold Edition 1.51 di GOG",
     [T_GAME_COPIED] = "Il gioco è stato copiato.",
     [T_MAPS_TEXT] = "Le Sue mappe (.swd e .wld) compaiono nel gioco libero nella scelta "
@@ -148,8 +148,6 @@ const char *const launcher_it[T_COUNT] = {
     [T_OPEN_SAVES] = "Apri i salvataggi",
     [T_OPEN_DATA] = "Apri la cartella dati",
     [T_OPEN_LOG] = "Apri il log",
-    [T_COPY_REPORT] = "Copia il rapporto",
-    [T_REPORT_COPIED] = "Rapporto copiato",
     [T_CHECK_OK] = "La copia del gioco è completa: %s.",
     [T_CHECK_BAD] = "Manca qualcosa alla copia del gioco. Scelga di nuovo la cartella del "
         "gioco sotto Strumenti.",
@@ -159,8 +157,7 @@ const char *const launcher_it[T_COUNT] = {
     [T_NOT_SAVED] = "Non è stato possibile salvare le mappe.",
     [T_NO_EXE] = "In questa cartella non c'è S2.EXE.",
     [T_UNKNOWN_EXE] = "ReSettlered II non conosce questo S2.EXE. Supporta la Gold Edition "
-        "1.51. Copi il rapporto e lo incolli in una nuova issue su GitHub, così questa versione "
-        "può essere aggiunta. Il rapporto non contiene dati del gioco.",
+        "1.51 di GOG in tedesco, francese, polacco e inglese (US).",
     [T_INCOMPLETE] = "In questa cartella mancano file del gioco.",
     [T_COPY_FAILED] = "La copia non è riuscita.",
     [T_TRANSLATE_FAILED] = "La traduzione di S2.EXE non è riuscita.",

@@ -204,36 +204,6 @@ static bool supported(const char *exe, char *config, size_t configsz, char diges
     return found;
 }
 
-static char *unknown_report;
-
-const char *module_unknown_report(void)
-{
-    return unknown_report;
-}
-
-/* what to tell the player and a maintainer about an S2.EXE no config knows:
- * the report goes to unknown-exe.txt in the data folder and to the window's
- * Copy button, never over the network (PRIVACY.md) */
-static void report_unknown(const char *exe, const char *digest, char *where, size_t wheresz)
-{
-    free(unknown_report);
-    unknown_report = NULL;
-    where[0] = 0;
-    uint8_t *data;
-    size_t size;
-    if (!read_file(exe, &data, &size))
-        return;
-    unknown_report = exe_report(data, size, digest);
-    free(data);
-    const char *dir = user_dir();
-    if (!dir || !unknown_report)
-        return;
-    char path[1200];
-    snprintf(path, sizeof path, "%sunknown-exe.txt", dir);
-    if (SDL_SaveFile(path, unknown_report, strlen(unknown_report)))
-        snprintf(where, wheresz, "%s", path);
-}
-
 bool module_installed(char *config, size_t configsz)
 {
     const char *dir = module_installed_dir();
@@ -271,16 +241,14 @@ int module_install(const char *from, Progress *progress, char *err, size_t errsz
     }
     char config[256], digest[65] = "";
     bool known = supported(exe, config, sizeof config, digest);
+    free(exe);
     if (!known) {
-        char where[1200];
-        report_unknown(exe, digest, where, sizeof where);
-        free(exe);
         snprintf(err, errsz, "the S2.EXE in %s is not a version ReSettlered II knows (it plays "
-                 "Die Siedler II Gold 1.51: German, English and GOG's); its sha256 is %s%s%s",
-                 from, digest, where[0] ? "; a report on it is in " : "", where);
+                 "GOG's Die Siedler II Gold 1.51 in German, French, Polish and English (US)); "
+                 "its sha256 is %s",
+                 from, digest);
         return LAUNCH_UNKNOWN_EXE;
     }
-    free(exe);
     INFO("install: %s holds the version of config %s", from, config);
 
     /* everything needed is checked before anything is written */

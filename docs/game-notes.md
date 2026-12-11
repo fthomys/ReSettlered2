@@ -723,6 +723,20 @@ German and English Gold Edition executables (1997).
   with the DOSBox configs, `save/SAVE`). The config's `save_defaults`
   gives such a copy its `MISSION.DAT`.
 
+## The Polish GOG build
+
+GOG's Polish edition has the English (UK) 1.51 `S2.EXE` (sha256
+`38ad44d1...`) with two bytes changed (sha256 `04cfb8d4...`). It runs with
+`config/s2_v151_en.json`, which lists the hash in `sha256_variants`.
+
+- The two bytes are the `jg` at 0x494bb3 (`7f 12`, English 0x494b83),
+  now two `nop`s. It follows `cmp edx, 0xbf` in the loop of 0x494b7c, which
+  adds up the glyph widths of a string and counts only the codes 0x20 to
+  0xbf. Without the `jg` the codes above 0xbf count too, which the Polish
+  letters need.
+- The other builds keep the check. Whether the width of a text with a
+  code above 0xbf (ß is 0xe1) is wrong in them has not been looked at.
+
 ## Rendering
 
 | Address | What |

@@ -11,7 +11,7 @@ const char *const launcher_en[T_COUNT] = {
     [T_WELCOME_TITLE] = "Welcome",
     [T_WELCOME_TEXT] = "With ReSettlered II you play The Settlers II Gold Edition as a "
         "native program, without DOSBox. The game is not included. You need your own "
-        "copy: the German or English Gold Edition 1.51, or the GOG version.",
+        "copy: GOG's Gold Edition 1.51 in German, French, Polish or English (US).",
     [T_WELCOME_COPY] = "Choose the folder The Settlers II is installed in (the one with "
         "S2.EXE). The game files are copied into ReSettlered II's data folder, so the "
         "folder is not needed afterwards.",
@@ -45,7 +45,7 @@ const char *const launcher_en[T_COUNT] = {
     [T_SETTINGS] = "Settings",
     [T_TOOLS] = "Tools",
     [T_EDITION_DE] = "Die Siedler II Gold Edition 1.51, German",
-    [T_EDITION_EN] = "The Settlers II Gold Edition 1.51, English",
+    [T_EDITION_EN] = "The Settlers II Gold Edition 1.51, English, French or Polish",
     [T_EDITION_GOG] = "The Settlers II Gold Edition 1.51 from GOG",
     [T_GAME_COPIED] = "The game has been copied.",
     [T_MAPS_TEXT] = "Your own maps (.swd and .wld) show up in the free game's map "
@@ -144,8 +144,6 @@ const char *const launcher_en[T_COUNT] = {
     [T_OPEN_SAVES] = "Open saved games",
     [T_OPEN_DATA] = "Open data folder",
     [T_OPEN_LOG] = "Open the log",
-    [T_COPY_REPORT] = "Copy the report",
-    [T_REPORT_COPIED] = "Report copied",
     [T_CHECK_OK] = "The game copy is complete: %s.",
     [T_CHECK_BAD] = "The game copy is missing something. Please choose the game folder "
         "again under Tools.",
@@ -154,9 +152,8 @@ const char *const launcher_en[T_COUNT] = {
     [T_NOT_MAP] = "That is not a map of The Settlers II.",
     [T_NOT_SAVED] = "The maps could not be saved.",
     [T_NO_EXE] = "That folder has no S2.EXE.",
-    [T_UNKNOWN_EXE] = "ReSettlered II does not know this S2.EXE. It supports the Gold "
-        "Edition 1.51. Copy the report and paste it into a new issue on GitHub, so this "
-        "version can be added. The report holds no game data.",
+    [T_UNKNOWN_EXE] = "ReSettlered II does not know this S2.EXE. It supports GOG's "
+        "Gold Edition 1.51 in German, French, Polish and English (US).",
     [T_INCOMPLETE] = "That folder lacks game files.",
     [T_COPY_FAILED] = "Copying failed.",
     [T_TRANSLATE_FAILED] = "Translating S2.EXE failed.",

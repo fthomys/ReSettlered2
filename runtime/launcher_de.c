@@ -10,8 +10,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_WELCOME_TITLE] = "Willkommen",
     [T_WELCOME_TEXT] = "Mit ReSettlered II spielen Sie Die Siedler II Gold Edition als "
         "natives Programm, ohne DOSBox. Das Spiel ist nicht enthalten. Sie brauchen Ihre "
-        "eigene Kopie: die deutsche oder englische Gold Edition 1.51 oder die "
-        "GOG-Fassung.",
+        "eigene Kopie: die Gold Edition 1.51 von GOG auf Deutsch, Französisch, Polnisch "
+        "oder Englisch (US).",
     [T_WELCOME_COPY] = "Wählen Sie den Ordner, in dem Die Siedler II installiert ist "
         "(mit der S2.EXE darin). Die Spieldateien werden in den Datenordner von "
         "ReSettlered II kopiert, der Ordner wird danach nicht mehr gebraucht.",
@@ -47,7 +47,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_SETTINGS] = "Einstellungen",
     [T_TOOLS] = "Werkzeuge",
     [T_EDITION_DE] = "Die Siedler II Gold Edition 1.51, deutsch",
-    [T_EDITION_EN] = "The Settlers II Gold Edition 1.51, englisch",
+    [T_EDITION_EN] = "The Settlers II Gold Edition 1.51, englisch, französisch oder polnisch",
     [T_EDITION_GOG] = "The Settlers II Gold Edition 1.51 von GOG",
     [T_GAME_COPIED] = "Das Spiel ist kopiert.",
     [T_MAPS_TEXT] = "Eigene Karten (.swd und .wld) erscheinen im freien Spiel unter "
@@ -147,8 +147,6 @@ const char *const launcher_de[T_COUNT] = {
     [T_OPEN_SAVES] = "Spielstände öffnen",
     [T_OPEN_DATA] = "Datenordner öffnen",
     [T_OPEN_LOG] = "Log öffnen",
-    [T_COPY_REPORT] = "Bericht kopieren",
-    [T_REPORT_COPIED] = "Bericht kopiert",
     [T_CHECK_OK] = "Die Spielkopie ist vollständig: %s.",
     [T_CHECK_BAD] = "Der Spielkopie fehlt etwas. Bitte unter Werkzeuge den Spielordner neu "
         "wählen.",
@@ -157,9 +155,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_NOT_MAP] = "Das ist keine Karte von Die Siedler II.",
     [T_NOT_SAVED] = "Die Karten ließen sich nicht speichern.",
     [T_NO_EXE] = "In diesem Ordner ist keine S2.EXE.",
-    [T_UNKNOWN_EXE] = "Diese S2.EXE kennt ReSettlered II nicht. Es spielt die Gold Edition 1.51. "
-        "Bitte den Bericht kopieren und in ein neues Issue auf GitHub einfügen, damit diese "
-        "Version dazukommen kann. Er enthält keine Spieldaten.",
+    [T_UNKNOWN_EXE] = "Diese S2.EXE kennt ReSettlered II nicht. Es spielt die Gold Edition 1.51 "
+        "von GOG auf Deutsch, Französisch, Polnisch und Englisch (US).",
     [T_INCOMPLETE] = "Diesem Ordner fehlen Spieldateien.",
     [T_COPY_FAILED] = "Das Kopieren ist fehlgeschlagen.",
     [T_TRANSLATE_FAILED] = "Das Übersetzen von S2.EXE ist fehlgeschlagen.",

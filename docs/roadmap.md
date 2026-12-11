@@ -80,9 +80,6 @@ is in [CHANGELOG.md](../CHANGELOG.md).
 - [x] Updates from GitHub, checked against the sha256 GitHub lists
 - [x] The gcc module on Windows and Linux
 - [x] The DMG on a Mac with Apple Silicon
-- [x] A report on an unknown `S2.EXE` to paste into an issue
-- [ ] Play an unknown `S2.EXE` without patches (needs a structure check
-      against the nearest config first)
 - [ ] The Intel DMG on an Intel Mac, then into releases (remove the `rm`
       in the release job)
 - [ ] A compiler for the game module on macOS
@@ -108,8 +105,6 @@ is in [CHANGELOG.md](../CHANGELOG.md).
 - [ ] Discord: statistics that change during play
 - [ ] The other differences of the GOG build (58 places) checked for fixes
       it lacks
-- [ ] The Polish GOG build (the English 1.51 with one code page changed)
-      run with a player's copy, then named in the README
 
 ## Known gaps
 
