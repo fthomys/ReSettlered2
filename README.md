@@ -167,6 +167,9 @@ Only the European cartridge (AUZP) has been tried.
   FM.
 - If the launcher refuses the game folder, the copy is another version
   or its `S2.EXE` was changed. Only the three versions of 1.51 above work.
+  Press **Copy the report** in the error window and paste it into a
+  [new issue](https://github.com/fthomys/ReSettlered2/issues/new). It holds
+  sizes and hashes, nothing of the game.
 - "Intro" in the main menu ends the game, since there is no video player
   yet. The launcher starts the game again.
 - Android's folder picker does not take the top of the storage or
@@ -193,6 +196,7 @@ folder is only read.
 | Log | `resettlered.log`; the start before is in `resettlered-previous.log` |
 | SoundFont | `soundfonts/` |
 | Maps and music of Die Siedler DS | `dsmaps/`, `dsmusic/` |
+| The report on a refused `S2.EXE` | `unknown-exe.txt` |
 | The launcher's copy of the game and its translation | `game/`, `gen/` |
 
 On the first start the saved games and the campaign progress are copied

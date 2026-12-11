@@ -148,6 +148,8 @@ const char *const launcher_it[T_COUNT] = {
     [T_OPEN_SAVES] = "Apri i salvataggi",
     [T_OPEN_DATA] = "Apri la cartella dati",
     [T_OPEN_LOG] = "Apri il log",
+    [T_COPY_REPORT] = "Copia il rapporto",
+    [T_REPORT_COPIED] = "Rapporto copiato",
     [T_CHECK_OK] = "La copia del gioco è completa: %s.",
     [T_CHECK_BAD] = "Manca qualcosa alla copia del gioco. Scelga di nuovo la cartella del "
         "gioco sotto Strumenti.",
@@ -157,7 +159,8 @@ const char *const launcher_it[T_COUNT] = {
     [T_NOT_SAVED] = "Non è stato possibile salvare le mappe.",
     [T_NO_EXE] = "In questa cartella non c'è S2.EXE.",
     [T_UNKNOWN_EXE] = "ReSettlered II non conosce questo S2.EXE. Supporta la Gold Edition "
-        "1.51.",
+        "1.51. Copi il rapporto e lo incolli in una nuova issue su GitHub, così questa versione "
+        "può essere aggiunta. Il rapporto non contiene dati del gioco.",
     [T_INCOMPLETE] = "In questa cartella mancano file del gioco.",
     [T_COPY_FAILED] = "La copia non è riuscita.",
     [T_TRANSLATE_FAILED] = "La traduzione di S2.EXE non è riuscita.",

@@ -17,6 +17,10 @@ and `dsmusic/` in the
 `gen/`, `build/` or a program built with `GAME=` from the source. The
 project's license, GPL-3.0-or-later, covers only its own code.
 
+The report the launcher makes for an `S2.EXE` it does not know
+(`unknown-exe.txt`) holds sizes, header fields and hashes, and none of the
+file's bytes. It is safe to paste into an issue; the file itself is not.
+
 ## Not affiliated
 
 ReSettlered II is an independent project and is not affiliated with or

@@ -147,6 +147,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_OPEN_SAVES] = "Spielstände öffnen",
     [T_OPEN_DATA] = "Datenordner öffnen",
     [T_OPEN_LOG] = "Log öffnen",
+    [T_COPY_REPORT] = "Bericht kopieren",
+    [T_REPORT_COPIED] = "Bericht kopiert",
     [T_CHECK_OK] = "Die Spielkopie ist vollständig: %s.",
     [T_CHECK_BAD] = "Der Spielkopie fehlt etwas. Bitte unter Werkzeuge den Spielordner neu "
         "wählen.",
@@ -155,7 +157,9 @@ const char *const launcher_de[T_COUNT] = {
     [T_NOT_MAP] = "Das ist keine Karte von Die Siedler II.",
     [T_NOT_SAVED] = "Die Karten ließen sich nicht speichern.",
     [T_NO_EXE] = "In diesem Ordner ist keine S2.EXE.",
-    [T_UNKNOWN_EXE] = "Diese S2.EXE kennt ReSettlered II nicht. Es spielt die Gold Edition 1.51.",
+    [T_UNKNOWN_EXE] = "Diese S2.EXE kennt ReSettlered II nicht. Es spielt die Gold Edition 1.51. "
+        "Bitte den Bericht kopieren und in ein neues Issue auf GitHub einfügen, damit diese "
+        "Version dazukommen kann. Er enthält keine Spieldaten.",
     [T_INCOMPLETE] = "Diesem Ordner fehlen Spieldateien.",
     [T_COPY_FAILED] = "Das Kopieren ist fehlgeschlagen.",
     [T_TRANSLATE_FAILED] = "Das Übersetzen von S2.EXE ist fehlgeschlagen.",

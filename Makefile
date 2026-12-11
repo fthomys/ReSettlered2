@@ -65,7 +65,7 @@ GAME_EXE_DEP := $(subst $(space),\$(space),$(GAME_EXE))
 # module_static.c links gen/ in; module_tcc.c compiles it at start, and
 # the launcher window (launcher.c and the files after it) copies the game
 # into the data folder for it (install.c)
-LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c $(wildcard runtime/launcher_??.c) \
+LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/exereport.c runtime/launcher.c $(wildcard runtime/launcher_??.c) \
     runtime/lbm.c runtime/net.c runtime/soundfont.c runtime/update.c
 RT_SRCS := $(filter-out $(LAUNCHER_SRCS),$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
