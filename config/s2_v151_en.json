@@ -1,6 +1,12 @@
 {
   "comment": "Settlers II Gold Edition 1.51 (English / UK), S2.EXE. Same sources as the German 1.51; addresses found with tools/addrmap.py from config/s2_v151.json.",
   "sha256": "38ad44d1d10313f5527771cdf7a11aab6cc7eaecc35e2753f3995f1fe9137613",
+  "sha256_variants": [
+    {
+      "sha256": "04cfb8d4be45a7bea682a6159886d0635d764521d0b03c7203fbdd03068b857d",
+      "why": "From a player's report on an unknown S2.EXE (a Polish GOG copy): the same size, header, DOS stub and loader section (so every fixup and page table), and 326 of 327 page hashes as the English (UK) 1.51. Only page 133 differs, object 1 at 0x494000 to 0x494fff, and it differs in memory too (the hash made without the bytes under fixups). The only address of this config or of the patches on it is the string width function 0x494b4c, which patches/s2/menu.c only calls (for name.c) and never replaces. Every other page is the English one byte for byte, so the calls into that page from outside keep their targets. The report holds a hash per page, so what changed on the page is not known, and this build has not been run."
+    }
+  ],
   "delta": "0x400000",
   "extra_entries": [
     "0x4a9034"

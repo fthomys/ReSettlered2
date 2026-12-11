@@ -108,6 +108,8 @@ is in [CHANGELOG.md](../CHANGELOG.md).
 - [ ] Discord: statistics that change during play
 - [ ] The other differences of the GOG build (58 places) checked for fixes
       it lacks
+- [ ] The Polish GOG build (the English 1.51 with one code page changed)
+      run with a player's copy, then named in the README
 
 ## Known gaps
 

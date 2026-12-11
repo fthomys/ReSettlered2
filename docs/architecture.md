@@ -369,7 +369,7 @@ One file per supported executable, matched by sha256.
 | Key | Meaning |
 |---|---|
 | `sha256` | The executable this file describes |
-| `sha256_variants` | Files of the same build that differ in bytes the code does not read: each with its `sha256` and a `why` ([how they are chosen](development.md#another-hash-for-a-known-build)) |
+| `sha256_variants` | Files of the same build that differ in a few bytes (data the code does not read, or one code page with the same entries): each with its `sha256` and a `why` ([how they are chosen](development.md#another-hash-for-a-known-build)) |
 | `delta` | Relocation of the image |
 | `extra_entries`, `extra_entry_ranges` | Code the analysis cannot find on its own |
 | `noreturn` | Functions that never return |

@@ -252,7 +252,8 @@ python3 tools/exediff.py report.txt orig/S2.EXE \
 | Result | Meaning | Next step |
 |---|---|---|
 | Header, stub and loader section the same, a few data pages differ | The known build with some bytes changed | If the `image` hashes of those pages match, only bytes the loader overwrites differ: list the hash (below). If they differ, list it only when no address of the config or the patches lies in those pages |
-| A code page differs | Patched code, so the config and the patches may not fit | Treat it as a new build |
+| One code page differs, every other page is the same | Code changed in place. The pages that call into it are unchanged, so its entries keep their addresses | List the hash only if the config and the patches use the page's addresses just as call targets, and say in the `why` that the build was not run. If they read or replace anything there, treat it as a new build |
+| Several code pages differ | Patched code, so the config and the patches may not fit | Treat it as a new build |
 | The loader section differs, nearly all pages differ | Another build | [Supporting another game version](#supporting-another-game-version) |
 
 For each differing page the tool prints its address in the relocated image,

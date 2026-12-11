@@ -92,8 +92,9 @@ static const char *jstr(const Json *cfg, const char *key, const char *fallback)
 }
 
 /* The config's own sha256 or one of its `sha256_variants`: files of the same
- * build that differ in bytes the code never reads (docs/development.md,
- * "Another hash for a known build"). The launcher finds these by searching
+ * build that differ in a few bytes: data the code never reads, or one code
+ * page whose entries stay put (docs/development.md, "Another hash for a
+ * known build"). The launcher finds these by searching
  * the config's text for the digest, so it needs no change. */
 static bool config_has_hash(const Json *cfg, const char *digest)
 {
