@@ -4,6 +4,14 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.2.9 (2026-12-11)
+
+- An `S2.EXE` the launcher does not know is refused with a **Copy the
+  report** button. The report (sizes, header fields and hashes, nothing of
+  the game) goes into a new issue, so the version can be looked at without
+  sharing the file. It is also saved as `unknown-exe.txt` in the data
+  folder (#24).
+
 ## v1.2.8 (2026-12-10)
 
 - New comfort patch "Activity window: autofocus", on by default: after a
