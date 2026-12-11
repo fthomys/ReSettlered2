@@ -95,6 +95,7 @@ tools/peek.py 0x5fd7cc 40 --width 20               # bytes of the image at a gue
 make -j GAME=orig-theotherversion/Settlr2G/SETTLER2 GEN=gen/en BUILD=build/en
 make -j GAME=orig-gog/extracted GEN=gen/gog BUILD=build/gog
 python3 tools/addrmap.py orig/S2.EXE orig-theotherversion/Settlr2G/SETTLER2/S2.EXE 0x5f7928
+python3 tools/exediff.py report.txt orig/S2.EXE            # a player's report on an unknown S2.EXE against a known build
 build/resettlered --headless --user-dir $SCRATCH/user --ds-maps orig-nintendo-ds/s2.nds   # DS maps for a --user-dir
 python3 tests/discord-standin.py $SCRATCH/dc $SCRATCH/dc.log 30 &             # then S2R_DISCORD_DIR=$SCRATCH/dc
 python3 tools/logo.py                              # redraw assets/ (needs Pillow)

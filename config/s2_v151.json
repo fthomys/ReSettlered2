@@ -1,6 +1,12 @@
 {
   "comment": "Settlers II Gold Edition 1.51 (German), S2.EXE. Addresses are relocated (original + delta).",
   "sha256": "9af818e837b1b34db72fe2e055e54f111a5258465d347915835488ad73051392",
+  "sha256_variants": [
+    {
+      "sha256": "d63dc9bb0965d7a5750058764567a96e5fd470bfd90e33e96fe65c6fa088d66b",
+      "why": "From a player's report on an unknown S2.EXE: the same size, header, DOS stub and loader section (so every fixup and page table), and 326 of 327 page hashes as the German 1.51. Only page 221 differs, object 13 at 0x59f000 to 0x59ffff, a table of pointers and small offsets; no address of this config or of the patches lies in it. The report holds a hash per page, so what changed there is not known."
+    }
+  ],
   "delta": "0x400000",
   "extra_entries": [
     "0x4a9064"

@@ -91,6 +91,21 @@ static const char *jstr(const Json *cfg, const char *key, const char *fallback)
     return j && j->type == J_STR ? j->str : fallback;
 }
 
+/* The config's own sha256 or one of its `sha256_variants`: files of the same
+ * build that differ in bytes the code never reads (docs/development.md,
+ * "Another hash for a known build"). The launcher finds these by searching
+ * the config's text for the digest, so it needs no change. */
+static bool config_has_hash(const Json *cfg, const char *digest)
+{
+    if (!strcmp(jstr(cfg, "sha256", ""), digest))
+        return true;
+    const Json *variants = json_get(cfg, "sha256_variants");
+    for (size_t i = 0; variants && i < variants->n; i++)
+        if (!strcmp(jstr(variants->items[i], "sha256", ""), digest))
+            return true;
+    return false;
+}
+
 /* a string as is, a number in decimal */
 static char *jtext(const Json *j)
 {
@@ -272,7 +287,7 @@ void recomp_run(const char *game_dir, const char *out_dir, const char *config_di
             rc_fatal("%s: %s", p, err);
         free(text);
         free(p);
-        if (!strcmp(jstr(j, "sha256", ""), digest)) {
+        if (config_has_hash(j, digest)) {
             cfg = j;
             cfg_name = xstrdup(names[i]);
         } else {

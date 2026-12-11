@@ -237,3 +237,30 @@ English and GOG versions were added this way.
 A build from other sources (another patch level) gets much more `CHECK`.
 Its functions then have to be found by their instruction patterns, and a
 patch whose function changed may need its own code for that version.
+
+## Another hash for a known build
+
+A player's `S2.EXE` that no config knows comes with the launcher's
+[report](launcher.md#unknown-s2exe). `tools/exediff.py` reads it next to the
+known builds and says what differs:
+
+```
+python3 tools/exediff.py report.txt orig/S2.EXE \
+    orig-theotherversion/Settlr2G/SETTLER2/S2.EXE orig-gog/extracted/S2.EXE
+```
+
+| Result | Meaning | Next step |
+|---|---|---|
+| Header, stub and loader section the same, a few data pages differ | The known build with some data bytes changed | If no address of the config or the patches lies in those pages, list the hash (below) |
+| A code page differs | Patched code, so the config and the patches may not fit | Treat it as a new build |
+| The loader section differs, nearly all pages differ | Another build | [Supporting another game version](#supporting-another-game-version) |
+
+For each differing page the tool prints its address in the relocated image
+and how much of it lies under fixup records. The loader overwrites those
+bytes, so a difference only there does not reach the game. The report holds
+a hash per page, so it cannot say what the changed bytes are.
+
+A hash that passes goes into `sha256_variants` of that build's config
+(`sha256` and a `why` with what the report showed). The recompiler and the
+launcher then take the file like the known one. The game module is built
+from the player's own file, so its bytes run as they are.

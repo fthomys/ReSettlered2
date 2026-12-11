@@ -49,7 +49,10 @@ must not be shared ([LEGAL.md](../LEGAL.md)).
 The report holds numbers and hashes only: no bytes of the file, no strings,
 no folder names. A version is added by mapping its addresses with
 `tools/addrmap.py`, which needs the file itself, so the report only
-decides whether that is worth asking for.
+decides whether that is worth asking for. A file that differs from a known
+build in a few data pages is not a new version: `tools/exediff.py` finds
+that, and its hash is added to the build's config
+([development.md](development.md#another-hash-for-a-known-build)).
 
 ## Pages
 
