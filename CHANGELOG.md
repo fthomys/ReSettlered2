@@ -4,6 +4,13 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.2.11 (2026-12-11)
+
+- A second English (UK) 1.51 `S2.EXE` is accepted (sha256 `04cfb8d4...`),
+  from a Polish GOG copy. It matches the known English file except for one
+  page of code that holds the string width function. The patches only call
+  that function. This build has not been run yet (#25).
+
 ## v1.2.10 (2026-12-11)
 
 - A second German 1.51 `S2.EXE` is accepted (sha256 `d63dc9bb...`). It
