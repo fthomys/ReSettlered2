@@ -4,6 +4,15 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.2.10 (2026-12-11)
+
+- A second German 1.51 `S2.EXE` is accepted (sha256 `d63dc9bb...`). It
+  matches the known German file except for one page of data, and no address
+  of the patches lies in that page (#24).
+- The report on an unknown `S2.EXE` holds a second hash per page, made
+  without the bytes the loader replaces when it starts the game. A page
+  that differs only in those bytes is the same page in memory (#24).
+
 ## v1.2.9 (2026-12-11)
 
 - An `S2.EXE` the launcher does not know is refused with a **Copy the
