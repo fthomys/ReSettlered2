@@ -52,7 +52,7 @@ static const struct { const char *name; const void *addr; bool data; } exports[]
     S(platform_set_smooth) S(platform_output_size) S(platform_display_size)
     S(platform_display_scale_pct) S(platform_open_options) S(platform_set_language) S(language_now)
     S(platform_notify_change) S(platform_take_changes)
-    S(dpmi_in_heap) S(user_dir) S(dos_count) S(dos_mount) S(dos_to_host)
+    S(dpmi_in_heap) S(user_dir) S(user_portable) S(dos_count) S(dos_mount) S(dos_to_host)
     S(discord_show) S(dsmusic_scene) S(dsmusic_imported) S(discord_logo_text) S(host_time_us) D(video_custom_w) D(video_custom_h) D(video_dynamic_default) S(video_frame_end) S(video_frame_shift) S(video_frame_map) S(video_set_panel_tile) S(video_set_custom_mode_cb) D(opt_res) D(opt_ui_scale) D(opt_map_scale)
     D(desktop_w) D(desktop_h) D(input_drag_percent) S(input_game_pointer)
     S(input_key_held) S(input_mouse_buttons) S(input_take_wheel) S(input_drag_board) S(input_host_pointer)

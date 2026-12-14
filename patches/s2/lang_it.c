@@ -74,6 +74,7 @@ const char *const lang_it[L_COUNT] = {
     [L_KEY_FULLSCREEN] = "Alt+Enter: schermo intero",
     [L_KEY_OPTIONS] = "Alt+O: opzioni di ReSettlered II",
     [L_KEY_SCREENSHOT] = "Stamp: screenshot in Immagini/ReSettlered2",
+    [L_KEY_SCREENSHOT_PORTABLE] = "Stamp: screenshot in portable/screenshots",
     [L_PIXELS] = "pixel",
     [L_DISCORD_MENU] = "Nel menu principale",
     [L_DISCORD_LOGO] = "Ricompilazione statica di The Settlers II",

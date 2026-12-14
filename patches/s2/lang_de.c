@@ -74,6 +74,7 @@ const char *const lang_de[L_COUNT] = {
     [L_KEY_FULLSCREEN] = "Alt+Enter: Vollbild an und aus",
     [L_KEY_OPTIONS] = "Alt+O: ReSettlered II Einstellungen",
     [L_KEY_SCREENSHOT] = "Druck: Bildschirmfoto in Bilder/ReSettlered2",
+    [L_KEY_SCREENSHOT_PORTABLE] = "Druck: Bildschirmfoto in portable/screenshots",
     [L_PIXELS] = "Pixel",
     [L_DS_MAPS] = "Siedler DS",
     [L_DISCORD_MENU] = "Im Hauptmenü",

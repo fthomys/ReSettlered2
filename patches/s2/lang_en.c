@@ -95,6 +95,7 @@ const char *const lang_en[L_COUNT] = {
     [L_KEY_FULLSCREEN] = "Alt+Enter: fullscreen on and off",
     [L_KEY_OPTIONS] = "Alt+O: ReSettlered II options",
     [L_KEY_SCREENSHOT] = "Print Screen: screenshot to Pictures/ReSettlered2",
+    [L_KEY_SCREENSHOT_PORTABLE] = "Print Screen: screenshot to portable/screenshots",
     [L_PIXELS] = "pixels",
     [L_DS_MAPS] = "Settlers DS",
     [L_DISCORD_MENU] = "In the main menu",

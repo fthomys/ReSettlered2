@@ -95,6 +95,7 @@ typedef enum {
     OT_KEY_FULLSCREEN,
     OT_KEY_OPTIONS,
     OT_KEY_SCREENSHOT,
+    OT_KEY_SCREENSHOT_PORTABLE,
     OT_COUNT
 } OverlayText;
 
@@ -171,6 +172,7 @@ static const char *const ov_en[OT_COUNT] = {
     [OT_KEY_FULLSCREEN] = "Alt+Enter: fullscreen on and off",
     [OT_KEY_OPTIONS] = "Alt+O: ReSettlered II options",
     [OT_KEY_SCREENSHOT] = "Print Screen: screenshot to Pictures/ReSettlered2",
+    [OT_KEY_SCREENSHOT_PORTABLE] = "Print Screen: screenshot to portable/screenshots",
 };
 
 static const char *const ov_de[OT_COUNT] = {
@@ -245,6 +247,7 @@ static const char *const ov_de[OT_COUNT] = {
     [OT_KEY_FULLSCREEN] = "Alt+Enter: Vollbild an und aus",
     [OT_KEY_OPTIONS] = "Alt+O: ReSettlered II Einstellungen",
     [OT_KEY_SCREENSHOT] = "Druck: Bildschirmfoto in Bilder/ReSettlered2",
+    [OT_KEY_SCREENSHOT_PORTABLE] = "Druck: Bildschirmfoto in portable/screenshots",
 };
 
 static const char *const ov_it[OT_COUNT] = {
@@ -320,6 +323,7 @@ static const char *const ov_it[OT_COUNT] = {
     [OT_KEY_FULLSCREEN] = "Alt+Enter: schermo intero",
     [OT_KEY_OPTIONS] = "Alt+O: opzioni di ReSettlered II",
     [OT_KEY_SCREENSHOT] = "Stamp: screenshot in Immagini/ReSettlered2",
+    [OT_KEY_SCREENSHOT_PORTABLE] = "Stamp: screenshot in portable/screenshots",
 };
 
 static SDL_Window *ov_window;
@@ -732,8 +736,12 @@ static void draw_keys_tab(float x, float y, float w, float h)
     ui_scroll_begin(&keys_scroll, x, y, w, h, content_h);
     float tw = content_h > h ? w - 22.f : w;
     float cy = y + 4.f - keys_scroll.offset;
-    for (int i = 0; i < n; i++)
-        cy += ui_paragraph(FONT_BODY, x, cy, tw, UI_TEXT, tr_ov(lines[i])) + 10.f;
+    for (int i = 0; i < n; i++) {
+        OverlayText t = lines[i];
+        if (t == OT_KEY_SCREENSHOT && user_portable())
+            t = OT_KEY_SCREENSHOT_PORTABLE;
+        cy += ui_paragraph(FONT_BODY, x, cy, tw, UI_TEXT, tr_ov(t)) + 10.f;
+    }
     ui_scroll_end();
 }
 

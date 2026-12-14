@@ -764,8 +764,9 @@ static void save_shot(const char *name)
     write_shot(path);
 }
 
-/* PrintScreen: into --shots if given, else Pictures/ReSettlered2 (or the
- * preferences folder), named after the time */
+/* PrintScreen: into --shots if given, else screenshots/ in a portable data
+ * folder, else Pictures/ReSettlered2 (or the preferences folder), named
+ * after the time */
 static void player_shot(void)
 {
     char stamp[64], name[96], path[1024];
@@ -778,14 +779,20 @@ static void player_shot(void)
     }
     /* both folders end with a path separator */
     char *pref = NULL;
-    const char *base = SDL_GetUserFolder(SDL_FOLDER_PICTURES);
-    if (!base)
-        base = pref = SDL_GetPrefPath("", RT_DIR_NAME);
+    const char *base, *folder = RT_DIR_NAME;
+    if (user_portable()) {
+        base = user_dir();
+        folder = "screenshots";
+    } else {
+        base = SDL_GetUserFolder(SDL_FOLDER_PICTURES);
+        if (!base)
+            base = pref = SDL_GetPrefPath("", RT_DIR_NAME);
+    }
     if (!base)
         return;
-    snprintf(path, sizeof path, "%s" RT_DIR_NAME, base);
+    snprintf(path, sizeof path, "%s%s", base, folder);
     SDL_CreateDirectory(path);
-    snprintf(path, sizeof path, "%s" RT_DIR_NAME "/%s.png", base, name);
+    snprintf(path, sizeof path, "%s%s/%s.png", base, folder, name);
     SDL_free(pref);
     if (!opt_headless && overlay_is_open()) {
         ui_shot(path);

@@ -4,3 +4,4 @@
 - [one-line commits](feedback-commits.md): commit messages are a single line, no body or trailers
 - [Patches page decisions](project-patches-screen.md): what is a patch, groups, defaults, sub-patches, phones
 - [Supported versions](project-supported-versions.md): outwardly only GOG German, French, Polish, English (US); extra hashes quiet; no unknown-EXE report
+- [Issue replies](feedback-issue-replies.md): the owner answers issues and PRs themselves; never post a comment

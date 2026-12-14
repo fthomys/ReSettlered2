@@ -223,10 +223,12 @@ extern bool opt_launched;
 #define RT_DIR_NAME "ReSettlered2"
 
 /* runtime/userdata.c: the player's data folder for ReSettlered II, ending in
- * a slash (SDL's pref path, or --user-dir); NULL when headless without
- * --user-dir, so tests do not touch it */
+ * a slash (--user-dir, portable/ beside the program, or SDL's pref path);
+ * NULL when headless without --user-dir, so tests do not touch it */
 extern const char *opt_user_dir;
 const char *user_dir(void);
+/* the data folder is portable/ beside the program */
+bool user_portable(void);
 /* Mounts what the game writes (config "user_data") into the data folder,
  * filling a new save directory from the game's own */
 void user_data_init(void);

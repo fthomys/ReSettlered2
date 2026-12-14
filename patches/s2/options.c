@@ -414,7 +414,10 @@ static void built(uint32_t page, int number)
         menu_set_string(page_title, LABEL_SIZE, lang(L_KEYS));
         menu_add_text(page, 70, 20, 500, 20, STYLE_TITLE, page_title);
         for (int i = 0; i < NKEYLINES; i++) {
-            menu_set_string(key_texts[i], LABEL_SIZE, lang(key_lines[i]));
+            LangText line = key_lines[i];
+            if (line == L_KEY_SCREENSHOT && user_portable())
+                line = L_KEY_SCREENSHOT_PORTABLE;
+            menu_set_string(key_texts[i], LABEL_SIZE, lang(line));
             menu_add_text(page, 20, 90 + 30 * i, 600, 20, STYLE_TEXT, key_texts[i]);
         }
         menu_add_buttons(page, up_desc, 1);

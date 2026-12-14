@@ -9,7 +9,8 @@
  * Application Support on macOS, AppData on Windows), in a folder per game
  * version, since saved games of one build may not suit another. The config
  * says what that is (game->save_dir, game->user_files); the game
- * directory is then only read.
+ * directory is then only read. A folder "portable" beside the program
+ * takes the data folder's place.
  *
  * A save directory that is new or empty is filled from the game's own, so
  * existing saved games and the campaign progress come along; GOG's
@@ -27,6 +28,24 @@
 #include "rt.h"
 
 const char *opt_user_dir;
+
+/* A folder and not a marker file: Explorer hides extensions, and a new
+ * "portable.txt" easily ends up as portable.txt.txt. */
+#define PORTABLE_DIR "portable"
+
+bool user_portable(void)
+{
+    static int found = -1;
+    if (opt_user_dir)
+        return false;
+    if (found < 0) {
+        char path[1024];
+        SDL_PathInfo info;
+        snprintf(path, sizeof path, "%s" PORTABLE_DIR, platform_base_dir());
+        found = SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_DIRECTORY;
+    }
+    return found;
+}
 
 /* Before the project took the II, the data folder was "ReSettlered" next
  * to this one. SDL has just created the new folder; while it is still
@@ -75,6 +94,8 @@ const char *user_dir(void)
         snprintf(base, sizeof base, "%s/", opt_user_dir);
     } else if (opt_headless) {
         return NULL;
+    } else if (user_portable()) {
+        snprintf(base, sizeof base, "%s" PORTABLE_DIR "/", platform_base_dir());
     } else {
         char *pref = SDL_GetPrefPath("", RT_DIR_NAME);
         if (!pref)

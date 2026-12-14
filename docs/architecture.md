@@ -168,7 +168,7 @@ so the game starts without it.
 | `sound.c` | Miles AIL `int 66h`: digital audio natively, music natively (General MIDI) or through a recompiled FM driver |
 | `music.c`, `opl.c`, `dsmusic.c`, `wav.c` | General MIDI with TinySoundFont; the OPL chip with Nuked OPL3; the DS music; `--wav` |
 | `discord.c` | Discord's Rich Presence over the client's local socket or named pipe, on a thread of its own |
-| `userdata.c` | The data folder: mounts what the game writes there (config `user_data`), fills an empty save folder from the game's, writes files the game cannot start without (`save_defaults`) |
+| `userdata.c` | The data folder (`--user-dir`, else `portable/` beside the program, else SDL's pref path): mounts what the game writes there (config `user_data`), fills an empty save folder from the game's, writes files the game cannot start without (`save_defaults`) |
 | `settings.c` | `settings.ini`, numbers but for the language's code, from any thread. `settings_set` writes the whole file from memory, so the launcher reads it again after the game ended |
 | `patchlist.h` | The switchable patches: key, group, parent, default, values, whether a phone offers it. Header only, so TinyCC needs no export |
 | `version.c` | Git revision, OS and CPU for the main menu line; a clean build of a release tag shows the version first, `v1.2.6 (c1188f8)` |

@@ -129,7 +129,7 @@ editor. Everything open is in the [roadmap](docs/roadmap.md).
 3. Press **Play**.
 
 The `.zip` of the same release runs from any folder, but does not update
-itself.
+itself. It can also [keep everything beside the program](#portable-mode).
 
 ### macOS (Apple Silicon)
 1. Download `ReSettlered2-<version>-macos-arm64.dmg`, open it and drag
@@ -200,6 +200,22 @@ folder is only read.
 On the first start the saved games and the campaign progress are copied
 from your game folder's `SAVE`. A data folder called `ReSettlered`, from
 before the project's rename, moves here by itself.
+
+### Portable mode
+
+For a USB stick, or to keep everything in one place (Windows zip and Linux
+`.tar.gz`):
+
+1. Unpack the archive into a folder you may write to, so not
+   `C:\Program Files`.
+2. Make a folder named `portable` beside `ReSettlered2.exe` (Linux:
+   `resettlered2`).
+3. Start ReSettlered II.
+
+The `portable` folder now takes the data folder's place, and screenshots go
+into `portable/screenshots/`. To bring your saved games and settings along,
+copy what is in your data folder into `portable` before you start. To update,
+unpack the new archive over the old folder.
 
 ## Reporting problems
 

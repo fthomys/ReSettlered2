@@ -110,6 +110,7 @@ typedef enum {
     L_KEY_FULLSCREEN,
     L_KEY_OPTIONS,
     L_KEY_SCREENSHOT,
+    L_KEY_SCREENSHOT_PORTABLE,
     /* the resolution menu: the word after "1920*1080", as the game's own
      * buttons write it */
     L_PIXELS,

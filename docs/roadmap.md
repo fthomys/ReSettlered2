@@ -17,6 +17,8 @@ is in [CHANGELOG.md](../CHANGELOG.md).
       `ReSettlered2` on the first start
 - [ ] Windows: the English build; the launcher's settings page reacting at
       once
+- [ ] Windows: portable mode with the zip (#23): a `portable` folder beside
+      the program, on a drive with another letter the next time
 - [ ] Discord: the hover text on the logo with the real client; the
       campaign and loaded games
 - [ ] Updates against a real release, on Windows, Linux and macOS

@@ -67,6 +67,8 @@ static void log_open(void)
         return;
     }
     INFO("ReSettlered II %s, %s %s", rt_revision, rt_platform, rt_arch);
+    if (user_portable())
+        INFO("portable: the data folder is %s", dir);
 }
 
 const char *rt_log_path(void)
@@ -257,7 +259,8 @@ static void usage(const char *prog)
             "              auto follows DRIVERS\\MDI.INI\n"
             "  --headless  no window; use with --shots/--script for tests\n"
             "  --user-dir DIR  data folder for saved games and settings (default: the\n"
-            "              platform's, e.g. ~/.local/share/ReSettlered2; none headless)\n"
+            "              platform's, e.g. ~/.local/share/ReSettlered2, or portable/\n"
+            "              beside the program if that folder exists; none headless)\n"
             "  --shots DIR save screenshots to DIR (PrintScreen, script, --shot-ms)\n"
             "  --shot-ms N in headless mode, save a screenshot every N ms\n"
             "  --script F  timed input script (see runtime/platform_sdl.c)\n"

@@ -21,6 +21,9 @@ Data folder: saved games, settings, the copy of the game, resettlered.log
   Windows  %APPDATA%\ReSettlered2
   macOS    ~/Library/Application Support/ReSettlered2
   Linux    ~/.local/share/ReSettlered2
+To keep it all beside the program instead (Windows zip, Linux .tar.gz), make
+a folder named "portable" there. To bring your saved games along, copy what
+is in the data folder into it.
 
 Problems: https://github.com/fthomys/ReSettlered2/issues, with
 resettlered.log attached. Source code: https://github.com/fthomys/ReSettlered2
@@ -49,7 +52,10 @@ Starten
            .tar.gz irgendwo entpacken und darin resettlered2 starten.
 
 Datenordner: Spielstände, Einstellungen, die Kopie des Spiels,
-resettlered.log; die Pfade stehen oben.
+resettlered.log; die Pfade stehen oben. Soll alles beim Programm bleiben
+(Windows-Zip, Linux-.tar.gz), legen Sie dort einen Ordner "portable" an. Um
+Ihre Spielstände mitzunehmen, kopieren Sie den Inhalt des Datenordners
+hinein.
 
 Probleme bitte unter https://github.com/fthomys/ReSettlered2/issues melden,
 mit resettlered.log im Anhang.
