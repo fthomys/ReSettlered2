@@ -4,6 +4,15 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.3.1 (2026-12-14)
+
+- Portable mode for the Windows zip and the Linux `.tar.gz`: make a folder
+  named `portable` beside the program, and saved games, settings, logs, the
+  copy of the game and screenshots all stay in it (#23).
+- With "Map scale" set apart from the UI scale, roads you build, upgrade or
+  remove now show on the map, and so do lifted fog of war and moved borders
+  (#16).
+
 ## v1.3.0 (2026-12-11)
 
 - GOG's editions of 1.51 are the supported ones: German, French, Polish and
