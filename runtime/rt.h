@@ -265,6 +265,7 @@ void video_frame_shift(int x, int y, int w, int h, float dx, float dy, uint32_t 
  * UI framebuffer inside (x, y, w, h) matching `key` (and outside every excl
  * rectangle) become transparent so the high-res map shows through. Passing
  * NULL disables the high-res layer. */
+#define VIDEO_MAP_EXCL 24
 typedef struct {
     int x, y, w, h;             /* map viewport in UI screen pixels */
     uint32_t pixels;            /* guest address of high-res map pixels */
@@ -272,8 +273,10 @@ typedef struct {
     float src_x, src_y;         /* crop origin in high-res map pixels */
     float src_w, src_h;         /* crop size in high-res map pixels */
     uint8_t key;                /* sentinel palette index for transparent UI pixels */
-    int nexcl;                  /* opaque UI rectangles (e.g. observation windows) */
-    int excl[4][4];             /* x, y, w, h in UI screen pixels */
+    int nexcl;                  /* opaque UI rectangles (the game's open windows) */
+    int excl[VIDEO_MAP_EXCL][4];    /* x, y, w, h in UI screen pixels */
+    bool remap_on;              /* map pixels go through remap before the palette */
+    uint8_t remap[256];
 } VideoMapLayer;
 void video_frame_map(const VideoMapLayer *layer);
 /* Supplies the game's in-game window background pattern (patter01) in indexed

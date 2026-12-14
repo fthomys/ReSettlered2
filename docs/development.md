@@ -145,6 +145,7 @@ pixels (the menus are 640x480); `#` starts a comment.
 5.8 resize 2560 1080     change the simulated or real window size
 5.9 uiclick 400 239      click the overlay at design coordinates (800x600)
 5.9 options              open or close the overlay
+5.9 set map_scale 100    change a setting as the overlay's button does
 6.0 shot menu            save <shots>/menu.png
 9.0 quit
 ```
@@ -161,6 +162,7 @@ STEPS` and `game ARGS` (`runtime/launcher.c` lists them).
 | `ui-scale.txt` | UI scale with the separate map, map clicks, minimap, zoom | `S2R_DESKTOP=2560x1440 --ui-scale 200 --map-scale 100` |
 | `dynamic-res.txt` | resizing a running game across 16:9, 21:9, 1:1 and 16:10 | `S2R_DESKTOP=1600x900 --ui-scale 150 --map-scale 100` |
 | `split-screen-scale.txt` | split screen with a separate map scale, resized to 21:9 | `S2R_DESKTOP=2560x1440 --ui-scale 200 --map-scale 100` |
+| `map-scale-live.txt` | Map scale switched with windows open, and a pause: buttons keep their black edges, the paused map darkens | `S2R_DESKTOP=2720x1768 --ui-scale 200`, scratch `--user-dir` |
 | `ingame-options.txt` | the overlay from the game menu: UI scale, tabs, back to the game | a window, scratch `--user-dir` |
 | `patches-page.txt` | the ReSettlered II pages: switching patches, settings, keys | scratch `--user-dir` |
 | `seafaring.txt` | seafaring switched on, a free game | `--res 1360x768 -v` |

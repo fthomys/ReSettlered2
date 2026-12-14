@@ -105,6 +105,8 @@
 #define RES_BUTTONS         0x5fd7ccu   /* descriptors: 640, 800, 1024, then "Zurück" */
 #define MASK_NAMES          0x5ff1b8u   /* 4 sizes x 3 names of 10 bytes, then msk12_1r */
 #define RES_CHOICE          0x60126cu   /* word: chosen resolution index 0-3 */
+#define SHADE_TABLE         0x60124cu   /* pointer: the darkening table object, 256 bytes at +6 (0x489535) */
+#define PAUSED              0x601282u   /* word: the game is paused */
 #define SCREEN              0x618a0cu   /* screen object: int16 width at +4, height at +6 */
 #define FRAME_SIZE          0x618b20u   /* byte: 0-3 for the 640/800/1024/1280 pictures */
 #define FONTS               0x618b2cu   /* font objects by number */

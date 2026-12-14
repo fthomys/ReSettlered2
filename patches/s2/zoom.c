@@ -54,11 +54,12 @@ MOD("zoom", NULL);
 static const int levels[] = {100, 125, 150, 175, 200, 250, 300, 400, 500, 600};
 #define NLEVELS (int)(sizeof levels / sizeof levels[0])
 
-/* Palette index 254 (0xFE) is the game's transparency key in PAL5/PAL7 and
- * never appears in UI widgets; index 252 (0xFC) is an unused duplicate black
- * across all three biome palettes. We use 0xFC so Wasteland (PAL6, where
- * 0xFE is dark brown) stays artifact-free too. */
-#define MAP_KEY_BYTE 0xFCu
+/* Where the UI's map area holds this index, the map shows through. 0xFE is
+ * magenta in PAL5 and PAL7, so nothing drawn on every landscape uses it
+ * (the buttons, the toolbar and the markers use 0xFC as black). In PAL6 it
+ * is a dark brown of Wasteland's terrain, which also appears in the
+ * minimap and the observation window; both are windows and stay opaque. */
+#define MAP_KEY_BYTE 0xFEu
 
 /* Guest bitmap object (0x27 bytes) and its pixel data object (0x18 bytes),
  * sized at least to the display or grown geometrically up to
@@ -395,11 +396,56 @@ void zoom_save_camera(uint32_t game_window)
     saved_cam[slot].valid = true;
 }
 
+/* The pause lays a widget over the game window that sends every pixel
+ * under it twice through the darkening table (0x44691c, 0x44f4dc), the
+ * key included, which hid the map. While the map is separate, the table
+ * leaves the key alone and the map is darkened on its way to the screen. */
+static struct {
+    uint32_t bytes;             /* guest address of the table we changed */
+    uint8_t key_was;
+} shade;
+
+static uint32_t shade_bytes(void)
+{
+    uint32_t obj = RD(SHADE_TABLE);
+    return obj ? RD(obj + 6) : 0;
+}
+
+static void shade_keep_key(bool on)
+{
+    uint32_t t = shade_bytes();
+    if (shade.bytes && shade.bytes != t)
+        shade.bytes = 0;        /* a new table; the old one is gone */
+    if (on && !shade.bytes && t) {
+        shade.bytes = t;
+        shade.key_was = RB(t + MAP_KEY_BYTE);
+        WB(t + MAP_KEY_BYTE, MAP_KEY_BYTE);
+    } else if (!on && shade.bytes) {
+        WB(shade.bytes + MAP_KEY_BYTE, shade.key_was);
+        shade.bytes = 0;
+    }
+}
+
+static bool paused_shade(uint8_t lut[256])
+{
+    uint32_t t = shade_bytes();
+    if (!RW(PAUSED) || !t)
+        return false;
+    uint8_t once[256];
+    memcpy(once, MEM + t, 256);
+    if (shade.bytes == t)
+        once[MAP_KEY_BYTE] = shade.key_was;
+    for (int i = 0; i < 256; i++)
+        lut[i] = once[once[i]];
+    return true;
+}
+
 /* Restores the game's original terrain and output bitmaps on `v->hr_view` so
  * switching back to Match UI or destroying the game window always frees
  * game-owned heap objects. */
 static void restore_hr_view(View *v)
 {
+    shade_keep_key(false);
     if (!v || !v->hr_installed)
         return;
     uint32_t view = v->hr_view;
@@ -637,7 +683,7 @@ static void submit_hr_layer(const View *v, bool smooth)
         .key = MAP_KEY_BYTE,
     };
     uint64_t now = host_time_us();
-    for (int i = 0; i < 4 && layer.nexcl < 4; i++) {
+    for (int i = 0; i < 4 && layer.nexcl < VIDEO_MAP_EXCL; i++) {
         if (others[i].seen_us && now - others[i].seen_us < 200000 && others[i].w > 0 && others[i].h > 0) {
             layer.excl[layer.nexcl][0] = others[i].x;
             layer.excl[layer.nexcl][1] = others[i].y;
@@ -646,6 +692,29 @@ static void submit_hr_layer(const View *v, bool smooth)
             layer.nexcl++;
         }
     }
+    /* Windows draw over the map with any colour, the key included (the
+     * minimap shows Wasteland's terrain), so each open window stays opaque.
+     * The game window keeps them in a list at +0x40: head at +8, nodes of
+     * window (+0) and next (+4). */
+    uint32_t list = RD(v->window + 0xc) + 0x40;
+    uint32_t node = RD(list + 8);
+    for (int k = 0; node && k < 64 && layer.nexcl < VIDEO_MAP_EXCL; k++, node = RD(node + 4)) {
+        uint32_t win = RD(node);
+        int wx, wy, ww, wh;
+        if (!win)
+            continue;
+        screen_pos(win, &wx, &wy);
+        ww = (int16_t)RW(win + 8);
+        wh = (int16_t)RW(win + 0xa);
+        if (ww <= 0 || wh <= 0)
+            continue;
+        layer.excl[layer.nexcl][0] = wx;
+        layer.excl[layer.nexcl][1] = wy;
+        layer.excl[layer.nexcl][2] = ww;
+        layer.excl[layer.nexcl][3] = wh;
+        layer.nexcl++;
+    }
+    layer.remap_on = paused_shade(layer.remap);
     video_frame_map(&layer);
 }
 
@@ -696,6 +765,7 @@ MOD_REPLACE(FN_MAP_DRAW)
     }
     if (v->hr_active)
         key_ui_buffer(v);
+    shade_keep_key(v->hr_active);
     View *saved = cur;
     cur = v;
     MOD_ORIGINAL(FN_MAP_DRAW);

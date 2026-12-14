@@ -293,9 +293,11 @@ holds:
 | +0x4f | byte | Full-redraw flag (forces a full terrain render into the ring buffer) |
 
 Across the three landscape palettes (`PAL5` Greenland, `PAL6` Wasteland,
-`PAL7` Winter), palette index 0xFE is the transparency key in `PAL5` and
-`PAL7` but is a visible dark brown in `PAL6`, whereas index 0xFC (252) is an
-unused duplicate black in all three palettes. Out-of-band terrain updates
+`PAL7` Winter), palette index 0xFE is magenta (255, 0, 143) in `PAL5` and
+`PAL7`, so no picture shown on every landscape uses it, but a dark brown of
+the terrain in `PAL6`, which the minimap shows too. Index 0xFC is black in
+all three, like 0x00 and 0x93, and the interface pictures use it: button
+edges, toolbar icons, the markers on the map. Out-of-band terrain updates
 (building or upgrading roads, lifting fog of war, border changes) call
 the view's partial-redraw helper (`0x47700f` in GOG) from `0x4492f4` and
 `0x449468` outside `FN_RENDER_MAP`, drawing directly into `[view + 0x2a]` at
@@ -304,9 +306,16 @@ map buffer in place after 0x477388 or (in single player with `map_scale` set
 independently of the UI) installs larger `mod_alloc` terrain and output
 bitmaps on the view object for the duration of the match (restoring the
 original pointers via `zoom_restore_view()` before window teardown or when
-returning to Match UI), clears the UI map bitmap with 0xFC as a transparency
+returning to Match UI), clears the UI map bitmap with 0xFE as a transparency
 key, composites the high-resolution map behind the UI in SDL, and translates
 mouse event positions back.
+
+The pause (0x446c64 on, 0x446ccc off, the word `[0x601282]`) adds a widget
+to each game window through 0x44691c and keeps it at game window +0x496: a
+0x1a-byte widget (0x44f720, vtable 0x5bcbfc) over the whole window with
+flags 4, whose background (0x44f4dc) sends every pixel under it twice
+through the darkening table (0x489535 with `[0x60124c]`, the table's 256
+bytes at +6). Open windows are not darkened. 0x44699c removes the widget.
 
 ### Map views besides the main one
 
@@ -366,7 +375,7 @@ window, BX the type, ECX the event, one stack argument.
 
 | Address | What |
 |---|---|
-| game window +0x40 | List of its open windows |
+| game window +0x40 | List of its open windows: +8 the first node, +4 the last, +0x10 the count; a node (0xc bytes, 0x48109f appends one) holds the window at +0, the next node at +4 and the one before at +8. A window's position counts from its parent's (+0xc), its size is at +8/+0xa |
 | game window +0x88 | The active window; the game window itself when none is |
 | 0x486718 | Opens window EDX in game window EAX: into the list, then active through 0x486c1c. 0x444a78 opens the activity window with it |
 | 0x48674c | Closes window EDX: out of the list and into the queue at +0x55, which 0x486f40 empties. If it was active, the top window left becomes active, else the game window |

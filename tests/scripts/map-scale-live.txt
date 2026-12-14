@@ -1,0 +1,30 @@
+# Map scale changed in a running game with windows open.
+# Run with S2R_DESKTOP=2720x1768 --ui-scale 200 (a 1360x884 UI) and a
+# scratch --user-dir. Opens the activity window, the main selection and
+# the options window, then switches Map scale while they stay open and
+# pauses the game (P). The buttons keep their black edges in every shot,
+# and the paused map is darkened like the rest of the screen.
+3.0 mouse 320 240
+3.5 click 320 240
+5.5 mouse 160 270
+6.0 click 160 270
+8.0 mouse 125 423
+8.5 click 125 423
+10.0 mouse 880 502
+10.3 click 880 502
+11.0 mouse 668 871
+11.3 click 668 871
+12.0 mouse 680 522
+12.3 click 680 522
+13.0 shot match-ui
+13.5 set map_scale 100
+15.0 shot map-100
+15.5 set map_scale 75
+17.0 shot map-75
+17.5 key 19
+18.5 shot paused-75
+19.0 set map_scale 0
+20.0 shot paused-match-ui
+20.5 key 19
+21.5 shot resumed
+22.0 quit

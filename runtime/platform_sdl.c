@@ -812,6 +812,7 @@ static void player_shot(void)
  *   4.8 keyup 11           ... and let go
  *   4.5 wheel 2            turn the mouse wheel two steps away from the player
  *   4.8 resize 2560 1440   change the simulated (headless) or window size
+ *   4.9 set ui_scale 150   change a setting as the overlay's button does
  *   5.0 shot menu          save <shot dir>/menu.png
  *   9.0 quit */
 typedef struct {
@@ -842,6 +843,8 @@ static void load_script(const char *path)
             st.a = (int)strtol(rest, NULL, 16);
         else if (!strcmp(st.action, "shot"))
             sscanf(rest, "%63s", st.arg);
+        else if (!strcmp(st.action, "set"))
+            sscanf(rest, "%63s %d", st.arg, &st.a);
         else
             sscanf(rest, "%d %d %63s", &st.a, &st.b, st.arg);
         script[script_len++] = st;
@@ -890,6 +893,23 @@ static bool run_script(double t)
                     refresh_window_metrics();
                 }
             }
+        } else if (!strcmp(st->action, "set")) {
+            static const struct { const char *key; uint32_t change; } live[] = {
+                {"ui_scale", PLATFORM_CHANGE_UI_SCALE},
+                {"dynamic_res", PLATFORM_CHANGE_DYNAMIC_RES},
+                {"discord", PLATFORM_CHANGE_DISCORD},
+            };
+            if (!strcmp(st->arg, "ui_scale"))
+                opt_ui_scale = 0;
+            else if (!strcmp(st->arg, "map_scale"))
+                opt_map_scale = 0;
+            else if (!strcmp(st->arg, "dynamic_res"))
+                opt_res = false;
+            settings_set(st->arg, st->a);
+            for (size_t k = 0; k < sizeof live / sizeof live[0]; k++)
+                if (!strcmp(st->arg, live[k].key))
+                    platform_notify_change(live[k].change);
+            INFO("script: set %s %d", st->arg, st->a);
         } else if (!strcmp(st->action, "uiclick")) {
             ui_click((float)st->a, (float)st->b);
         } else if (!strcmp(st->action, "options")) {

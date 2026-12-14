@@ -215,6 +215,8 @@ static bool hand_on_map(const uint8_t *screen)
     static uint32_t last_pal_gen;
     static uint8_t *mask;
     static size_t mask_cap;
+    static bool last_remap_on;
+    static uint8_t last_remap[256];
 
     if (!map_layer.pixels || map_layer.x < 0 || map_layer.y < 0 ||
         map_layer.x + map_layer.w > scr_w || map_layer.y + map_layer.h > scr_h) {
@@ -242,7 +244,10 @@ static bool hand_on_map(const uint8_t *screen)
         return false;
     }
     const uint8_t *src = MEM + map_layer.pixels;
-    bool dirty = !map_cache_valid || last_mw != mw || last_mh != mh || last_pal_gen != pal_gen;
+    bool remap_changed = map_layer.remap_on != last_remap_on ||
+                         (map_layer.remap_on && memcmp(map_layer.remap, last_remap, 256) != 0);
+    bool dirty = !map_cache_valid || last_mw != mw || last_mh != mh || last_pal_gen != pal_gen ||
+                 remap_changed;
     if (!dirty) {
         if (map_layer.pitch == mw) {
             dirty = memcmp(src, last_idx, mn) != 0;
@@ -267,9 +272,15 @@ static bool hand_on_map(const uint8_t *screen)
             const uint8_t *s = src + (size_t)j * map_layer.pitch;
             memcpy(last_idx + (size_t)j * mw, s, (size_t)mw);
             uint32_t *d = dst + (size_t)j * mw;
-            for (int i = 0; i < mw; i++)
-                d[i] = pal32[s[i]];
+            if (map_layer.remap_on)
+                for (int i = 0; i < mw; i++)
+                    d[i] = pal32[map_layer.remap[s[i]]];
+            else
+                for (int i = 0; i < mw; i++)
+                    d[i] = pal32[s[i]];
         }
+        last_remap_on = map_layer.remap_on;
+        memcpy(last_remap, map_layer.remap, 256);
         last_mw = mw;
         last_mh = mh;
         last_pal_gen = pal_gen;

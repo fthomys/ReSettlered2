@@ -268,7 +268,10 @@ Two more layers can come with a frame:
   `FN_RENDER_MAP` (building or upgrading roads, lifting fog of war, border
   changes) draw into it; `zoom_restore_view()` puts the game's own pointers
   back when returning to Match UI or before the game window is destroyed.
-  The UI's map area holds palette index 0xFC as a transparency key.
+  The UI's map area holds palette index 0xFE as a transparency key; the
+  game's open windows (the list at game window +0x40) stay opaque whatever
+  colours they draw. During a pause the darkening table leaves the key
+  alone and `video.c` darkens the map with it instead.
   `video.c` converts only frames that changed, straight into the staging
   buffer of `platform_sdl.c`, which draws the map texture behind the UI
   with GPU zoom and smooth scrolling. `FN_MAP_EVENT` maps clicks back.
