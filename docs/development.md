@@ -61,6 +61,7 @@ unpack them; take them from the run page or with
 | `packaging/` | What the packages need besides the program, and the release notes |
 | `android/` | The Android app ([android.md](android.md)) |
 | `tests/` | Input scripts and the Discord stand-in |
+| `.recomp.json` | The project's row on [recomp.fyi](https://recomp.fyi/spec), read from `main` once a day: status, platforms, the supported GOG editions with the SHA-1 of their `S2.EXE` |
 | `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3, TinyCC, Capstone, stb, fonts |
 | `gen/`, `build/`, `orig*/` | Generated or local, ignored by git |
 
@@ -242,6 +243,8 @@ English and GOG versions were added this way.
 3. Build in separate folders (`GEN=gen/x BUILD=build/x`) and run the test
    scripts with screenshots. Menus may be laid out differently in another
    language, so look at every page the patches touch.
+4. Add the edition to `original` in `.recomp.json`, with the SHA-1 of its
+   `S2.EXE`.
 
 A build from other sources (another patch level) gets much more `CHECK`.
 Its functions then have to be found by their instruction patterns, and a
