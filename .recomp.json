@@ -17,11 +17,6 @@
   "maintainers": [
     {"name": "fthomys", "link": "https://github.com/fthomys"}
   ],
-  "help": [
-    "Testing the Intel macOS build on an Intel Mac",
-    "Testing the Android build on phones and tablets",
-    "Playing seafaring in free games: harbours, ships, sea transport"
-  ],
   "links": [
     {"label": "Releases", "url": "https://github.com/fthomys/ReSettlered2/releases"},
     {"label": "Changelog", "url": "https://github.com/fthomys/ReSettlered2/blob/main/CHANGELOG.md"},
