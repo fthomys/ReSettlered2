@@ -34,6 +34,10 @@
 </p>
 
 <p align="center">
+  <a href="https://recomplauncher.com/game/resettlered2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+</p>
+
+<p align="center">
   <a href="https://discord.gg/wuhdSvaYra"><img alt="Join our Discord server" src="https://img.shields.io/badge/Join%20our%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="48"></a>
 </p>
 
