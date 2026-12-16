@@ -4,6 +4,12 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.4.2 (2026-12-16)
+
+- A tablet held upright shows "Turn your tablet" instead of the launcher or
+  the game, and the game pauses until you turn it. If the screen does not
+  turn with it, switch on auto-rotate.
+
 ## v1.4.1 (2026-12-16)
 
 - The Android app starts on large tablets, such as the Galaxy Tab S10,
