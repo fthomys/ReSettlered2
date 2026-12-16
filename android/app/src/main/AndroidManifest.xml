@@ -14,7 +14,10 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.type.pc" android:required="false" />
 
+    <!-- appCategory game: Android 16 and later ignore the activity's
+         landscape on screens of 600 dp and more for any other app -->
     <application
+        android:appCategory="game"
         android:label="ReSettlered II"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

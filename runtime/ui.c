@@ -305,6 +305,10 @@ static bool pack_fonts(void)
     return false;
 }
 
+/* Screen pixels per design pixel, at most: from 4.09 on the fonts no longer
+ * fit the largest texture pack_fonts() tries, as on a large tablet */
+#define MAX_SCALE 4.f
+
 /* The scale follows the window's size in pixels: the design fits in, in
  * the middle, should a window manager have made the window another shape.
  * A phone's screen is twice as wide as high and small: the design gets
@@ -317,12 +321,14 @@ static void rescale(void)
         return;
     float s;
     if (compact) {
-        design_h = UI_COMPACT_H;
-        s = ph / design_h;
+        s = SDL_min((float)ph / UI_COMPACT_H, (float)pw / UI_COMPACT_W);
+        s = SDL_min(s, MAX_SCALE);
         design_w = floorf(pw / s);
+        design_h = roundf(ph / s);
         ox = oy = 0;
     } else {
         s = SDL_min((float)pw / UI_W, (float)ph / UI_H);
+        s = SDL_min(s, MAX_SCALE);
         ox = floorf((pw - UI_W * s) / 2);
         oy = floorf((ph - UI_H * s) / 2);
     }

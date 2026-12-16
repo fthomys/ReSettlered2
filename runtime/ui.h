@@ -17,8 +17,11 @@
 
 #define UI_W 800
 #define UI_H 600
-/* the design's height on a phone (ui_compact), its width the screen's */
+/* the design's height on a phone (ui_compact), its width the screen's but
+ * never under that of a 16:9 screen, which the pages need: a squarer
+ * screen gets more height instead */
 #define UI_COMPACT_H 400
+#define UI_COMPACT_W 711
 /* a pixel of the game's 640x480 in design pixels */
 #define UI_GAME 1.25f
 

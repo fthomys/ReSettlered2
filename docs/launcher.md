@@ -60,7 +60,10 @@ take the same click.
 On a phone (`ui_compact`) the design is 400 pixels high and as wide as the
 screen, buttons are 46 high (about 9 mm), the pages have two columns, and
 fullscreen and the buttons that open folders are left out
-([android.md](android.md)).
+([android.md](android.md)). A screen squarer than 16:9, a tablet's, keeps
+711 pixels of width and gets more height. No layout is drawn at more than 4
+screen pixels per design pixel, past which the fonts do not fit their
+texture.
 
 ### SoundFont
 
