@@ -15,11 +15,34 @@ typedef struct Progress {
     SDL_AtomicInt done, total;  /* KiB when copying */
 } Progress;
 
-/* install.c: whether the data folder holds a copy of a supported game,
- * and the name of its config (s2_v151.json and the like) */
+/* install.c: whether there is a copy of a supported game, and the name of
+ * its config (s2_v151.json and the like) */
 bool module_installed(char *config, size_t configsz);
-/* the copy itself, in game/ of the data folder */
+/* the copy itself, game/ in user_app_dir() */
 const char *module_installed_dir(void);
+
+#ifdef __ANDROID__
+/* android.c, the data folder in shared storage (docs/android.md, Data
+ * folder): whether the app may write there, Android's page that allows it,
+ * its folder picker, and what the launcher offers when nothing was chosen */
+bool android_data_access(void);
+void android_ask_access(void);
+void android_pick_data(void);
+void android_default_data_folder(char *out, size_t n);
+/* remembers dir for the next starts */
+bool android_keep_data_folder(const char *dir);
+/* whether dir holds data that moves along (anything but the app's own) */
+bool android_holds_data(const char *dir);
+/* whether dir may become the data folder: empty, or one used before */
+bool android_folder_free(const char *dir);
+/* moves the data from one folder into the other, counting the files in
+ * progress; false with the reason in err */
+bool android_move_data(const char *from, const char *to, Progress *progress, char *err, size_t errsz);
+/* launcher.c: the answers of the picker and the access page, on Java's
+ * thread; path and error NULL when the player cancelled */
+void android_data_picked(const char *path, const char *error);
+void android_access_done(bool granted);
+#endif
 
 /* module_tcc.c: the translation of game_dir's S2.EXE into gen_dir.
  * module_translated tells whether gen_dir is up to date; module_translate
@@ -51,6 +74,7 @@ typedef enum {
     T_WELCOME_TITLE,
     T_WELCOME_TEXT,
     T_WELCOME_COPY,
+    T_WELCOME_COPY_APP,     /* the same on Android, where the copy stays in the app */
     T_COMFORT_PATCHES,
     T_COMFORT_HINT,
     T_COMFORT_HINT_TOUCH,   /* the same on a phone */
@@ -206,6 +230,24 @@ typedef enum {
     T_PROJECT_S4,           /* what ReSettlered IV is */
     T_PROJECT_OPEN,
     T_DISCORD,              /* the main page's button to the project's Discord server */
+    /* Android's data folder (docs/android.md, Data folder) */
+    T_DATA_TITLE,
+    T_DATA_TEXT,
+    T_DATA_MOVE,            /* after T_DATA_TEXT when there is data to move */
+    T_DATA_AT,              /* %s: the folder */
+    T_DATA_LOST,            /* %s: the folder */
+    T_DATA_USE,
+    T_DATA_PICK,
+    T_DATA_APP,
+    T_DATA_APP_WARN,
+    T_DATA_APP_USE,
+    T_DATA_IN_APP,
+    T_DATA_CHANGE,
+    T_DATA_MOVING,
+    T_DATA_ACCESS,
+    T_DATA_OCCUPIED,
+    T_DATA_REMOTE,
+    T_DATA_FAILED,
     T_COUNT
 } Text;
 

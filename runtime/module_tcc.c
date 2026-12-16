@@ -856,7 +856,7 @@ const GameModule *module_load(const char *gen_dir)
     static GameModule module;
     static char translated[1024];
     if (!gen_dir) {
-        const char *data = user_dir();
+        const char *data = user_app_dir();
         if (!data)
             fatal("no data folder to translate the game into: give --user-dir DIR (or --gen DIR)");
         snprintf(translated, sizeof translated, "%sgen", data);

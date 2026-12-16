@@ -9,7 +9,9 @@
 
 #include <SDL3/SDL_messagebox.h>
 #ifdef __ANDROID__
+#include <sys/stat.h>
 #include <android/log.h>
+#include <SDL3/SDL_filesystem.h>
 /* SDL's Java side calls SDL_main, which this header makes of main */
 #include <SDL3/SDL_main.h>
 #endif
@@ -75,6 +77,41 @@ const char *rt_log_path(void)
 {
     return log_file ? log_path : "";
 }
+
+#ifdef __ANDROID__
+/* The launcher moved the data folder: this run's log goes on in the new
+ * one. A log that folder kept from an earlier run becomes its previous log,
+ * else the previous log comes along from the old folder. */
+bool rt_log_move(const char *dir)
+{
+    char log[1100], prev[1100], old_prev[1100];
+    snprintf(log, sizeof log, "%sresettlered.log", dir);
+    snprintf(prev, sizeof prev, "%sresettlered-previous.log", dir);
+    const char *slash = strrchr(log_path, '/');
+    struct stat now, there;
+    if (!log_file || !slash ||
+        (!stat(log_path, &now) && !stat(log, &there) && now.st_dev == there.st_dev && now.st_ino == there.st_ino))
+        return true;
+    snprintf(old_prev, sizeof old_prev, "%.*s/resettlered-previous.log", (int)(slash - log_path), log_path);
+    fflush(log_file);
+    if (SDL_GetPathInfo(log, NULL)) {
+        SDL_RemovePath(prev);
+        SDL_RenamePath(log, prev);
+    } else if (SDL_GetPathInfo(old_prev, NULL)) {
+        SDL_CopyFile(old_prev, prev);
+    }
+    FILE *f = SDL_CopyFile(log_path, log) ? fopen(log, "a") : NULL;
+    if (!f)
+        return false;
+    FILE *old = log_file;
+    log_file = f;
+    fclose(old);
+    remove(log_path);
+    remove(old_prev);
+    snprintf(log_path, sizeof log_path, "%s", log);
+    return true;
+}
+#endif
 
 static void log_line(FILE *f, const char *tag, const char *msg)
 {

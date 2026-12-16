@@ -10,7 +10,9 @@
  * version, since saved games of one build may not suit another. The config
  * says what that is (game->save_dir, game->user_files); the game
  * directory is then only read. A folder "portable" beside the program
- * takes the data folder's place.
+ * takes the data folder's place. On Android it is a folder in shared
+ * storage the player chooses (docs/android.md, Data folder), and the copy
+ * of the game with its translation stays in the app's own storage.
  *
  * A save directory that is new or empty is filled from the game's own, so
  * existing saved games and the campaign progress come along; GOG's
@@ -59,6 +61,7 @@ static SDL_EnumerationResult SDLCALL found_entry(void *data, const char *dir, co
     return SDL_ENUM_SUCCESS;    /* one is enough */
 }
 
+#ifndef __ANDROID__
 static void move_old_folder(const char *base)
 {
     char now[1024], old[1024];
@@ -84,33 +87,64 @@ static void move_old_folder(const char *base)
     }
     INFO("moved the data folder %s to %s", old, now);
 }
+#endif
+
+/* user_dir(); user_dir_set changes it on Android */
+static char user_base[1024];
 
 const char *user_dir(void)
 {
-    static char base[1024];
-    if (base[0])
-        return base;
+    if (user_base[0])
+        return user_base;
     if (opt_user_dir) {
-        snprintf(base, sizeof base, "%s/", opt_user_dir);
+        snprintf(user_base, sizeof user_base, "%s/", opt_user_dir);
     } else if (opt_headless) {
         return NULL;
     } else if (user_portable()) {
-        snprintf(base, sizeof base, "%s" PORTABLE_DIR "/", platform_base_dir());
+        snprintf(user_base, sizeof user_base, "%s" PORTABLE_DIR "/", platform_base_dir());
     } else {
+#ifdef __ANDROID__
+        /* until the launcher has the player choose, the app's storage */
+        char chosen[1000];
+        if (android_data_folder(chosen, sizeof chosen))
+            snprintf(user_base, sizeof user_base, "%s/", chosen);
+        else
+            snprintf(user_base, sizeof user_base, "%s", platform_base_dir());
+#else
         char *pref = SDL_GetPrefPath("", RT_DIR_NAME);
         if (!pref)
             return NULL;
-        snprintf(base, sizeof base, "%s", pref);
+        snprintf(user_base, sizeof user_base, "%s", pref);
         SDL_free(pref);
-        move_old_folder(base);
+        move_old_folder(user_base);
+#endif
     }
-    if (!SDL_CreateDirectory(base)) {
-        WARN("cannot create %s: %s", base, SDL_GetError());
-        base[0] = 0;
+    if (!SDL_CreateDirectory(user_base)) {
+        WARN("cannot create %s: %s", user_base, SDL_GetError());
+        user_base[0] = 0;
         return NULL;
     }
-    return base;
+    return user_base;
 }
+
+const char *user_app_dir(void)
+{
+#ifdef __ANDROID__
+    return platform_base_dir();
+#else
+    return user_dir();
+#endif
+}
+
+#ifdef __ANDROID__
+void user_dir_set(const char *dir)
+{
+    size_t n = strlen(dir);
+    while (n && dir[n - 1] == '/')
+        n--;
+    snprintf(user_base, sizeof user_base, "%.*s/", (int)n, dir);
+}
+#endif
 
 typedef struct {
     const char *to;

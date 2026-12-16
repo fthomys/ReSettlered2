@@ -8,13 +8,16 @@ const char *const launcher_de[T_COUNT] = {
     [T_OK] = "OK",
     [T_ERROR] = "Fehler",
     [T_WELCOME_TITLE] = "Willkommen",
-    [T_WELCOME_TEXT] = "Mit ReSettlered II spielen Sie Die Siedler II Gold Edition als "
-        "natives Programm, ohne DOSBox. Das Spiel ist nicht enthalten. Sie brauchen Ihre "
+    [T_WELCOME_TEXT] = "Mit ReSettlered II spielst du Die Siedler II Gold Edition als "
+        "natives Programm, ohne DOSBox. Das Spiel ist nicht enthalten. Du brauchst deine "
         "eigene Kopie: die Gold Edition 1.51 von GOG auf Deutsch, Französisch, Polnisch "
         "oder Englisch (US).",
-    [T_WELCOME_COPY] = "Wählen Sie den Ordner, in dem Die Siedler II installiert ist "
+    [T_WELCOME_COPY] = "Wähle den Ordner, in dem Die Siedler II installiert ist "
         "(mit der S2.EXE darin). Die Spieldateien werden in den Datenordner von "
         "ReSettlered II kopiert, der Ordner wird danach nicht mehr gebraucht.",
+    [T_WELCOME_COPY_APP] = "Wähle den Ordner, in dem Die Siedler II installiert ist (mit der "
+        "S2.EXE darin). Die Spieldateien werden in die App kopiert, der Ordner wird danach nicht "
+        "mehr gebraucht.",
     [T_COMFORT_PATCHES] = "Komfort-Patches einschalten",
     [T_COMFORT_HINT] = "Karte mit Tasten bewegen, mit der mittleren oder rechten "
         "Maustaste greifen, mit dem Mausrad zoomen, Spieltempo bis 4x.",
@@ -22,7 +25,7 @@ const char *const launcher_de[T_COUNT] = {
         "Spieltempo bis 4x.",
     [T_GAME_PATCHES] = "Spiel-Patches einschalten",
     [T_GAME_HINT] = "Seefahrt im freien Spiel, mit Hafenplätzen für Karten, die keine "
-        "haben, und Fehlerbehebungen der Schifffahrt. Jeden Patch können Sie später "
+        "haben, und Fehlerbehebungen der Schifffahrt. Jeden Patch kannst du später "
         "unter Patches einzeln schalten.",
     [T_CHOOSE_FOLDER] = "Spielordner wählen…",
     [T_COPY_TITLE] = "Die Spieldateien werden kopiert",
@@ -30,7 +33,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_COPY_AMOUNT] = "%d von %d MB",
     [T_DS_TITLE] = "Karten von Die Siedler DS",
     [T_DS_TEXT] = "Die Siedler DS hat über hundert Karten für das freie Spiel, die es "
-        "für den PC nie gab. Wählen Sie ein Abbild Ihres Moduls (eine .nds-Datei), um sie "
+        "für den PC nie gab. Wähle ein Abbild deines Moduls (eine .nds-Datei), um sie "
         "zu übernehmen. Die Kartenauswahl im Spiel zeigt sie dann unter „Siedler DS“. Die "
         "Musik kommt mit, unter Einstellungen, Musik. Das geht auch später unter Karten.",
     [T_DS_CHOOSE] = "Abbild wählen…",
@@ -60,7 +63,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_DS_DONE] = "%d Karten von Siedler DS übernommen.",
     [T_MAP_DONE] = "Karte übernommen als %s.",
     [T_SETTINGS_TEXT] = "Gilt ab dem nächsten Spielstart. Alle anderen Einstellungen "
-        "finden Sie im Spiel unter Optionen.",
+        "findest du im Spiel unter Optionen.",
     [T_SET_FULLSCREEN] = "Vollbild: %s",
     [T_SET_SCALING] = "Skalierung: %s",
     [T_SET_MUSIC] = "Musik: %s",
@@ -74,7 +77,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_SF_TEXT] = "ReSettlered II kann die SoundFont GeneralUser GS 2.0.3 von S. Christian "
         "Collins herunterladen (31 MB). Sie kostet nichts, und ihre Lizenz erlaubt den "
         "Einsatz in Programmen wie diesem; der Lizenztext wird mit gespeichert. Oder "
-        "wählen Sie eine eigene .sf2-Datei.",
+        "wähle eine eigene .sf2-Datei.",
     [T_SF_DOWNLOAD] = "Herunterladen",
     [T_SF_CHOOSE] = "Datei wählen…",
     [T_SF_LICENSE] = "Lizenz lesen",
@@ -86,8 +89,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_SET_FPS] = "Bildrate anzeigen: %s",
     [T_RISK_TITLE] = "Spiel-Patch einschalten?",
     [T_RISK_TEXT] = "Dieser Patch ändert, wie das Spiel abläuft. Er wirkt sofort, im "
-        "laufenden Spiel und in Spielständen, die Sie laden. Bei Spielen, die ohne ihn "
-        "begonnen wurden, kann es zu Fehlern kommen; speichern Sie vorher, wenn Ihnen ein "
+        "laufenden Spiel und in Spielständen, die du lädst. Bei Spielen, die ohne ihn "
+        "begonnen wurden, kann es zu Fehlern kommen; speichere vorher, wenn dir ein "
         "Spiel wichtig ist.",
     [T_RISK_CONFIRM] = "Einschalten",
     [T_RISK_CANCEL] = "Abbrechen",
@@ -100,8 +103,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_MUSIC_FM] = "FM",
     [T_MUSIC_GM] = "General MIDI",
     [T_MUSIC_DS] = "Siedler DS",
-    [T_PATCHES_TEXT] = "Was keinen Haken hat, bleibt wie im Original. Im Spiel finden "
-        "Sie dieselbe Liste unter Optionen, ReSettlered II.",
+    [T_PATCHES_TEXT] = "Was keinen Haken hat, bleibt wie im Original. Im Spiel findest "
+        "du dieselbe Liste unter Optionen, ReSettlered II.",
     [T_GROUP_COMFORT] = "Komfort",
     [T_GROUP_GAME] = "Spiel",
     [T_GROUP_FIX] = "Fehlerbehebungen",
@@ -139,7 +142,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_LOG_NORMAL] = "normal",
     [T_LOG_DEBUG] = "ausführlich",
     [T_LOG_TRACE] = "alles",
-    [T_TOOLS_TEXT] = "Hilfe, wenn etwas nicht funktioniert. Hängen Sie den Log an eine "
+    [T_TOOLS_TEXT] = "Hilfe, wenn etwas nicht funktioniert. Häng den Log an eine "
         "Fehlermeldung auf GitHub an.",
     [T_CHANGE_FOLDER] = "Spielordner wechseln…",
     [T_RETRANSLATE] = "Neu übersetzen",
@@ -148,8 +151,7 @@ const char *const launcher_de[T_COUNT] = {
     [T_OPEN_DATA] = "Datenordner öffnen",
     [T_OPEN_LOG] = "Log öffnen",
     [T_CHECK_OK] = "Die Spielkopie ist vollständig: %s.",
-    [T_CHECK_BAD] = "Der Spielkopie fehlt etwas. Bitte unter Werkzeuge den Spielordner neu "
-        "wählen.",
+    [T_CHECK_BAD] = "Der Spielkopie fehlt etwas. Wähle unter Werkzeuge den Spielordner neu.",
     [T_TRANSLATED] = "S2.EXE ist neu übersetzt.",
     [T_NOT_DS] = "Das ist kein Abbild von Die Siedler DS.",
     [T_NOT_MAP] = "Das ist keine Karte von Die Siedler II.",
@@ -178,8 +180,8 @@ const char *const launcher_de[T_COUNT] = {
     [T_UPDATE_CHECK_FAILED] = "GitHub war nicht erreichbar, die Suche nach Updates ist "
         "fehlgeschlagen. Einzelheiten stehen im Log.",
     [T_UPDATE_SELF_BUILT] = "Diese Kopie ist selbst gebaut und aktualisiert sich nicht. "
-        "Die neue Version holen Sie mit git pull.",
-    [T_UPDATE_BROWSER] = "Der Browser lädt die neue Version. Tippen Sie die "
+        "Die neue Version holst du mit git pull.",
+    [T_UPDATE_BROWSER] = "Der Browser lädt die neue Version. Tippe die "
         "heruntergeladene Datei an, dann installiert Android sie über diese.",
     [T_LANGUAGE_TITLE] = "Sprache",
     [T_HUD_SPEED] = "Tempo",
@@ -195,4 +197,31 @@ const char *const launcher_de[T_COUNT] = {
         "in ein natives Programm übersetzt.",
     [T_PROJECT_OPEN] = "Auf GitHub öffnen",
     [T_DISCORD] = "Discord beitreten",
+    [T_DATA_TITLE] = "Datenordner",
+    [T_DATA_TEXT] = "Spielstände, Einstellungen und Log liegen in einem Ordner, den du mit einem "
+        "Dateimanager oder per USB vom Computer öffnen kannst. Dafür fragt Android einmal nach dem "
+        "Zugriff auf alle Dateien. Die Spielkopie und ihre Übersetzung bleiben in der App.",
+    [T_DATA_MOVE] = "Was ReSettlered II bisher gespeichert hat, wird dorthin verschoben.",
+    [T_DATA_AT] = "Datenordner: %s",
+    [T_DATA_LOST] = "ReSettlered II kann nicht mehr in %s schreiben. Erlaube den Zugriff erneut "
+        "oder wähle einen anderen Ordner.",
+    [T_DATA_USE] = "Diesen Ordner nehmen",
+    [T_DATA_PICK] = "Anderer Ordner…",
+    [T_DATA_APP] = "In der App behalten…",
+    [T_DATA_APP_WARN] = "Spielstände, Einstellungen und Log bleiben dann in der App. Kein "
+        "Dateimanager und kein Computer per USB kommt an sie heran: Du kannst deine Spielstände "
+        "nicht sichern und den Log keiner Fehlermeldung anhängen. Löschst du die App-Daten oder "
+        "deinstallierst die App, ohne ihre Daten zu behalten, sind sie weg. Einen Datenordner "
+        "kannst du später unter Werkzeuge wählen.",
+    [T_DATA_APP_USE] = "In der App behalten",
+    [T_DATA_IN_APP] = "Datenordner: in der App, für Dateimanager nicht erreichbar.",
+    [T_DATA_CHANGE] = "Datenordner wechseln…",
+    [T_DATA_MOVING] = "Deine Daten werden verschoben…",
+    [T_DATA_ACCESS] = "Ohne Zugriff auf alle Dateien kann ReSettlered II nicht außerhalb der App "
+        "schreiben. Du kannst die Daten stattdessen in der App behalten.",
+    [T_DATA_OCCUPIED] = "Dieser Ordner enthält andere Dateien. Wähle einen leeren Ordner oder "
+        "einen, den ReSettlered II schon genutzt hat.",
+    [T_DATA_REMOTE] = "Wähle einen Ordner im Speicher dieses Geräts.",
+    [T_DATA_FAILED] = "Die Daten konnten nicht verschoben werden. Prüfe den freien Speicher und "
+        "den Zugriff auf den Ordner.",
 };

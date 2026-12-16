@@ -64,14 +64,53 @@ APKs only.
 The update check goes through Java's HTTPS (`fetch` in
 `ResettleredActivity`), since an app has no curl. The update button opens
 the APK in the browser; tapping the download installs it over the app. The
-app needs only the INTERNET permission.
+check needs only the INTERNET permission; the one other permission the app
+asks for is the access to all files of the [data folder](#data-folder).
+
+## Data folder
+
+Saved games, settings, the log, SoundFonts and the maps and music of Die
+Siedler DS go into a folder in shared storage that the player chooses at
+the first start, so a file manager or a computer over USB reaches them
+([what is where](../README.md#where-your-saves-logs-and-settings-are)).
+The copy of the game, its translation and what the APK brings (`game/`,
+`gen/`, `tcc/`, `maps/`) stay in internal storage: shared storage cannot
+run code, and any app with access to all files could change it there.
+
+| On the page | What happens |
+|---|---|
+| **Use this folder** | takes the folder shown, `Documents/ReSettlered2` unless one was chosen before |
+| **Other folder…** | Android's folder picker, for a folder on the device's own storage |
+| **Keep in the app…** | a warning (no file manager reaches the data, clearing the app's data deletes it), then everything stays in internal storage |
+| **Tools**, **Change data folder…** | the same page later; Tools names the folder |
+
+- Writing there with plain paths needs **All files access**
+  (`MANAGE_EXTERNAL_STORAGE`), on Android 10 the storage permission with
+  `requestLegacyExternalStorage`. The launcher opens Android's page for
+  it; kept in the app, nothing is asked.
+- A folder is taken if it is empty or holds `settings.ini` or
+  `resettlered.log` from an earlier use, so a reinstalled app finds its
+  data again.
+- Choosing moves what the old place holds into the new one: internal
+  storage at the first start (also after an update from a build without
+  the data folder), the previous folder later. `settings.ini` goes first,
+  a file the new folder has already stays and so does its old copy, and
+  copied files keep their times. The running log moves along; an emptied
+  old folder is removed.
+- `data-folder.txt` in internal storage names the folder. When it can no
+  longer be written (access withdrawn, card removed), the launcher shows
+  the page again with the folder in red, and its files stay where they
+  are.
+- What stays in internal storage is listed in `runtime/android.c`;
+  `user_app_dir()` in `runtime/userdata.c` is where the copy and the
+  translation go on every system.
 
 ## How it differs from the desktop
 
 | Area | On Android |
 |---|---|
 | Processes | An app cannot start itself: the recompiler runs on the launcher's thread, Play runs the game in the same process, and when the game ends the app ends. `settings_load` keeps each key once, since the game reads `settings.ini` a second time in that process. |
-| Files | `tcc/` and `maps/` come as APK assets; `runtime/android.c` copies them into internal storage when the APK changes. The data folder is in internal storage too. |
+| Files | `tcc/` and `maps/` come as APK assets; `runtime/android.c` copies them into internal storage when the APK changes. The [data folder](#data-folder) is in shared storage. |
 | Game folder | SDL has no folder dialog here. `pickGameFolder` opens the system's picker, copies the tree into the app's cache and hands that to the usual install. The picker refuses the top of the storage and `Download` itself. `.nds` and map files arrive as `content://` addresses, which the launcher copies into `import/` first. |
 | Compiler | `libclang.so` and `liblld.so` run from `nativeLibraryDir` through `fork` and `execve` (SDL has no process support on Android), with `$ORIGIN` runpaths and unversioned library names. lld links with `-flavor gnu -shared -Bsymbolic -z max-page-size=16384` against `libmain.so`, and `game.so` is made read-only before `dlopen`. |
 | x87 registers | `double`: Android's `long double` has 128 bits in software and TinyCC's x86-64 one 80. `long double` literals are cast to `fpreg`, so clang on arm64 calls no software-float helpers. |
@@ -101,7 +140,9 @@ adb shell run-as $P cp -r /data/local/tmp/s2game files/import
 adb shell am start -n $P/.ResettleredActivity --esa args --install,/data/user/0/$P/files/import
 adb shell run-as $P rm -r files/import
 adb shell am start -n $P/.ResettleredActivity          # the launcher
-adb shell run-as $P cat files/resettlered.log
+adb shell cat /sdcard/Documents/ReSettlered2/resettlered.log
+adb shell run-as $P cat files/resettlered.log          # before the data folder is chosen
+adb shell appops set --uid $P MANAGE_EXTERNAL_STORAGE default   # withdraw the access (allow grants it)
 ```
 
 For the picker, `adb push orig /sdcard/Download/S2GOLD` puts the game where

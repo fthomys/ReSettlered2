@@ -25,6 +25,10 @@
 #include <stdlib.h>
 #include <time.h>
 #include <string.h>
+#ifdef __ANDROID__
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #include <SDL3/SDL.h>
 
@@ -39,6 +43,9 @@
 #include "update.h"
 
 typedef enum {
+#ifdef __ANDROID__
+    PAGE_DATA,                  /* where saves, settings and the log go */
+#endif
     PAGE_WELCOME,               /* first start: no copy of the game yet */
     PAGE_COPY,
     PAGE_DS,                    /* first start: the optional Siedler DS image */
@@ -58,6 +65,7 @@ static bool comfort_ticked = true, game_ticked = false;
 static bool update_asked;        /* Check for updates was pressed: say what came of it */
 static char config[256];        /* the copy's version, as the name of its config */
 static char data_dir[1100], game_path[1200], gen_path[1200], ds_path[1200];
+static char app_dir[1100];      /* user_app_dir(): the copy, its translation, downloads */
 static int ds_count, own_count;
 static int saved_argc;
 static char **saved_argv;
@@ -432,8 +440,8 @@ void file_name(const char *path, char *name, size_t namesz)
 
 #ifdef __ANDROID__
 /* fopen cannot open a content:// URI; SDL can, through the
- * ContentResolver. The file is copied into the data folder under its own
- * name, since map_import makes the DOS name from it. */
+ * ContentResolver. The file is copied into import/ beside the game's copy
+ * under its own name, since map_import makes the DOS name from it. */
 static const char *local_copy(const char *uri, char *out, size_t outsz, char *err, size_t errsz)
 {
     if (strncmp(uri, "content://", 10))
@@ -442,9 +450,9 @@ static const char *local_copy(const char *uri, char *out, size_t outsz, char *er
     file_name(uri, name, sizeof name);
     if (!*name)
         snprintf(name, sizeof name, "import.bin");
-    snprintf(out, outsz, "%simport", data_dir);
+    snprintf(out, outsz, "%simport", app_dir);
     SDL_CreateDirectory(out);
-    snprintf(out, outsz, "%simport/%s", data_dir, name);
+    snprintf(out, outsz, "%simport/%s", app_dir, name);
     SDL_IOStream *in = SDL_IOFromFile(uri, "rb");
     SDL_IOStream *to = in ? SDL_IOFromFile(out, "wb") : NULL;
     bool ok = in && to;
@@ -790,6 +798,205 @@ static void poll_dialog(void)
     start_job(dialog.job, dialog.path);
 }
 
+#ifdef __ANDROID__
+/* ---- the data folder (docs/android.md, Data folder) ----
+ * Asked for before anything else while none was chosen, and from Tools.
+ * Android's picker and access page answer on Java's thread, under
+ * dialog.lock. */
+enum { WAIT_NONE, WAIT_PICK, WAIT_ACCESS };
+static struct {
+    bool ready;                 /* the launcher has started with its data folder */
+    bool lost;                  /* the chosen folder can no longer be written */
+    bool to_move;               /* the page says that the data moves along */
+    bool confirm_app;           /* the warning before the data stays in the app */
+    char folder[1000];          /* what the page offers */
+    char source[1000], target[1000];
+    int waiting;
+    bool answered, granted;
+    char picked[1000], pick_error[256];
+    SDL_Thread *thread;
+    Progress progress;          /* in files */
+    SDL_AtomicInt finished;
+    bool ok;
+    char err[512];
+} data_folder;
+
+static void launcher_ready(void);
+
+void android_data_picked(const char *path, const char *error)
+{
+    SDL_LockMutex(dialog.lock);
+    snprintf(data_folder.picked, sizeof data_folder.picked, "%s", path ? path : "");
+    snprintf(data_folder.pick_error, sizeof data_folder.pick_error, "%s", error ? error : "");
+    data_folder.answered = true;
+    SDL_UnlockMutex(dialog.lock);
+}
+
+void android_access_done(bool granted)
+{
+    SDL_LockMutex(dialog.lock);
+    data_folder.granted = granted;
+    data_folder.answered = true;
+    SDL_UnlockMutex(dialog.lock);
+}
+
+static void wait_for(int what)
+{
+    SDL_LockMutex(dialog.lock);
+    data_folder.waiting = what;
+    data_folder.answered = false;
+    SDL_UnlockMutex(dialog.lock);
+}
+
+static int SDLCALL data_worker(void *arg)
+{
+    (void)arg;
+    data_folder.ok = android_move_data(data_folder.source, data_folder.target, &data_folder.progress,
+                                       data_folder.err, sizeof data_folder.err);
+    SDL_SetAtomicInt(&data_folder.finished, 1);
+    return 0;
+}
+
+static bool same_dir(const char *a, const char *b)
+{
+    struct stat sa, sb;
+    return !stat(a, &sa) && !stat(b, &sb) && sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
+}
+
+static bool in_app(const char *dir)
+{
+    return same_dir(dir, SDL_GetAndroidInternalStoragePath());
+}
+
+/* a folder as the player reads it, without the slash at its end */
+static void folder_name(char *out, size_t n, const char *dir)
+{
+    size_t k = strlen(dir);
+    while (k > 1 && dir[k - 1] == '/')
+        k--;
+    snprintf(out, n, "%.*s", (int)k, dir);
+}
+
+static void open_data_page(void)
+{
+    char chosen[1000];
+    bool usable = android_data_folder(chosen, sizeof chosen);
+    /* a --user-dir of a test counts as chosen */
+    data_folder.ready = !in_app(data_dir) || (usable && same_dir(chosen, data_dir));
+    data_folder.lost = !usable && chosen[0];
+    data_folder.confirm_app = false;
+    if (chosen[0] && !in_app(chosen))
+        snprintf(data_folder.folder, sizeof data_folder.folder, "%s", chosen);
+    else
+        android_default_data_folder(data_folder.folder, sizeof data_folder.folder);
+    data_folder.to_move = !same_dir(data_folder.folder, data_dir) && android_holds_data(data_dir);
+    status[0] = 0;
+    page = PAGE_DATA;
+}
+
+static void data_moved(void)
+{
+    char old[1000], now[1000];
+    folder_name(old, sizeof old, data_dir);
+    snprintf(now, sizeof now, "%s", data_folder.target);
+    user_dir_set(now);
+    snprintf(data_dir, sizeof data_dir, "%s", user_dir());
+    snprintf(ds_path, sizeof ds_path, "%sdsmaps", data_dir);
+    if (!rt_log_move(data_dir))
+        WARN("launcher: the log stays in %s", old);
+    if (!android_keep_data_folder(now))
+        WARN("launcher: cannot remember the data folder %s", now);
+    /* an old folder in shared storage goes once nothing is left in it */
+    if (!in_app(old) && !same_dir(old, now))
+        rmdir(old);
+    settings_load();
+    language_load();
+    if (data_folder.ready) {
+        INFO("launcher: data folder %s", now);
+        page = PAGE_TOOLS;
+        return;
+    }
+    data_folder.ready = true;
+    launcher_ready();
+}
+
+static void start_move(const char *path)
+{
+    snprintf(data_folder.target, sizeof data_folder.target, "%s", path);
+    if (same_dir(path, data_dir)) {
+        data_moved();
+        return;
+    }
+    folder_name(data_folder.source, sizeof data_folder.source, data_dir);
+    SDL_SetAtomicInt(&data_folder.progress.done, 0);
+    SDL_SetAtomicInt(&data_folder.progress.total, 0);
+    SDL_SetAtomicInt(&data_folder.finished, 0);
+    data_folder.thread = SDL_CreateThread(data_worker, "data folder", NULL);
+    if (!data_folder.thread)
+        show_error(tr(T_DATA_FAILED), SDL_GetError());
+}
+
+/* path becomes the data folder once Android allows writing there */
+static void use_data_folder(const char *path)
+{
+    snprintf(data_folder.target, sizeof data_folder.target, "%s", path);
+    if (!android_data_access()) {
+        wait_for(WAIT_ACCESS);
+        android_ask_access();
+        return;
+    }
+    if (!SDL_CreateDirectory(path)) {
+        show_error(tr(T_DATA_FAILED), SDL_GetError());
+        return;
+    }
+    if (!same_dir(path, data_dir) && !android_folder_free(path)) {
+        show_error(tr(T_DATA_OCCUPIED), path);
+        return;
+    }
+    start_move(path);
+}
+
+static void poll_data(void)
+{
+    /* the access page can come back without an answer; the permission tells */
+    bool allowed = data_folder.waiting == WAIT_ACCESS && android_data_access();
+    SDL_LockMutex(dialog.lock);
+    if (allowed && !data_folder.answered)
+        data_folder.answered = data_folder.granted = true;
+    int waited = data_folder.answered ? data_folder.waiting : WAIT_NONE;
+    if (waited)
+        data_folder.waiting = WAIT_NONE;
+    bool granted = data_folder.granted;
+    char picked[1000], error[256];
+    snprintf(picked, sizeof picked, "%s", data_folder.picked);
+    snprintf(error, sizeof error, "%s", data_folder.pick_error);
+    SDL_UnlockMutex(dialog.lock);
+    if (waited == WAIT_PICK && error[0]) {
+        show_error(tr(T_DATA_REMOTE), strcmp(error, "remote") ? error : NULL);
+    } else if (waited == WAIT_PICK && picked[0]) {
+        snprintf(data_folder.folder, sizeof data_folder.folder, "%s", picked);
+        data_folder.lost = false;
+        use_data_folder(picked);
+    }
+    if (waited == WAIT_ACCESS) {
+        char target[1000];
+        snprintf(target, sizeof target, "%s", data_folder.target);
+        if (granted)
+            use_data_folder(target);
+        else
+            show_error(tr(T_DATA_ACCESS), NULL);
+    }
+    if (data_folder.thread && SDL_GetAtomicInt(&data_folder.finished)) {
+        SDL_WaitThread(data_folder.thread, NULL);
+        data_folder.thread = NULL;
+        if (data_folder.ok)
+            data_moved();
+        else
+            show_error(tr(T_DATA_FAILED), data_folder.err);
+    }
+}
+#endif
+
 /* ---- the game ---- */
 
 static struct {
@@ -999,6 +1206,10 @@ static void poll_update(bool *quit)
 
 static bool busy(void)
 {
+#ifdef __ANDROID__
+    if (data_folder.thread || data_folder.waiting)
+        return true;
+#endif
     return work.thread || dialog.open;
 }
 
@@ -1202,11 +1413,20 @@ static const char *comfort_hint(void)
 #endif
 }
 
+static const char *welcome_copy(void)
+{
+#ifdef __ANDROID__
+    return tr(T_WELCOME_COPY_APP);
+#else
+    return tr(T_WELCOME_COPY);
+#endif
+}
+
 /* the heights the welcome page's two blocks take at width w */
 static float welcome_text_height(UiFont f, float w)
 {
     return 12 + ui_paragraph_height(f, w, tr(T_WELCOME_TEXT)) + 18 +
-           ui_paragraph_height(f, w, tr(T_WELCOME_COPY));
+           ui_paragraph_height(f, w, welcome_copy());
 }
 
 static float welcome_ticks_height(float w)
@@ -1252,7 +1472,7 @@ static void page_welcome(bool *quit)
     }
     float y = top;
     y += 12 + ui_paragraph(font, tx, y, tw, UI_TEXT, tr(T_WELCOME_TEXT));
-    y += 18 + ui_paragraph(font, tx, y, tw, UI_TEXT, tr(T_WELCOME_COPY));
+    y += 18 + ui_paragraph(font, tx, y, tw, UI_TEXT, welcome_copy());
     if (L.phone)
         y = top;
     ui_checkbox(cx, y, cw, tr(T_COMFORT_PATCHES), &comfort_ticked);
@@ -1306,6 +1526,73 @@ static void page_ds(void)
          ui_key(SDLK_RETURN)) && !b)
         open_dialog(JOB_DS);
 }
+
+#ifdef __ANDROID__
+/* Where saves, settings and the log go, before the first start's welcome
+ * and from Tools; with the warning in its place before the data stays in
+ * the app. Two rows of buttons on a phone's three columns. */
+static void page_data(bool *quit)
+{
+    header();
+    float top = ui_frame(L.win_x, L.win_y, L.win_w, L.win_h, tr(T_DATA_TITLE));
+    float bw = L.phone ? (IN_W - 2 * 16) / 3 : 200, row = BTN_Y - L.btn - 10;
+    bool confirm = data_folder.confirm_app, moving = data_folder.thread != NULL;
+    char text[1600], folder[1300] = "";
+    if (confirm) {
+        snprintf(text, sizeof text, "%s", tr(T_DATA_APP_WARN));
+    } else {
+        snprintf(text, sizeof text, "%s%s%s", tr(T_DATA_TEXT), data_folder.to_move ? " " : "",
+                 data_folder.to_move ? tr(T_DATA_MOVE) : "");
+        snprintf(folder, sizeof folder, tr(data_folder.lost ? T_DATA_LOST : T_DATA_AT), data_folder.folder);
+    }
+    /* the small font when the body font would reach the buttons */
+    UiFont font = FONT_BODY;
+    for (int f = 0; f < 2; f++) {
+        font = f ? FONT_SMALL : FONT_BODY;
+        float h = ui_paragraph_height(font, IN_W, text) + 14 +
+                  (folder[0] ? ui_paragraph_height(font, IN_W, folder) + 14 : 0) + (moving ? 44 : 0);
+        if (top + h <= (confirm ? BTN_Y : row) - 10)
+            break;
+    }
+    float y = top;
+    y += 14 + ui_paragraph(font, IN_X, y, IN_W, UI_TEXT, text);
+    if (folder[0])
+        y += 14 + ui_paragraph(font, IN_X, y, IN_W, data_folder.lost ? UI_ERROR : UI_GOLD, folder);
+    if (moving) {
+        int done = SDL_GetAtomicInt(&data_folder.progress.done), total = SDL_GetAtomicInt(&data_folder.progress.total);
+        ui_text(FONT_SMALL, IN_X, y, UI_MUTED, tr(T_DATA_MOVING));
+        ui_progress(IN_X, y + 24, IN_W, 16, total > 0 ? (float)done / total : -1);
+    }
+    bool b = busy();
+    if (confirm) {
+        if ((ui_button(IN_X, BTN_Y, bw, L.btn, tr(T_BACK), BUTTON_RED) || ui_key(SDLK_ESCAPE)) && !b)
+            data_folder.confirm_app = false;
+        if ((ui_button(IN_X + IN_W - bw, BTN_Y, bw, L.btn, tr(T_DATA_APP_USE), BUTTON_GREEN) ||
+             ui_key(SDLK_RETURN)) && !b)
+            start_move(SDL_GetAndroidInternalStoragePath());
+        return;
+    }
+    /* kept in the app already, the page offers only folders outside it */
+    if (!(data_folder.ready && in_app(data_dir)) &&
+        ui_button(IN_X, row, bw, L.btn, tr(T_DATA_APP), BUTTON_GREEN) && !b)
+        data_folder.confirm_app = true;
+    if (ui_button(IN_X + IN_W - bw, row, bw, L.btn, tr(T_DATA_PICK), BUTTON_GREEN) && !b) {
+        wait_for(WAIT_PICK);
+        android_pick_data();
+    }
+    if ((ui_button(IN_X, BTN_Y, bw, L.btn, tr(data_folder.ready ? T_BACK : T_QUIT), BUTTON_RED) ||
+         ui_key(SDLK_ESCAPE)) && !b) {
+        if (data_folder.ready)
+            page = PAGE_TOOLS;
+        else
+            *quit = true;
+    }
+    if (!data_folder.ready && L.phone)
+        language_button(IN_X + bw + 16, BTN_Y, bw, L.btn);
+    if ((ui_button(IN_X + IN_W - bw, BTN_Y, bw, L.btn, tr(T_DATA_USE), BUTTON_GREEN) || ui_key(SDLK_RETURN)) && !b)
+        use_data_folder(data_folder.folder);
+}
+#endif
 
 /* a window over the main menu's picture while something runs */
 static float busy_window(Text title, const char *text)
@@ -1623,7 +1910,7 @@ static void page_settings(void)
         ch = ch == UPDATE_STABLE ? UPDATE_NIGHTLY : ch == UPDATE_NIGHTLY ? UPDATE_OFF : UPDATE_STABLE;
         settings_set(SET_UPDATES, ch);
         if (update_possible())
-            update_check(ch, data_dir);
+            update_check(ch, app_dir);
     }
     bool getting = work.thread && work.job == JOB_SOUNDFONT_GET;
     if (getting) {
@@ -1732,7 +2019,21 @@ static void check_copy(void)
 
 static void page_tools(void)
 {
+#ifdef __ANDROID__
+    /* no file manager opens a folder here, so the page names it */
+    char text[1600], at[1300], dir[1000];
+    folder_name(dir, sizeof dir, data_dir);
+    if (in_app(dir))
+        snprintf(at, sizeof at, "%s", tr(T_DATA_IN_APP));
+    else
+        snprintf(at, sizeof at, tr(T_DATA_AT), dir);
+    snprintf(text, sizeof text, "%s %s", tr(T_TOOLS_TEXT), at);
+    sub_page(T_TOOLS, text);
+    if (sub_button(tr(T_DATA_CHANGE)))
+        open_data_page();
+#else
     sub_page(T_TOOLS, tr(T_TOOLS_TEXT));
+#endif
     if (sub_button(tr(T_CHANGE_FOLDER)))
         open_dialog(JOB_INSTALL);
     if (sub_button(tr(T_RETRANSLATE)))
@@ -1753,7 +2054,7 @@ static void page_tools(void)
     if (sub_button(tr(T_CHECK_UPDATES))) {
         if (update_possible()) {
             int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
-            update_check(ch == UPDATE_OFF ? UPDATE_STABLE : ch, data_dir);
+            update_check(ch == UPDATE_OFF ? UPDATE_STABLE : ch, app_dir);
             update_asked = true;
             status[0] = 0;
         } else {
@@ -1802,40 +2103,56 @@ static void draw_modal(void)
         modal.open = false;
 }
 
-int launcher_run(int argc, char **argv)
+/* the start once the data folder is settled; on Android after its page */
+static void launcher_ready(void)
 {
-    saved_argc = argc;
-    saved_argv = argv;
-    const char *data = user_dir();
-    if (!data)
-        fatal("ReSettlered II has no data folder: give --user-dir DIR");
-    snprintf(data_dir, sizeof data_dir, "%s", data);
-    snprintf(game_path, sizeof game_path, "%s", module_installed_dir());
-    snprintf(gen_path, sizeof gen_path, "%sgen", data);
-    snprintf(ds_path, sizeof ds_path, "%sdsmaps", data);
-    settings_load();
-    language_load();
     check_downgrade();
-    dialog.lock = SDL_CreateMutex();
-    if (!ui_open("ReSettlered II"))
-        fatal("cannot open the launcher window: %s", SDL_GetError());
     first_start = !module_installed(config, sizeof config);
     page = first_start ? PAGE_WELCOME : PAGE_MAIN;
     if (!first_start) {
         load_pictures();
         count_maps();
     }
-    INFO("launcher: data folder %s, %s", data, first_start ? "no game yet" : config);
+    INFO("launcher: data folder %s, %s", data_dir, first_start ? "no game yet" : config);
+    if (update_possible() && (!opt_script || SDL_getenv("S2R_UPDATE_URL")))
+        update_check(settings_get(SET_UPDATES, UPDATE_DEFAULT), app_dir);
+}
+
+int launcher_run(int argc, char **argv)
+{
+    saved_argc = argc;
+    saved_argv = argv;
+    const char *dir = user_dir();
+    if (!dir)
+        fatal("ReSettlered II has no data folder: give --user-dir DIR");
+    snprintf(data_dir, sizeof data_dir, "%s", dir);
+    snprintf(app_dir, sizeof app_dir, "%s", user_app_dir());
+    snprintf(game_path, sizeof game_path, "%s", module_installed_dir());
+    snprintf(gen_path, sizeof gen_path, "%sgen", app_dir);
+    snprintf(ds_path, sizeof ds_path, "%sdsmaps", data_dir);
+    settings_load();
+    language_load();
+    dialog.lock = SDL_CreateMutex();
+    if (!ui_open("ReSettlered II"))
+        fatal("cannot open the launcher window: %s", SDL_GetError());
     if (opt_script)
         load_script(opt_script);
-    if (update_possible() && (!opt_script || SDL_getenv("S2R_UPDATE_URL")))
-        update_check(settings_get(SET_UPDATES, UPDATE_DEFAULT), data_dir);
+#ifdef __ANDROID__
+    open_data_page();
+    if (!data_folder.ready)
+        INFO("launcher: no data folder chosen yet, the data is in %s", data_dir);
+    else
+#endif
+        launcher_ready();
 
     bool quit = false, again = false;
     while (!quit && !play_here) {
         UpdateState us = update_state();
         bool moving = work.thread || page == PAGE_COPY || page == PAGE_TRANSLATE || opt_script ||
                       us == UPD_CHECKING || us == UPD_DOWNLOADING || us == UPD_INSTALLING;
+#ifdef __ANDROID__
+        moving = moving || data_folder.thread || data_folder.waiting;
+#endif
         SDL_Event e;
         if (SDL_WaitEventTimeout(&e, child.proc ? 100 : again ? 0 : moving ? 16 : 500)) {
             do {
@@ -1847,6 +2164,9 @@ int launcher_run(int argc, char **argv)
         if (opt_script && !run_script())
             quit = true;
         poll_dialog();
+#ifdef __ANDROID__
+        poll_data();
+#endif
         poll_work();
         poll_game();
         poll_update(&quit);
@@ -1858,6 +2178,9 @@ int launcher_run(int argc, char **argv)
             set_backdrop(NULL);
         ui_block(modal.open || language_open || soundfont_open || projects_open);
         switch (page) {
+#ifdef __ANDROID__
+        case PAGE_DATA: page_data(&quit); break;
+#endif
         case PAGE_WELCOME: page_welcome(&quit); break;
         case PAGE_COPY: page_copy(); break;
         case PAGE_DS: page_ds(); break;

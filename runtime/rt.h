@@ -124,6 +124,10 @@ void mem_commit(uint32_t base, uint32_t size);
 void rt_exit(int code);
 /* resettlered.log in the data folder, "" when there is none */
 const char *rt_log_path(void);
+#ifdef __ANDROID__
+/* the data folder moved to dir (ending in a slash): the log goes on there */
+bool rt_log_move(const char *dir);
+#endif
 extern const char *game_dir;
 extern bool opt_sound;
 extern bool opt_headless;
@@ -223,10 +227,22 @@ extern bool opt_launched;
 #define RT_DIR_NAME "ReSettlered2"
 
 /* runtime/userdata.c: the player's data folder for ReSettlered II, ending in
- * a slash (--user-dir, portable/ beside the program, or SDL's pref path);
+ * a slash (--user-dir, portable/ beside the program, SDL's pref path, or on
+ * Android the folder the player chose and the app's storage until then);
  * NULL when headless without --user-dir, so tests do not touch it */
 extern const char *opt_user_dir;
 const char *user_dir(void);
+/* Where the copy of the game and its translation go, ending in a slash:
+ * the data folder, but on Android the app's own storage, since shared
+ * storage cannot run code and any app with file access could change it */
+const char *user_app_dir(void);
+#ifdef __ANDROID__
+/* the launcher moved the data folder to dir */
+void user_dir_set(const char *dir);
+/* runtime/android.c: the folder the player chose, without the slash, and
+ * whether it can be written; dir is empty when none was chosen */
+bool android_data_folder(char *dir, size_t n);
+#endif
 /* the data folder is portable/ beside the program */
 bool user_portable(void);
 /* Mounts what the game writes (config "user_data") into the data folder,

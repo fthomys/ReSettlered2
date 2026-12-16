@@ -1,12 +1,17 @@
 package io.github.fthomys.resettlered;
 
+import android.Manifest;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
+import android.provider.Settings;
 import android.util.Log;
 
 import java.io.File;
@@ -19,15 +24,16 @@ import java.net.URL;
 import org.libsdl.app.SDLActivity;
 
 /* SDL runs the launcher window and the game. This class hands over a
- * command line, which an app does not have, and picks the game folder,
- * which SDL's dialogs cannot do on Android, and fetches the update check's
- * answer from GitHub. Test runs of a debug build pass a command line:
+ * command line, which an app does not have, picks the game folder and the
+ * data folder, which SDL's dialogs cannot do on Android, asks for access
+ * to the data folder, and fetches the update check's answer from GitHub. Test runs of a debug build pass a command line:
  *   adb shell am start -n io.github.fthomys.resettlered/.ResettleredActivity \
  *       --esa args --install,/data/user/0/io.github.fthomys.resettlered/files/import
  */
 public class ResettleredActivity extends SDLActivity {
     private static final String TAG = "ReSettlered";
-    private static final int PICK_GAME = 0x5232;
+    private static final int PICK_GAME = 0x5232, PICK_DATA = 0x5233, ACCESS = 0x5234;
+    private static final String STORAGE = "com.android.externalstorage.documents";
 
     /* The activity is exported, so any app can start it with extras;
      * options such as --user-dir, --script or --gen would let it write
@@ -53,8 +59,100 @@ public class ResettleredActivity extends SDLActivity {
             new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_GAME));
     }
 
+    /* runtime/android.c: the answers for the data folder (docs/android.md,
+     * Data folder). dataPicked gets the folder's path, or an error, or
+     * neither when the player cancelled. */
+    private static native void dataPicked(String path, String error);
+    private static native void accessDone(boolean granted);
+
+    /* The data folder lies in shared storage, where a file manager or a
+     * computer over USB reaches it. The native code writes there with
+     * plain paths, which only access to all files allows; Android 10 has
+     * the storage permission with requestLegacyExternalStorage instead. */
+    public static boolean hasAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+            return Environment.isExternalStorageManager();
+        return mSingleton.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static void askAccess() {
+        final SDLActivity a = mSingleton;
+        a.runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+                a.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, ACCESS);
+                return;
+            }
+            try {
+                a.startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                    Uri.parse("package:" + a.getPackageName())), ACCESS);
+            } catch (Exception e) {
+                // a system without the page for one app has the list of all
+                try {
+                    a.startActivityForResult(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION), ACCESS);
+                } catch (Exception f) {
+                    accessDone(false);
+                }
+            }
+        });
+    }
+
+    public static String defaultDataFolder() {
+        return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
+            "ReSettlered2").getPath();
+    }
+
+    public static void pickDataFolder() {
+        final SDLActivity a = mSingleton;
+        a.runOnUiThread(() -> {
+            try {
+                a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).putExtra(
+                    DocumentsContract.EXTRA_INITIAL_URI,
+                    DocumentsContract.buildDocumentUri(STORAGE, "primary:" + Environment.DIRECTORY_DOCUMENTS)),
+                    PICK_DATA);
+            } catch (Exception e) {
+                dataPicked(null, e.toString());
+            }
+        });
+    }
+
+    /* The picker answers with a document tree. On the device's own volumes
+     * its id is the volume and the path below it; any other provider (a
+     * cloud drive, Downloads' own) has no path, and null comes back. */
+    private static String treePath(Uri tree) {
+        if (!STORAGE.equals(tree.getAuthority()))
+            return null;
+        String id = DocumentsContract.getTreeDocumentId(tree);
+        int colon = id.indexOf(':');
+        if (colon < 0)
+            return null;
+        String volume = id.substring(0, colon), path = id.substring(colon + 1);
+        File base = volume.equals("primary") ? Environment.getExternalStorageDirectory()
+            : volume.equals("home") ? Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+            : new File("/storage", volume);
+        return path.isEmpty() ? base.getPath() : new File(base, path).getPath();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        if (requestCode == ACCESS)
+            accessDone(hasAccess());
+        else
+            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == ACCESS) {
+            accessDone(hasAccess());
+            return;
+        }
+        if (requestCode == PICK_DATA) {
+            Uri tree = resultCode == RESULT_OK && data != null ? data.getData() : null;
+            String path = tree != null ? treePath(tree) : null;
+            dataPicked(path, tree != null && path == null ? "remote" : null);
+            return;
+        }
         if (requestCode != PICK_GAME) {
             super.onActivityResult(requestCode, resultCode, data);
             return;

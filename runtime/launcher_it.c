@@ -14,6 +14,9 @@ const char *const launcher_it[T_COUNT] = {
     [T_WELCOME_COPY] = "Scelga la cartella in cui è installato The Settlers II (quella "
         "con S2.EXE). I file del gioco vengono copiati nella cartella dati di "
         "ReSettlered II, quindi la cartella non serve più dopo.",
+    [T_WELCOME_COPY_APP] = "Scelga la cartella in cui è installato The Settlers II (quella "
+        "con S2.EXE). I file del gioco vengono copiati nell'app, quindi la cartella non serve "
+        "più dopo.",
     [T_COMFORT_PATCHES] = "Attiva le patch di comodità",
     [T_COMFORT_HINT] = "Spostare la mappa con i tasti, afferrarla con il tasto centrale o "
         "destro, ingrandire con la rotella, velocità di gioco fino a 4x.",
@@ -196,4 +199,31 @@ const char *const launcher_it[T_COUNT] = {
         "nativo come ReSettlered II.",
     [T_PROJECT_OPEN] = "Apri su GitHub",
     [T_DISCORD] = "Unisciti al Discord",
+    [T_DATA_TITLE] = "Cartella dati",
+    [T_DATA_TEXT] = "Salvataggi, impostazioni e log stanno in una cartella che può aprire con un "
+        "gestore di file o da un computer via USB. Per questo Android chiede una volta l'accesso a "
+        "tutti i file. La copia del gioco e la sua traduzione restano nell'app.",
+    [T_DATA_MOVE] = "Quello che ReSettlered II ha salvato finora viene spostato lì.",
+    [T_DATA_AT] = "Cartella dati: %s",
+    [T_DATA_LOST] = "ReSettlered II non può più scrivere in %s. Consenta di nuovo l'accesso o "
+        "scelga un'altra cartella.",
+    [T_DATA_USE] = "Usa questa cartella",
+    [T_DATA_PICK] = "Altra cartella…",
+    [T_DATA_APP] = "Tieni nell'app…",
+    [T_DATA_APP_WARN] = "Salvataggi, impostazioni e log restano allora nell'app. Nessun gestore "
+        "di file e nessun computer via USB può aprirli: non potrà fare copie dei salvataggi né "
+        "allegare il log a una segnalazione. Cancellare i dati dell'app, o disinstallarla senza "
+        "tenerne i dati, li elimina. Può comunque scegliere una cartella dati più tardi in "
+        "Strumenti.",
+    [T_DATA_APP_USE] = "Tieni nell'app",
+    [T_DATA_IN_APP] = "Cartella dati: nell'app, fuori dalla portata dei gestori di file.",
+    [T_DATA_CHANGE] = "Cambia cartella dati…",
+    [T_DATA_MOVING] = "Spostamento dei dati…",
+    [T_DATA_ACCESS] = "Senza l'accesso a tutti i file ReSettlered II non può scrivere fuori "
+        "dall'app. Può invece tenere i dati nell'app.",
+    [T_DATA_OCCUPIED] = "Questa cartella contiene altri file. Scelga una cartella vuota o una già "
+        "usata da ReSettlered II.",
+    [T_DATA_REMOTE] = "Scelga una cartella nella memoria di questo dispositivo.",
+    [T_DATA_FAILED] = "Non è stato possibile spostare i dati. Controlli lo spazio libero e "
+        "l'accesso alla cartella.",
 };

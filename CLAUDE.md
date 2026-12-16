@@ -122,8 +122,11 @@ on the Mac.
 
 Android (`docs/android.md`): `tools/android.sh [abis]` builds the APK
 under `build/android/` (never committed); the emulator is the AVD
-`Pixel_9_Pro` (`emulator-5554`), adb from MSYS needs `MSYS_NO_PATHCONV=1`,
-and the owner's phone runs only what they asked to install.
+`Pixel_9_Pro` (`emulator-5554`), on Linux `Medium_Phone_API_37.0`, started
+with its window (without one it crashes) and with Android Studio's `jbr`
+from JetBrains Toolbox as `JAVA_HOME`. adb from MSYS needs
+`MSYS_NO_PATHCONV=1`, and the owner's phone runs only what they asked to
+install.
 
 The game directories used for testing, all ignored by git:
 

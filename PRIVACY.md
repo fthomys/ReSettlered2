@@ -29,3 +29,9 @@ Discord status.
 Saved games, settings and logs stay in the data folder on your computer
 ([where](README.md#where-your-saves-logs-and-settings-are)). Nothing
 uploads them. A bug report carries only what you attach to it yourself.
+
+On Android the app asks for access to all files so it can write them into
+the [data folder](docs/android.md#data-folder) you choose; it reads and
+writes nowhere else in shared storage. Kept in the app, the data needs no
+such access. The system picker grants access only to the game folder or
+file you select, and Android's cloud backup is off.

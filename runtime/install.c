@@ -40,7 +40,7 @@ typedef struct {
 const char *module_installed_dir(void)
 {
     static char dir[1100];
-    const char *data = user_dir();
+    const char *data = user_app_dir();
     if (!data)
         return NULL;
     snprintf(dir, sizeof dir, "%sgame", data);

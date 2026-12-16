@@ -34,10 +34,10 @@ those of the libraries in it are in the folder "licenses".
 Deutsch
 -------
 
-Mit ReSettlered II spielen Sie Die Siedler II Gold Edition 1.51 (deutsch,
+Mit ReSettlered II spielst du Die Siedler II Gold Edition 1.51 (deutsch,
 englisch oder GOG) als natives Programm, ohne DOSBox. Das Spiel ist nicht
 enthalten. Beim ersten Start fragt ReSettlered II nach dem Ordner, in dem
-Ihre Kopie installiert ist, kopiert die Spieldateien in seinen Datenordner
+deine Kopie installiert ist, kopiert die Spieldateien in seinen Datenordner
 und übersetzt dort S2.EXE.
 
 Starten
@@ -53,9 +53,9 @@ Starten
 
 Datenordner: Spielstände, Einstellungen, die Kopie des Spiels,
 resettlered.log; die Pfade stehen oben. Soll alles beim Programm bleiben
-(Windows-Zip, Linux-.tar.gz), legen Sie dort einen Ordner "portable" an. Um
-Ihre Spielstände mitzunehmen, kopieren Sie den Inhalt des Datenordners
+(Windows-Zip, Linux-.tar.gz), leg dort einen Ordner "portable" an. Um
+deine Spielstände mitzunehmen, kopiere den Inhalt des Datenordners
 hinein.
 
-Probleme bitte unter https://github.com/fthomys/ReSettlered2/issues melden,
+Probleme meldest du unter https://github.com/fthomys/ReSettlered2/issues,
 mit resettlered.log im Anhang.

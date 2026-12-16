@@ -161,9 +161,12 @@ not update itself.
 
 ### Android (early test)
 1. Install `ReSettlered2-<version>-android-arm64.apk`.
-2. Copy your game folder onto the phone, into a folder of its own such as
+2. Choose the [data folder](docs/android.md#data-folder) for your saved
+   games, settings and log. **Use this folder** takes
+   `Documents/ReSettlered2`; Android then asks once for access to all files.
+3. Copy your game folder onto the phone, into a folder of its own such as
    `Download/S2GOLD`.
-3. Choose that folder in the app, then press **Play**.
+4. Choose that folder in the app, then press **Play**.
 
 ### Maps and music of Die Siedler DS
 In the launcher, open **Maps**, then **Maps from Settlers DS…**, and
@@ -195,7 +198,7 @@ folder is only read.
 | Windows | `%APPDATA%\ReSettlered2\` |
 | macOS | `~/Library/Application Support/ReSettlered2/` |
 | Linux | `~/.local/share/ReSettlered2/` |
-| Android | inside the app |
+| Android | the folder chosen at the first start, `Documents/ReSettlered2` by default ([Android](docs/android.md#data-folder)) |
 
 | What | Where in it |
 |---|---|
@@ -204,7 +207,7 @@ folder is only read.
 | Log | `resettlered.log`; the start before is in `resettlered-previous.log` |
 | SoundFont | `soundfonts/` |
 | Maps and music of Die Siedler DS | `dsmaps/`, `dsmusic/` |
-| The launcher's copy of the game and its translation | `game/`, `gen/` |
+| The launcher's copy of the game and its translation | `game/`, `gen/` (on Android inside the app) |
 
 On the first start the saved games and the campaign progress are copied
 from your game folder's `SAVE`. A data folder called `ReSettlered`, from
@@ -230,7 +233,8 @@ unpack the new archive over the old folder.
 
 [Open an issue](https://github.com/fthomys/ReSettlered2/issues/new) with
 `resettlered.log` from the start where it happened (**Tools**, **Open the
-log** in the launcher), your system and your version of the game. Never
+log** in the launcher; on Android in the data folder), your system and
+your version of the game. Never
 attach game files or the `game/` and `gen/` folders.
 
 You can also report a problem on the

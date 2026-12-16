@@ -5,3 +5,5 @@
 - [Patches page decisions](project-patches-screen.md): what is a patch, groups, defaults, sub-patches, phones
 - [Supported versions](project-supported-versions.md): outwardly only GOG German, French, Polish, English (US); extra hashes quiet; no unknown-EXE report
 - [Issue replies](feedback-issue-replies.md): the owner answers issues and PRs themselves; never post a comment
+- [Android data folder](decision-android-data-folder.md): saves, settings, log in a shared folder the player chooses; game/ and gen/ stay in the app
+- [German du](feedback-german-du.md): German player texts say du everywhere; Italian keeps Lei

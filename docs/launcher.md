@@ -8,7 +8,7 @@ machine and starts it. `make tcc` builds it as `build/resettlered-tcc`.
 |---|---|
 | Runtime, recompiler (C), libtcc, launcher window | `gen/`, the translated `S2.EXE` |
 | Patches, configs, headers (addresses, no game bytes) | the game module gcc or clang builds from it |
-| gcc and binutils (Windows, Linux), clang and lld (Android) | the copy of the game in the data folder |
+| gcc and binutils (Windows, Linux), clang and lld (Android) | the copy of the game in the data folder (on Android in the app's own storage) |
 | | maps and music taken from a Die Siedler DS cartridge |
 
 Nothing made from the game is distributed. The CI builds the packages
@@ -22,7 +22,8 @@ without game files, so nothing can get in.
    ([development.md](development.md#supporting-another-game-version)).
 2. Two ticks switch whole patch groups: comfort patches (on) and game
    patches (off). Each patch can be changed later.
-3. The game is copied into `game/` in the data folder (`runtime/install.c`):
+3. The game is copied into `game/` in the data folder (`runtime/install.c`;
+   on Android in the app's own storage, [android.md](android.md#data-folder)):
    `S2.EXE`, `SETUP.INI`, `DATA`, `GFX`, `DRIVERS`, `SAVE`, `WORLDS` and
    GOG's `__support/save`, about 40 MB. The copy goes into `game.new/` and
    replaces `game/` only when it is complete.
@@ -42,7 +43,7 @@ the [languages](#languages).
 | Main | the game's main menu picture (`GFX/PICS/SETUP010.LBM` of the copy) with Play, Maps, Settings, Tools, Patches and Quit where the game has its buttons; the version lines; bottom right, Join Discord (the project's server) above GitHub (the project's page) above the other ReSettlered projects (`projects[]` in `launcher.c`) |
 | Maps | the DS maps; importing a `.swd` or `.wld` into the copy's `WORLDS` (the map chooser's section for the player's own maps), checked and given a DOS name; opening that folder |
 | Settings | fullscreen, scaling, music, the SoundFont, the frame rate overlay, language, the log level (normal, detailed, everything: `-v` for the game), the update channel |
-| Tools | another game folder, translating again, checking the copy, opening the saved games, the data folder and the log, looking for updates |
+| Tools | another game folder, translating again, checking the copy, opening the saved games, the data folder and the log, looking for updates; on Android the data folder's name and **Change data folder…** in place of the buttons that open folders |
 | Patches | the same list as the game's ([patches.md](patches.md)), scrolling with the wheel, a scroll bar or a finger |
 
 The pages below the main page use the options picture (`SETUP013.LBM`).

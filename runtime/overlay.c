@@ -235,7 +235,7 @@ static const char *const ov_de[OT_COUNT] = {
     [OT_RISK_TEXT] = "Dieser Patch ändert, wie das Spiel abläuft. Er wirkt sofort, "
                      "im laufenden Spiel und in geladenen Spielständen. Bei Spielen, "
                      "die ohne ihn begonnen wurden, kann es zu Fehlern kommen. "
-                     "Speichern Sie vorher, wenn Ihnen das Spiel wichtig ist.",
+                     "Speichere vorher, wenn dir das Spiel wichtig ist.",
     [OT_RISK_CONFIRM] = "Einschalten",
     [OT_RISK_CANCEL] = "Abbrechen",
     [OT_KEY_SPEED] = "V: Spieltempo 1x, 2x, 4x",

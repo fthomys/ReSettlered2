@@ -65,9 +65,11 @@ is in [CHANGELOG.md](../CHANGELOG.md).
 - [x] The game module built with Termux clang and lld on the device
 - [x] Speed and Pause buttons; menus centred with blurred sides
 - [x] The game on arm64 devices (Galaxy S26 Ultra, Galaxy Tab S11)
+- [x] A [data folder](android.md#data-folder) in shared storage, chosen at the first start, with the app's data moved there, or kept in the app after a warning
+- [ ] The data folder on Android 10 (storage permission) and on an SD card
 - [ ] The `.nds` import through the picker on a phone
 - [ ] Tapping with two fingers (adb cannot)
-- [ ] Sharing the log from the launcher (today only adb `run-as`)
+- [ ] Sharing the log from the launcher (today a file manager opens it in the data folder)
 - [ ] The copy in the cache removed after the import
 - [ ] Roads built by dragging a finger
 - [ ] A magnifier under a held finger, a ring menu on building sites

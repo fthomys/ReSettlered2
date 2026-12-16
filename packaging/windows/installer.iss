@@ -63,13 +63,13 @@ Name: "de"; MessagesFile: "compiler:Languages\German.isl"
 
 [Messages]
 en.WelcomeLabel2=This will install [name/ver] on your computer.%n%nWith ReSettlered II you play The Settlers II Gold Edition on current Windows, without DOSBox. The game is not included. You need your own copy: the German or English Gold Edition 1.51, or the GOG version. The first start asks for the folder the game is installed in.
-de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf Ihrem Computer.%n%nMit ReSettlered II spielen Sie Die Siedler II Gold Edition unter aktuellem Windows, ohne DOSBox. Das Spiel ist nicht enthalten. Sie brauchen Ihre eigene Kopie: die deutsche oder englische Gold Edition 1.51 oder die GOG-Fassung. Beim ersten Start fragt ReSettlered II nach dem Ordner, in dem das Spiel installiert ist.
+de.WelcomeLabel2=Dieser Assistent installiert [name/ver] auf deinem Computer.%n%nMit ReSettlered II spielst du Die Siedler II Gold Edition unter aktuellem Windows, ohne DOSBox. Das Spiel ist nicht enthalten. Du brauchst deine eigene Kopie: die deutsche oder englische Gold Edition 1.51 oder die GOG-Fassung. Beim ersten Start fragt ReSettlered II nach dem Ordner, in dem das Spiel installiert ist.
 en.FinishedLabel=ReSettlered II is installed. Start it from the Start menu or the desktop.
-de.FinishedLabel=ReSettlered II ist installiert. Sie starten es über das Startmenü oder den Desktop.
+de.FinishedLabel=ReSettlered II ist installiert. Du startest es über das Startmenü oder den Desktop.
 
 [CustomMessages]
 en.DeleteData=Also delete ReSettlered II's data folder?%n%n%1%n%nIt holds your saved games, the settings and ReSettlered II's copy of the game. Keep it to play on after installing ReSettlered II again.
-de.DeleteData=Auch den Datenordner von ReSettlered II löschen?%n%n%1%n%nEr enthält Ihre Spielstände, die Einstellungen und die Spielkopie von ReSettlered II. Behalten Sie ihn, um nach einer neuen Installation weiterzuspielen.
+de.DeleteData=Auch den Datenordner von ReSettlered II löschen?%n%n%1%n%nEr enthält deine Spielstände, die Einstellungen und die Spielkopie von ReSettlered II. Behalte ihn, um nach einer neuen Installation weiterzuspielen.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

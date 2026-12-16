@@ -15,6 +15,8 @@ const char *const launcher_en[T_COUNT] = {
     [T_WELCOME_COPY] = "Choose the folder The Settlers II is installed in (the one with "
         "S2.EXE). The game files are copied into ReSettlered II's data folder, so the "
         "folder is not needed afterwards.",
+    [T_WELCOME_COPY_APP] = "Choose the folder The Settlers II is installed in (the one with "
+        "S2.EXE). The game files are copied into the app, so the folder is not needed afterwards.",
     [T_COMFORT_PATCHES] = "Turn on the comfort patches",
     [T_COMFORT_HINT] = "Move the map with the keys, grab it with the middle or right "
         "mouse button, zoom with the wheel, game speed up to 4x.",
@@ -193,4 +195,29 @@ const char *const launcher_en[T_COUNT] = {
         "the same way as ReSettlered II.",
     [T_PROJECT_OPEN] = "Open on GitHub",
     [T_DISCORD] = "Join Discord",
+    [T_DATA_TITLE] = "Data folder",
+    [T_DATA_TEXT] = "Your saved games, settings and log go into a folder that a file manager or a "
+        "computer over USB can open. For that, Android asks once for access to all files. The copy "
+        "of the game and its translation stay inside the app.",
+    [T_DATA_MOVE] = "What ReSettlered II has saved so far moves there.",
+    [T_DATA_AT] = "Data folder: %s",
+    [T_DATA_LOST] = "ReSettlered II can no longer write to %s. Allow access again or choose "
+        "another folder.",
+    [T_DATA_USE] = "Use this folder",
+    [T_DATA_PICK] = "Other folder…",
+    [T_DATA_APP] = "Keep in the app…",
+    [T_DATA_APP_WARN] = "Your saved games, settings and log then stay inside the app. No file "
+        "manager and no computer over USB can open them, so you cannot back up your saved games "
+        "or attach the log to a bug report. Clearing the app's data, or uninstalling it without "
+        "keeping its data, deletes them. You can still choose a data folder later under Tools.",
+    [T_DATA_APP_USE] = "Keep in the app",
+    [T_DATA_IN_APP] = "Data folder: inside the app, out of reach of file managers.",
+    [T_DATA_CHANGE] = "Change data folder…",
+    [T_DATA_MOVING] = "Moving your data…",
+    [T_DATA_ACCESS] = "Without access to all files, ReSettlered II cannot write outside the app. "
+        "You can keep the data in the app instead.",
+    [T_DATA_OCCUPIED] = "This folder holds other files. Choose an empty folder or one that "
+        "ReSettlered II used before.",
+    [T_DATA_REMOTE] = "Choose a folder on this device's storage.",
+    [T_DATA_FAILED] = "The data could not be moved. Check the free space and the folder's access.",
 };
