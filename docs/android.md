@@ -46,6 +46,10 @@ the CI the secrets `ANDROID_KEYSTORE` (base64 of a `.jks`, key alias
 only over an app signed with the same key, so a fork without the secrets
 has to uninstall each nightly before the next.
 
+Gradle's downloads are cached between CI runs (`~/.gradle`). When Maven
+Central still answers 429 (too many requests from the runners), the job
+waits a minute and builds again, at most three times.
+
 The version code is the CI's run number, so any newer build installs over
 any older one. To go back:
 
