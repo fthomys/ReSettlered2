@@ -4,6 +4,14 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.3.2 (2026-12-16)
+
+- The launcher's main page has a **Join Discord** button above GitHub. It
+  opens the project's [Discord server](https://discord.gg/wuhdSvaYra).
+- With "Map scale" set apart from the UI scale, the map no longer shows
+  through the black edges of buttons or through open windows, and it
+  darkens during a pause as in the original.
+
 ## v1.3.1 (2026-12-14)
 
 - Portable mode for the Windows zip and the Linux `.tar.gz`: make a folder
