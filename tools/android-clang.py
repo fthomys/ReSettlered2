@@ -9,6 +9,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import urllib.request
 
 TERMUX_BASE = "https://packages.termux.dev/apt/termux-main/"
@@ -62,7 +63,11 @@ def read_deb_tar(deb_path):
     names = subprocess.check_output(["ar", "t", deb_path], text=True).splitlines()
     for member in names:
         if member.startswith("data.tar"):
-            raw = subprocess.check_output(["ar", "p", deb_path, member])
+            # through a file: MinGW's ar p writes CR LF for LF into the pipe
+            with tempfile.TemporaryDirectory() as tmp:
+                subprocess.run(["ar", "x", os.path.abspath(deb_path), member], cwd=tmp, check=True)
+                with open(os.path.join(tmp, member), "rb") as f:
+                    raw = f.read()
             if member.endswith(".zst"):
                 raw = subprocess.run(["zstd", "-dc"], input=raw, check=True, capture_output=True).stdout
                 return raw, "r:"
