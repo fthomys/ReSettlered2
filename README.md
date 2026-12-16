@@ -23,6 +23,7 @@
   <a href="https://github.com/fthomys/ReSettlered2/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/fthomys/ReSettlered2?label=last%20commit&labelColor=341804&color=FBC433"></a>
   <a href="https://github.com/fthomys/ReSettlered2/issues"><img alt="Open issues" src="https://img.shields.io/github/issues/fthomys/ReSettlered2?label=open%20issues&labelColor=341804&color=FBC433"></a>
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-FBC433?labelColor=341804"></a>
+  <a href="https://discord.gg/wuhdSvaYra"><img alt="Join the Discord server" src="https://img.shields.io/badge/discord-join-FBC433?labelColor=341804&logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -42,6 +43,7 @@
   <a href="CREDITS.md">Credits</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
   <a href="LEGAL.md">Legal</a> ·
+  <a href="https://discord.gg/wuhdSvaYra">Discord</a> ·
   <a href="https://github.com/fthomys/ReSettlered2/issues">Issues</a>
 </p>
 
@@ -223,6 +225,9 @@ unpack the new archive over the old folder.
 `resettlered.log` from the start where it happened (**Tools**, **Open the
 log** in the launcher), your system and your version of the game. Never
 attach game files or the `game/` and `gen/` folders.
+
+For questions that are not a bug, or to talk about ReSettlered II, join
+the [Discord server](https://discord.gg/wuhdSvaYra).
 
 ## For developers
 

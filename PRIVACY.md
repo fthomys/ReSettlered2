@@ -8,7 +8,7 @@ only in the cases below, and only to GitHub.
 | Every start of the launcher, unless **Settings**, **Updates** is off | `api.github.com` | asks for the newest release of the chosen channel (stable or nightly); only the Windows installer's program, the AppImage, the macOS app and the Android app do this |
 | You press **Update** | `github.com` (release downloads) | downloads the new package and checks its sha256 against the one GitHub lists |
 | You press **Download** under **Settings**, **SoundFont** | `github.com` (release downloads) | downloads GeneralUser GS and its license |
-| You press a button that opens a web page (another ReSettlered project, the SoundFont's license, the new APK on Android) | your browser | opens the page |
+| You press a button that opens a web page (GitHub, Join Discord, another ReSettlered project, the SoundFont's license, the new APK on Android) | your browser | opens the page |
 
 Each request carries the program's name, `ReSettlered2`, as its user
 agent. GitHub sees your IP address, as with any website; its own privacy

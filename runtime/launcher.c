@@ -1147,6 +1147,7 @@ static const struct {
 };
 static bool projects_open;
 #define PROJECT_URL "https://github.com/fthomys/ReSettlered2"
+#define DISCORD_URL "https://discord.gg/wuhdSvaYra"
 
 static void draw_projects(void)
 {
@@ -1439,9 +1440,11 @@ static void page_main(bool *quit)
     float my = L.phone ? L.h - 46 - 10 - COL_H : 448 * UI_GAME;
     if (ui_button(mx, my, mw, COL_H, more, BUTTON_GREEN) && !b)
         projects_open = true;
-    /* this project's own page, above it */
+    /* this project's own page above it, and its Discord server above that */
     if (ui_button(mx, my - COL_H - 8, mw, COL_H, "GitHub", BUTTON_GREEN) && !b && !SDL_OpenURL(PROJECT_URL))
         WARN("cannot open %s: %s", PROJECT_URL, SDL_GetError());
+    if (ui_button(mx, my - 2 * (COL_H + 8), mw, COL_H, tr(T_DISCORD), BUTTON_GREEN) && !b && !SDL_OpenURL(DISCORD_URL))
+        WARN("cannot open %s: %s", DISCORD_URL, SDL_GetError());
 }
 
 /* The pages below, as the game's options page: its picture, the title on

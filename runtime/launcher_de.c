@@ -194,4 +194,5 @@ const char *const launcher_de[T_COUNT] = {
     [T_PROJECT_S4] = "Die Siedler IV Gold Edition von GOG, auf dieselbe Weise wie ReSettlered II "
         "in ein natives Programm übersetzt.",
     [T_PROJECT_OPEN] = "Auf GitHub öffnen",
+    [T_DISCORD] = "Discord beitreten",
 };

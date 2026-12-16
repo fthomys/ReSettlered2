@@ -205,6 +205,7 @@ typedef enum {
     T_PROJECTS_TITLE,       /* blackletter: no capital I */
     T_PROJECT_S4,           /* what ReSettlered IV is */
     T_PROJECT_OPEN,
+    T_DISCORD,              /* the main page's button to the project's Discord server */
     T_COUNT
 } Text;
 

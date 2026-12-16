@@ -195,4 +195,5 @@ const char *const launcher_it[T_COUNT] = {
     [T_PROJECT_S4] = "The Settlers IV Gold Edition di GOG, ricompilato in un programma "
         "nativo come ReSettlered II.",
     [T_PROJECT_OPEN] = "Apri su GitHub",
+    [T_DISCORD] = "Unisciti al Discord",
 };
