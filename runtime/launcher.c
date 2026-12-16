@@ -2174,6 +2174,13 @@ int launcher_run(int argc, char **argv)
             continue;           /* hidden while the game runs */
         ui_begin();
         layout();
+#ifdef __ANDROID__
+        if (android_upright()) {
+            hud_turn_hint();
+            again = ui_end();
+            continue;
+        }
+#endif
         if (page <= PAGE_DS || (page == PAGE_TRANSLATE && first_start))
             set_backdrop(NULL);
         ui_block(modal.open || language_open || soundfont_open || projects_open);

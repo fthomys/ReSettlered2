@@ -186,6 +186,9 @@ const char *const launcher_de[T_COUNT] = {
     [T_LANGUAGE_TITLE] = "Sprache",
     [T_HUD_SPEED] = "Tempo",
     [T_HUD_PAUSE] = "Pause",
+    [T_TURN_TITLE] = "Dreh dein Tablet",
+    [T_TURN_TEXT] = "ReSettlered II spielst du im Querformat. Dreht sich der Bildschirm "
+        "nicht mit, schalte in den Schnelleinstellungen das automatische Drehen ein.",
     [T_DOWNGRADE_TITLE] = "Ältere Version",
     [T_DOWNGRADE_TEXT] = "Diese Version ist älter als die zuletzt gestartete (Stand %s, "
         "diese hier %s). Das ist kein Problem: Spielstände, Einstellungen und Spieldateien "

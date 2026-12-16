@@ -184,6 +184,9 @@ const char *const launcher_en[T_COUNT] = {
     /* the phone's buttons over the game (hud.c), 84 design pixels wide */
     [T_HUD_SPEED] = "Speed",
     [T_HUD_PAUSE] = "Pause",
+    [T_TURN_TITLE] = "Turn your tablet",
+    [T_TURN_TEXT] = "ReSettlered II is played in landscape. If the screen does not turn "
+        "with the tablet, switch on auto-rotate in the quick settings.",
     [T_DOWNGRADE_TITLE] = "Older version",
     [T_DOWNGRADE_TEXT] = "This version is older than the one that ran last (built %s, "
         "this one %s). That is fine: saved games, settings and game files stay as they "

@@ -188,6 +188,9 @@ const char *const launcher_it[T_COUNT] = {
     [T_LANGUAGE_TITLE] = "Lingua",
     [T_HUD_SPEED] = "Velocità",
     [T_HUD_PAUSE] = "Pausa",
+    [T_TURN_TITLE] = "Ruoti il tablet",
+    [T_TURN_TEXT] = "ReSettlered II si gioca in orizzontale. Se lo schermo non ruota "
+        "con il tablet, attivi la rotazione automatica nelle impostazioni rapide.",
     [T_DOWNGRADE_TITLE] = "Versione precedente",
     [T_DOWNGRADE_TEXT] = "Questa versione è più vecchia dell'ultima avviata (compilata il "
         "%s, questa il %s). Non è un problema: salvataggi, impostazioni e file del gioco "

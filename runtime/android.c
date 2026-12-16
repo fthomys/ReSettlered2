@@ -275,6 +275,23 @@ bool android_data_access(void)
     return granted;
 }
 
+bool android_upright(void)
+{
+    /* asked every frame of the game: a call into Java now and then does */
+    static bool upright;
+    static uint64_t asked;
+    uint64_t now = SDL_GetTicks();
+    if (!asked || now - asked >= 200) {
+        asked = now;
+        JNIEnv *env = SDL_GetAndroidJNIEnv();
+        jclass cls;
+        jmethodID m = activity_method(env, &cls, "isUpright", "()Z");
+        upright = (*env)->CallStaticBooleanMethod(env, cls, m);
+        (*env)->DeleteLocalRef(env, cls);
+    }
+    return upright;
+}
+
 void android_ask_access(void)
 {
     call_static("askAccess");

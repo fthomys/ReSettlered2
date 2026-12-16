@@ -220,6 +220,9 @@ typedef enum {
     T_LANGUAGE_TITLE,
     T_HUD_SPEED,
     T_HUD_PAUSE,
+    /* Android: instead of everything on a tablet held upright */
+    T_TURN_TITLE,           /* blackletter: no capital I */
+    T_TURN_TEXT,
     /* this build is older than the one that ran last (an older release
      * installed over a newer one, or a nightly left for a release) */
     T_DOWNGRADE_TITLE,

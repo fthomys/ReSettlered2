@@ -129,12 +129,29 @@ static void blurred_sides(SDL_Texture *tex, SDL_FRect area, SDL_FRect pic)
     SDL_SetRenderClipRect(renderer, NULL);
 }
 
+void hud_turn_hint(void)
+{
+    float w = 520, pad = 30;
+    float h = 84 + ui_paragraph_height(FONT_BODY, w - 2 * pad, tr(T_TURN_TEXT)) + pad;
+    float x = (ui_width() - w) / 2;
+    ui_dim();
+    float y = ui_frame(x, (ui_height() - h) / 2, w, h, tr(T_TURN_TITLE));
+    ui_paragraph(FONT_BODY, x + pad, y + 10, w - 2 * pad, UI_TEXT, tr(T_TURN_TEXT));
+}
+
 void hud_present(SDL_Texture *tex, int fw, int fh)
 {
     int pw, ph;
     SDL_GetWindowSizeInPixels(window, &pw, &ph);
     btn_shown = !(fw == 640 && fh == 480);
+    bool upright = android_upright();
+    rt_pause(RT_PAUSE_UPRIGHT, upright);
     ui_begin();
+    if (upright) {
+        hud_turn_hint();
+        ui_end();
+        return;
+    }
     if (tex && fw > 0 && fh > 0) {
         float s = SDL_min((float)pw / fw, (float)ph / fh);
         game_at = (SDL_FRect){floorf((pw - fw * s) / 2), floorf((ph - fh * s) / 2), fw * s, fh * s};
@@ -191,6 +208,9 @@ bool hud_event(union SDL_Event *e)
     if (e->type != SDL_EVENT_FINGER_DOWN && e->type != SDL_EVENT_FINGER_MOTION &&
         e->type != SDL_EVENT_FINGER_UP && e->type != SDL_EVENT_FINGER_CANCELED)
         return false;
+    /* a finger on the hint must not reach the game; lifting one still does */
+    if (android_upright() && (e->type == SDL_EVENT_FINGER_DOWN || e->type == SDL_EVENT_FINGER_MOTION))
+        return true;
     /* in window pixels: platform_sdl.c draws without SDL's logical size here */
     float x = e->tfinger.x, y = e->tfinger.y;
     if (overlay_is_open()) {

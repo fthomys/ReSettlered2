@@ -357,9 +357,12 @@ void pit_port_out(uint16_t port, uint8_t v);
 uint8_t pic_port_in(uint16_t port);
 void pic_port_out(uint16_t port, uint8_t v);
 void bios_tick(void);
-/* holds the guest thread still (any thread), for a phone app in the
- * background */
-void rt_pause(bool on);
+/* holds the guest thread still (any thread) while any of these holds */
+enum {
+    RT_PAUSE_BACKGROUND = 1,    /* a phone app off the screen */
+    RT_PAUSE_UPRIGHT = 2,       /* a tablet held upright */
+};
+void rt_pause(int why, bool on);
 extern volatile int in_isr;
 
 /* platform_sdl.c (main thread side) */
@@ -436,6 +439,8 @@ const char *android_base_dir(void);
 const char *android_lib_dir(void);
 /* for each new window: landscape and over the system bars */
 void android_window_flags(uint64_t *flags);
+/* a tablet held upright, which Android does not turn for the app */
+bool android_upright(void);
 /* the launcher's folder dialog, which SDL lacks on Android: the folder
  * comes copied into the app's cache, to the callback of SDL's dialogs */
 typedef void (*android_pick_cb)(void *data, const char *const *files, int filter);
@@ -460,6 +465,8 @@ struct SDL_Texture;
 void hud_init(struct SDL_Window *w, struct SDL_Renderer *r);
 void hud_present(struct SDL_Texture *tex, int fw, int fh);
 bool hud_event(union SDL_Event *e);
+/* instead of the launcher's page or the game, between ui.c's begin and end */
+void hud_turn_hint(void);
 
 /* runtime/overlay.c: live in-game ReSettlered II options overlay */
 enum {

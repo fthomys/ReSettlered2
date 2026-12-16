@@ -169,9 +169,9 @@ static bool SDLCALL app_events(void *data, SDL_Event *e)
 {
     (void)data;
     if (e->type == SDL_EVENT_WILL_ENTER_BACKGROUND)
-        rt_pause(true);
+        rt_pause(RT_PAUSE_BACKGROUND, true);
     else if (e->type == SDL_EVENT_DID_ENTER_FOREGROUND)
-        rt_pause(false);
+        rt_pause(RT_PAUSE_BACKGROUND, false);
     return true;
 }
 

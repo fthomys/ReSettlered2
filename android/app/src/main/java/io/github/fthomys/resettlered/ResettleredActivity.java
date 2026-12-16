@@ -13,6 +13,8 @@ import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.Display;
+import android.view.Surface;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -57,6 +59,21 @@ public class ResettleredActivity extends SDLActivity {
         final SDLActivity a = mSingleton;
         a.runOnUiThread(() -> a.startActivityForResult(
             new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), PICK_GAME));
+    }
+
+    /* runtime/android.c: whether the screen is upright under the app. A
+     * phone turns for the app's landscape; a tablet from Android 16 on
+     * shows it as a strip instead. The app's configuration says landscape
+     * in that strip, so this asks the screen. In a split screen the
+     * player chose the shape. */
+    public static boolean isUpright() {
+        if (mSingleton.isInMultiWindowMode())
+            return false;
+        Display d = mSingleton.getWindowManager().getDefaultDisplay();
+        Display.Mode m = d.getMode();
+        boolean uprightByNature = m.getPhysicalHeight() > m.getPhysicalWidth();
+        int r = d.getRotation();
+        return uprightByNature == (r == Surface.ROTATION_0 || r == Surface.ROTATION_180);
     }
 
     /* runtime/android.c: the answers for the data folder (docs/android.md,

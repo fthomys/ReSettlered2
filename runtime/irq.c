@@ -95,12 +95,14 @@ static void deliver(int irq)
     }
 }
 
-static atomic_bool paused;
+static atomic_int paused;      /* the RT_PAUSE_* that hold */
 
-void rt_pause(bool on)
+void rt_pause(int why, bool on)
 {
-    INFO("%s", on ? "paused: the app went to the background" : "running again");
-    atomic_store(&paused, on);
+    int old = on ? atomic_fetch_or(&paused, why) : atomic_fetch_and(&paused, ~why);
+    if (((old & why) != 0) != on)
+        INFO("%s: %s", on ? "paused" : "no longer paused",
+             why == RT_PAUSE_UPRIGHT ? "the tablet is held upright" : "the app is in the background");
 }
 
 void rt_service_irq(void)

@@ -115,13 +115,13 @@ run code, and any app with access to all files could change it there.
 | Compiler | `libclang.so` and `liblld.so` run from `nativeLibraryDir` through `fork` and `execve` (SDL has no process support on Android), with `$ORIGIN` runpaths and unversioned library names. lld links with `-flavor gnu -shared -Bsymbolic -z max-page-size=16384` against `libmain.so`, and `game.so` is made read-only before `dlopen`. |
 | x87 registers | `double`: Android's `long double` has 128 bits in software and TinyCC's x86-64 one 80. `long double` literals are cast to `fpreg`, so clang on arm64 calls no software-float helpers. |
 | Guest memory | At 64 GiB (`MEMBASE` 0x1000000000) on arm64, since phone kernels give a process 39 bits of address space |
-| Window | Fullscreen and landscape. `appCategory="game"` in the manifest keeps it landscape on tablets, where Android 16 and later ignore the orientation of other apps; a split screen can still have any shape. The log also goes to logcat under the tag `ReSettlered`. |
+| Window | Fullscreen and landscape. `appCategory="game"` in the manifest keeps it landscape on tablets, where Android 16 and later ignore the orientation of other apps; a split screen can still have any shape. Held upright, such a tablet shows "Turn your tablet" instead of the launcher and the game (`isUpright` in the activity, `hud_turn_hint`). The log also goes to logcat under the tag `ReSettlered`. |
 | Screen size | Dynamic resolution with an automatic UI scale aims at 480 lines as wide as the screen. The resolution menu lists percentage scales instead of the 4:3 sizes; the width is the screen's at every start, rounded down to 8 pixels. |
 | Menus | The 640x480 pictures sit in the middle; the sides show them blurred and darkened. |
 | Touch (`runtime/touch.c`) | A tap is a left click; holding still or tapping with two fingers a right click; one finger scrolls the map; pinching zooms. |
 | Speed and Pause (`runtime/hud.c`) | The two keys a phone lacks (V and P) are half-transparent buttons in the top right corner. |
 | Back | Escape, in the launcher and in the game |
-| Background | The game thread stops while the app is off screen, so no game time passes. |
+| Background | The game thread stops while the app is off screen or a tablet is held upright, so no game time passes. |
 | Launcher | The phone layout, on tablets too ([launcher.md](launcher.md#pages)). |
 | SoundFont | Downloaded through Java's HTTPS or picked as a file; without one, General MIDI plays the DS music if imported, else nothing. |
 | Discord | none |
