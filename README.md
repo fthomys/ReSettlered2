@@ -226,8 +226,9 @@ unpack the new archive over the old folder.
 log** in the launcher), your system and your version of the game. Never
 attach game files or the `game/` and `gen/` folders.
 
-For questions that are not a bug, or to talk about ReSettlered II, join
-the [Discord server](https://discord.gg/wuhdSvaYra).
+You can also report a problem on the
+[Discord server](https://discord.gg/wuhdSvaYra), with the same log, and
+ask questions or talk about ReSettlered II there.
 
 ## For developers
 
