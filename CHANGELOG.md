@@ -4,6 +4,14 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.4.1 (2026-12-16)
+
+- The Android app starts on large tablets, such as the Galaxy Tab S10,
+  instead of stopping with "cannot prepare the launcher's fonts".
+- On tablets with Android 16 and later the app stays in landscape. Held
+  upright, the tablet shows it as a landscape picture in the middle of the
+  screen; turned, the picture fills it.
+
 ## v1.4.0 (2026-12-16)
 
 - Android keeps your saved games, settings and log in a folder you choose
