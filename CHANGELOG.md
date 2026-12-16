@@ -4,6 +4,16 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.4.0 (2026-12-16)
+
+- Android keeps your saved games, settings and log in a folder you choose
+  at the first start, `Documents/ReSettlered2` by default, so a file
+  manager or a computer over USB reaches them. Android asks once for access
+  to all files for it. What the app saved so far moves there; **Keep in
+  the app…** leaves everything inside the app instead, and **Tools**,
+  **Change data folder…** changes it later.
+- The German texts address you with "du".
+
 ## v1.3.2 (2026-12-16)
 
 - The launcher's main page has a **Join Discord** button above GitHub. It
