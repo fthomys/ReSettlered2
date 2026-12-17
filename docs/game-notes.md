@@ -169,6 +169,15 @@ read by 0x4795fd, and an unknown one gives the empty string at
 for scholars too ("Unsere Gelehrten haben bereits einen Bauplan
 entworfen", our scholars have drawn up a plan, MISS_002).
 
+`ONGAME`, `NAMES` and `MISS_*` are tables: a 10-byte header (E7 FD, a
+16-bit count, word 1, and the 32-bit size of the rest from byte 10),
+then count 32-bit offsets from byte 10 to NUL-terminated strings, with
+offset 0 for an empty entry. `DATA\TXT2\KEYS.*`, `DATA\TXT2\CREDIT*`
+and `DATA\ONLINE\HELP*` are raw code page 437 text with CRLF, CR or LF
+line endings as the file has them and a 1A end marker in most; the
+online help is opened by its numbered ID and the keys file by F8 in a
+game.
+
 The main menu's nine buttons (descriptors at 0x5fd6f0) are 200 by 20
 from x 60; only the first has its y (140), the game places the others 30
 apart. Their texts are 0x155 to 0x15b, the last one, red (style 1), is

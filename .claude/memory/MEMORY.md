@@ -3,3 +3,4 @@
 - [antislop always](feedback-antislop.md): load antislop + copywriting before writing code/docs, mode DURING, and run the check on every draft
 - [one-line commits](feedback-commits.md): commit messages are a single line, no body or trailers
 - [Patches page decisions](project-patches-screen.md): what is a patch, groups, defaults, sub-patches, phones
+- [Italian game texts](project-italian.md): game files served in Italian by the runtime DOS layer when the launcher language is Italian

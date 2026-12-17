@@ -96,8 +96,9 @@
 - It looks for a new release on GitHub at every start. Settings switches
   it to the nightly or turns the check off.
 - It speaks German, English or Italian, the system's language or the one
-  chosen in the language window; the game's own texts are German or
-  English, as the copy you have.
+  chosen in the language window. Italian also translates the game's own
+  menus, messages, campaign letters, help and credits; German and English
+  keep the copy's texts.
 
 ### Discord
 - While Discord runs, your status shows the main menu, or the kind of game

@@ -27,6 +27,8 @@
 #define MAX_HANDLES 64
 
 static int handles[MAX_HANDLES];     /* host fd, -1 = closed */
+static uint8_t *vfiles[MAX_HANDLES]; /* virtual file data, NULL = host fd */
+static size_t vfile_len[MAX_HANDLES], vfile_pos[MAX_HANDLES];
 static char dos_cwd[256];            /* without drive and leading '\' */
 static uint32_t dta_addr = PSP_BASE + 0x80;
 static uint16_t last_error;
@@ -50,6 +52,16 @@ static const uint16_t cp437_hi[128] = {
     0x2261, 0x00b1, 0x2265, 0x2264, 0x2320, 0x2321, 0x00f7, 0x2248,
     0x00b0, 0x2219, 0x00b7, 0x221a, 0x207f, 0x00b2, 0x25a0, 0x00a0,
 };
+
+uint8_t dos_cp437_code(uint32_t c)
+{
+    if (c < 0x80)
+        return (uint8_t)c;
+    for (int i = 0; i < 128; i++)
+        if (cp437_hi[i] == c)
+            return (uint8_t)(0x80 + i);
+    return '?';
+}
 
 /* one character as UTF-8 into out (room for 3 bytes), returns the length */
 static int cp437_utf8(uint8_t b, char *out)
@@ -251,8 +263,22 @@ static void read_dos_string(uint32_t lin, char *out, size_t outsz)
 static int new_handle(int fd)
 {
     for (int h = 5; h < MAX_HANDLES; h++) {
-        if (handles[h] < 0) {
+        if (handles[h] < 0 && !vfiles[h]) {
             handles[h] = fd;
+            return h;
+        }
+    }
+    return -1;
+}
+
+static int new_virtual_handle(uint8_t *data, size_t len)
+{
+    for (int h = 5; h < MAX_HANDLES; h++) {
+        if (handles[h] < 0 && !vfiles[h]) {
+            handles[h] = -1;
+            vfiles[h] = data;
+            vfile_len[h] = len;
+            vfile_pos[h] = 0;
             return h;
         }
     }
@@ -477,8 +503,10 @@ int dos_count(const char *dir, const char *pattern)
 
 void dos_init(int argc, char **argv)
 {
-    for (int h = 0; h < MAX_HANDLES; h++)
+    for (int h = 0; h < MAX_HANDLES; h++) {
         handles[h] = -1;
+        vfiles[h] = NULL;
+    }
     handles[0] = 0;
     handles[1] = 1;
     handles[2] = 2;
@@ -687,6 +715,19 @@ void dos_int21(Regs *r)
     }
     case 0x3D: {
         read_dos_string(regs_lin(r, r->ds, r->edx), path, sizeof path);
+        uint8_t *vdata = NULL;
+        size_t vlen = 0;
+        if (game_it_open(path, &vdata, &vlen)) {
+            int h = new_virtual_handle(vdata, vlen);
+            if (h < 0) {
+                free(vdata);
+                set_error(r, 4);
+                break;
+            }
+            DEBUG("open %s -> %d (it)", path, h);
+            set_ax(r, (uint16_t)h);
+            break;
+        }
         if (!dos_to_host(path, host, sizeof host, true)) {
             DEBUG("open %s: not found", path);
             set_error(r, 2);
@@ -711,25 +752,43 @@ void dos_int21(Regs *r)
         break;
     }
     case 0x3E: {
-        int fd = host_fd(R_BX(r));
+        uint16_t h = R_BX(r);
+        if (h < MAX_HANDLES && vfiles[h]) {
+            free(vfiles[h]);
+            vfiles[h] = NULL;
+            vfile_len[h] = vfile_pos[h] = 0;
+            handles[h] = -1;
+            break;
+        }
+        int fd = host_fd(h);
         if (fd < 0) {
             set_error(r, 6);
             break;
         }
-        if (R_BX(r) > 2)
+        if (h > 2)
             close(fd);
-        handles[R_BX(r)] = -1;
+        handles[h] = -1;
         break;
     }
     case 0x3F: {
-        int fd = host_fd(R_BX(r));
+        uint32_t n = r->rm ? R_CX(r) : r->ecx;
+        uint32_t buf = regs_lin(r, r->ds, r->edx);
+        uint16_t h = R_BX(r);
+        if (h < MAX_HANDLES && vfiles[h]) {
+            size_t avail = vfile_pos[h] < vfile_len[h] ? vfile_len[h] - vfile_pos[h] : 0;
+            uint32_t got = n < avail ? n : (uint32_t)avail;
+            if (got)
+                memcpy(MEM + buf, vfiles[h] + vfile_pos[h], got);
+            vfile_pos[h] += got;
+            r->eax = got;
+            break;
+        }
+        int fd = host_fd(h);
         if (fd < 0) {
             set_error(r, 6);
             break;
         }
-        uint32_t n = r->rm ? R_CX(r) : r->ecx;
-        uint32_t buf = regs_lin(r, r->ds, r->edx);
-        if (R_BX(r) == 0) {
+        if (h == 0) {
             r->eax = 0;
             break;
         }
@@ -742,6 +801,10 @@ void dos_int21(Regs *r)
         break;
     }
     case 0x40: {
+        if (R_BX(r) < MAX_HANDLES && vfiles[R_BX(r)]) {
+            set_error(r, 1);
+            break;
+        }
         int fd = host_fd(R_BX(r));
         if (fd < 0) {
             set_error(r, 6);
@@ -780,13 +843,28 @@ void dos_int21(Regs *r)
         break;
     }
     case 0x42: {
-        int fd = host_fd(R_BX(r));
+        uint16_t h = R_BX(r);
+        int32_t off = (int32_t)(((uint32_t)R_CX(r) << 16) | R_DX(r));
+        int whence = R_AL(r) == 0 ? SEEK_SET : R_AL(r) == 1 ? SEEK_CUR : SEEK_END;
+        if (h < MAX_HANDLES && vfiles[h]) {
+            int64_t base = whence == SEEK_SET ? 0 : whence == SEEK_CUR ?
+                (int64_t)vfile_pos[h] : (int64_t)vfile_len[h];
+            int64_t pos = base + off;
+            if (pos < 0) {
+                set_error(r, 0x19);
+                break;
+            }
+            vfile_pos[h] = (size_t)pos;
+            uint32_t p = (uint32_t)pos;
+            set_ax(r, (uint16_t)(p & 0xFFFF));
+            set_dx(r, (uint16_t)(p >> 16));
+            break;
+        }
+        int fd = host_fd(h);
         if (fd < 0) {
             set_error(r, 6);
             break;
         }
-        int32_t off = (int32_t)(((uint32_t)R_CX(r) << 16) | R_DX(r));
-        int whence = R_AL(r) == 0 ? SEEK_SET : R_AL(r) == 1 ? SEEK_CUR : SEEK_END;
         off_t pos = lseek(fd, off, whence);
         if (pos < 0) {
             set_error(r, 0x19);
@@ -811,6 +889,10 @@ void dos_int21(Regs *r)
         uint8_t al = R_AL(r);
         if (al == 0x00) {
             uint16_t h = R_BX(r);
+            if (h < MAX_HANDLES && vfiles[h]) {
+                set_dx(r, 0x0002);
+                break;
+            }
             if (host_fd(h) < 0) {
                 set_error(r, 6);
                 break;
@@ -829,20 +911,38 @@ void dos_int21(Regs *r)
         break;
     }
     case 0x45: {
-        int fd = host_fd(R_BX(r));
+        uint16_t h = R_BX(r);
+        if (h < MAX_HANDLES && vfiles[h]) {
+            uint8_t *copy = malloc(vfile_len[h]);
+            if (!copy) {
+                set_error(r, 8);
+                break;
+            }
+            memcpy(copy, vfiles[h], vfile_len[h]);
+            int nh = new_virtual_handle(copy, vfile_len[h]);
+            if (nh < 0) {
+                free(copy);
+                set_error(r, 4);
+                break;
+            }
+            vfile_pos[nh] = vfile_pos[h];
+            set_ax(r, (uint16_t)nh);
+            break;
+        }
+        int fd = host_fd(h);
         if (fd < 0) {
             set_error(r, 6);
             break;
         }
         int nfd = dup(fd);
-        int h = nfd >= 0 ? new_handle(nfd) : -1;
-        if (h < 0) {
+        int nh = nfd >= 0 ? new_handle(nfd) : -1;
+        if (nh < 0) {
             if (nfd >= 0)
                 close(nfd);
             set_error(r, 4);
             break;
         }
-        set_ax(r, (uint16_t)h);
+        set_ax(r, (uint16_t)nh);
         break;
     }
     case 0x47: {
@@ -896,6 +996,13 @@ void dos_int21(Regs *r)
         break;
     }
     case 0x57: {
+        if (R_BX(r) < MAX_HANDLES && vfiles[R_BX(r)]) {
+            if (R_AL(r) == 0) {
+                set_cx(r, 0);
+                set_dx(r, 0);
+            }
+            break;
+        }
         int fd = host_fd(R_BX(r));
         if (fd < 0) {
             set_error(r, 6);

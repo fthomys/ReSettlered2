@@ -153,6 +153,13 @@ void dos_mount(const char *path, const char *host);
 int dos_count(const char *dir, const char *pattern);
 /* n bytes of DOS text (code page 437) as UTF-8, cut to fit outsz */
 void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz);
+/* One Unicode code point as a byte of code page 437, '?' when absent */
+uint8_t dos_cp437_code(uint32_t c);
+
+/* runtime/game_it.c: Italian text files of the game itself, in place of the
+ * copy's DATA\TXT, DATA\TXT2 and DATA\ONLINE when ui_language is Italian.
+ * Returns malloc'd bytes in *data and their length in *size. */
+bool game_it_open(const char *dos_path, uint8_t **data, size_t *size);
 
 /* little-endian numbers in a file read into memory (the DS image) */
 static inline uint16_t le16(const uint8_t *p)

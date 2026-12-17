@@ -159,7 +159,7 @@ so the game starts without it.
 |---|---|
 | `main.c` | Options, guest memory, loading the image, the guest thread, `fatal` |
 | `dispatch.c` | Indirect calls, return mismatches, software interrupts, port routing, real-mode calls, native callback slots (`rt_register_cb`) |
-| `dos.c` | DOS `int 21h` and `int 2Fh`. Paths map case-insensitively into the game directory; `dos_mount` adds `maps/` as `RSMAPS` and the data folder's `dsmaps/` as `DSMAPS` |
+| `dos.c` | DOS `int 21h` and `int 2Fh`. Paths map case-insensitively into the game directory; `dos_mount` adds `maps/` as `RSMAPS` and the data folder's `dsmaps/` as `DSMAPS`; Italian game text files are served as virtual read-only handles |
 | `dpmi.c` | DOS/4GW and DPMI `int 31h`: descriptors, DOS and extended memory, interrupt vectors, real-mode calls (0300h) |
 | `video.c` | VGA and VESA BIOS `int 10h`, banked window and linear framebuffer, palette ports, retrace |
 | `framestats.c` | Frame times for "Show frame rate" and `--fps` |
@@ -179,6 +179,7 @@ so the game starts without it.
 | `cpu.h`, `fpu.h`, `rt.h`, `image.h` | CPU state, helpers for the generated code, shared declarations, the memory map |
 | `module.h`, `module_static.c`, `module_tcc.c`, `tcclibc/` | The game module: linked in by make, or translated and compiled at start ([launcher.md](launcher.md#compiling-the-game)) |
 | `launcher.c`, `launcher_de.c`, `launcher_en.c`, `launcher_it.c`, `lbm.c` | The launcher window, its texts and the game's menu pictures ([launcher.md](launcher.md)) |
+| `game_it.c` | Italian texts of the game's own `DATA/TXT`, `DATA/TXT2` and `DATA/ONLINE` files, served through `dos.c` when `ui_language` is Italian; UTF-8 tables encoded to code page 437 when a file is opened |
 | `ui.c`, `truetype.c` | The drawing kit of the launcher, the overlay and the phone's buttons, in the look of the game's menus |
 | `overlay.c` | The ReSettlered II overlay in a game (Settings, Patches, Keys), opened by Alt+O or the button `options.c` adds to the game menu |
 | `update.c`, `net.c`, `soundfont.c`, `install.c` | Updates, downloads, the SoundFont, the copy of the game ([launcher.md](launcher.md)) |
