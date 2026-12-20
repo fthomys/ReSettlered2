@@ -180,8 +180,9 @@ runs on TinyCC and the launcher says so once.
 (Apple Silicon, and Intel on `macos-15-intel`), Windows (MSYS2 UCRT64) and
 Android, and packs it with `tools/package.sh` (`make dist` does the same
 locally). Every push to `main` replaces the pre-release `nightly`; a tag
-`v*` makes a release. A tag with a hyphen (`v0.2.0-rc1`) makes a
-pre-release.
+`v*` makes a release and posts it in `#rs2-releases` on Discord, through
+the webhook in the secret `DISCORD_RELEASES`. A tag with a hyphen
+(`v0.2.0-rc1`) makes a pre-release, which is not posted.
 
 `tools/release-notes.sh` writes a release's notes: the version's section
 of `CHANGELOG.md`, then `packaging/release-notes.md`, then GitHub's new
