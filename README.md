@@ -38,7 +38,7 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/wuhdSvaYra"><img alt="Join our Discord server" src="https://img.shields.io/badge/Join%20our%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="48"></a>
+  <a href="https://discord.gg/8hA4rgVzBG"><img alt="Join our Discord server" src="https://img.shields.io/badge/Join%20our%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="48"></a>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@
   <a href="CREDITS.md">Credits</a> ·
   <a href="PRIVACY.md">Privacy</a> ·
   <a href="LEGAL.md">Legal</a> ·
-  <a href="https://discord.gg/wuhdSvaYra">Discord</a> ·
+  <a href="https://discord.gg/8hA4rgVzBG">Discord</a> ·
   <a href="https://github.com/fthomys/ReSettlered2/issues">Issues</a>
 </p>
 
@@ -238,7 +238,7 @@ your version of the game. Never
 attach game files or the `game/` and `gen/` folders.
 
 You can also report a problem on the
-[Discord server](https://discord.gg/wuhdSvaYra), with the same log, and
+[Discord server](https://discord.gg/8hA4rgVzBG), with the same log, and
 ask questions or talk about ReSettlered II there.
 
 ## For developers

@@ -21,7 +21,7 @@
     {"label": "Releases", "url": "https://github.com/fthomys/ReSettlered2/releases"},
     {"label": "Changelog", "url": "https://github.com/fthomys/ReSettlered2/blob/main/CHANGELOG.md"},
     {"label": "Docs", "url": "https://github.com/fthomys/ReSettlered2/tree/main/docs"},
-    {"label": "Discord", "url": "https://discord.gg/wuhdSvaYra"}
+    {"label": "Discord", "url": "https://discord.gg/8hA4rgVzBG"}
   ],
   "notes": "Needs the player's own GOG copy of the Gold Edition 1.51; no game files are included. The launcher copies the game and translates S2.EXE on the player's machine. Any window size up to 6144x3840 with its own menu scale, wheel zoom, scrolling by fractions of a pixel, and every change to the game as a switch. Android is an early test. Next: the map editor (S2EDIT.EXE), the intro videos, and the Intel Mac build."
 }

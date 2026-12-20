@@ -31,7 +31,7 @@ the release tags. The packages are on the
 ## v1.3.2 (2026-12-16)
 
 - The launcher's main page has a **Join Discord** button above GitHub. It
-  opens the project's [Discord server](https://discord.gg/wuhdSvaYra).
+  opens the project's [Discord server](https://discord.gg/8hA4rgVzBG).
 - With "Map scale" set apart from the UI scale, the map no longer shows
   through the black edges of buttons or through open windows, and it
   darkens during a pause as in the original.

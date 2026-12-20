@@ -1358,7 +1358,7 @@ static const struct {
 };
 static bool projects_open;
 #define PROJECT_URL "https://github.com/fthomys/ReSettlered2"
-#define DISCORD_URL "https://discord.gg/wuhdSvaYra"
+#define DISCORD_URL "https://discord.gg/8hA4rgVzBG"
 
 static void draw_projects(void)
 {
