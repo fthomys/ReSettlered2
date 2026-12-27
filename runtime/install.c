@@ -246,6 +246,36 @@ static void remove_tree(const char *dir)
     SDL_RemovePath(dir);
 }
 
+/* A map the player added to the old copy's WORLDS comes along: every release
+ * under RecompLauncher installs again, and the copy it replaces is the only
+ * place that has the map. */
+static SDL_EnumerationResult keep_map(void *data, const char *dir, const char *name)
+{
+    Level *lv = data;
+    size_t n = strlen(name);
+    if (n < 5 || (SDL_strcasecmp(name + n - 4, ".SWD") && SDL_strcasecmp(name + n - 4, ".WLD")))
+        return SDL_ENUM_CONTINUE;
+    char *there = find_file(lv->to, name);
+    free(there);
+    if (there)
+        return SDL_ENUM_CONTINUE;
+    INFO("install: keeping the map %s", name);
+    return copy_entry(data, dir, name);
+}
+
+static void keep_maps(Copy *c, const char *old_copy, const char *new_copy)
+{
+    char *from = find_file(old_copy, "WORLDS");
+    if (!from)
+        return;
+    char to[1400];
+    snprintf(to, sizeof to, "%s/WORLDS", new_copy);
+    SDL_CreateDirectory(to);
+    Level lv = {c, to, NULL};
+    SDL_EnumerateDirectory(from, keep_map, &lv);
+    free(from);
+}
+
 /* the config whose sha256 is the executable's, by file name */
 static bool supported(const char *exe, char *config, size_t configsz, char digest[65])
 {
@@ -378,6 +408,8 @@ int module_install(const char *from, Progress *progress, char *err, size_t errsz
     }
     for (size_t i = 0; i < NWANTED; i++)
         free(srcs[i]);
+    if (!c.failed)
+        keep_maps(&c, to, staging);
     if (c.failed) {
         remove_tree(staging);
         snprintf(err, errsz, "%s", c.err);

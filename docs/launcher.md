@@ -35,6 +35,9 @@ without game files, so nothing can get in.
 
 `--install DIR` does steps 1 and 3 without the window.
 
+A map the player added to the old copy's `WORLDS` moves into the new one,
+unless that brings a map of the same name.
+
 ## Pages
 
 The window is 800x600 design pixels, scaled to the display, in one of
