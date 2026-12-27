@@ -7,7 +7,8 @@
 #
 #   Linux    OUTDIR/ReSettlered2-VERSION-linux-x86_64.AppImage and .tar.gz
 #            (appimagetool from $APPIMAGETOOL or the PATH)
-#   macOS    OUTDIR/ReSettlered2-VERSION-macos-ARCH.dmg (arm64 or x86_64)
+#   macOS    OUTDIR/ReSettlered2-VERSION-macos-ARCH.dmg (arm64 or x86_64), and
+#            the same app in a .zip, which is what RecompLauncher installs
 #   Windows  OUTDIR/ReSettlered2/ and OUTDIR/ReSettlered2-VERSION-windows-x86_64.zip
 #            (MSYS2; the CI makes the installer from the folder with Inno Setup)
 #
@@ -16,6 +17,8 @@
 # a plain make, it carries a translated game. On Linux and Windows this
 # system's gcc comes along (tools/gcc-bundle.sh), which builds the game
 # module on the player's machine (docs/launcher.md, "The GCC module").
+# recomplauncher.json lies at the top of every package but the DMG, where
+# RecompLauncher looks for it (docs/launcher.md, "RecompLauncher").
 set -euo pipefail
 
 version=${1:?usage: tools/package.sh VERSION [OUTDIR]}
@@ -144,6 +147,7 @@ linux)
     cp "$root/assets/icon-256.png" "$app/usr/share/icons/hicolor/256x256/apps/resettlered2.png"
     cp "$root/assets/icon-256.png" "$app/resettlered2.png"
     ln -s usr/bin/resettlered2 "$app/AppRun"
+    cp "$root/recomplauncher.json" "$app/"
     # appimagetool is an AppImage itself; extracting it needs no FUSE
     ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 "${APPIMAGETOOL:-appimagetool}" --no-appstream \
         "$app" "$out/ReSettlered2-$version-linux-x86_64.AppImage"
@@ -161,6 +165,7 @@ linux)
     patchelf --set-rpath '$ORIGIN/lib' "$dir/resettlered2"
     cp "$root/packaging/linux/resettlered2.desktop" "$dir/"
     cp "$root/assets/icon-256.png" "$dir/resettlered2.png"
+    cp "$root/recomplauncher.json" "$dir/"
     tar -C "$stage/tgz" -czf "$out/ReSettlered2-$version-linux-x86_64.tar.gz" ReSettlered2
     ;;
 macos)
@@ -189,6 +194,11 @@ macos)
     codesign --force --sign - "$app/Contents/Frameworks/$lib"
     codesign --force --sign - "$app"
     readme "$stage/dmg/README.txt"
+    mkdir "$stage/zip"
+    cp -R "$app" "$stage/dmg/README.txt" "$root/recomplauncher.json" "$stage/zip/"
+    zip=$out/ReSettlered2-$version-macos-$(uname -m).zip
+    rm -f "$zip"
+    ditto -c -k --norsrc "$stage/zip" "$zip"
     ln -s /Applications "$stage/dmg/Applications"
     hdiutil create -volname "ReSettlered II" -srcfolder "$stage/dmg" -ov -format UDZO \
         "$out/ReSettlered2-$version-macos-$(uname -m).dmg"
@@ -219,6 +229,7 @@ windows)
     bundle_gcc "$dir"
     licenses "$dir"
     readme "$dir/README.txt"
+    cp "$root/recomplauncher.json" "$dir/"
     (cd "$out" && rm -f "ReSettlered2-$version-windows-x86_64.zip" &&
         zip -qr "ReSettlered2-$version-windows-x86_64.zip" ReSettlered2)
     ;;

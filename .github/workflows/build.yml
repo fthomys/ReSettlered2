@@ -1,5 +1,5 @@
 # Builds the launcher program for players on Linux, macOS and Windows and
-# packs it with tools/package.sh: an AppImage and a tar.gz, a DMG, and a Windows
+# packs it with tools/package.sh: an AppImage and a tar.gz, a DMG and a zip, and a Windows
 # installer with a zip next to it; tools/android.sh adds an Android APK.
 #
 # Every push to main leaves the packages as artifacts of the run and in the
@@ -157,6 +157,12 @@ jobs:
         with:
           path: dist/ReSettlered2-${{ needs.version.outputs.version }}-macos-${{ matrix.arch }}.dmg
           archive: false
+          if-no-files-found: error
+      # packed like any artifact, as the Windows zip below
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ReSettlered2-${{ needs.version.outputs.version }}-macos-${{ matrix.arch }}.zip
+          path: dist/ReSettlered2-${{ needs.version.outputs.version }}-macos-${{ matrix.arch }}.zip
           if-no-files-found: error
 
   windows:
@@ -323,7 +329,7 @@ jobs:
           echo >> notes.md
           echo "<!-- resettlered-build sha=${GITHUB_SHA::7} time=$(git log -1 --format=%ct) version=$VERSION -->" >> notes.md
           # the Intel build is not tried on a Mac yet; only the nightly has it
-          rm -f dist/*-macos-x86_64.dmg
+          rm -f dist/*-macos-x86_64.{dmg,zip}
           gh release create "$VERSION" dist/*.{AppImage,tar.gz,dmg,exe,zip,apk} --title "ReSettlered II $VERSION" \
             --notes-file notes.md "${pre[@]}"
       # the release stands even if this post fails

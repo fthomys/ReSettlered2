@@ -237,7 +237,7 @@ hidden line naming the commit and its time, which the updates read.
 | System | Package |
 |---|---|
 | Windows | `ReSettlered2.exe` with `SDL3.dll` and the other MSYS2 DLLs it imports, as a zip and as an Inno Setup installer (`packaging/windows/installer.iss`, Inno Setup 6.7 or newer). It installs for the current user without asking (`/ALLUSERS` for everyone), speaks German or English after the Windows language, adds a Start menu entry and optionally a desktop icon, installs over a ReSettlered from before the rename, and asks on uninstall whether to delete the data folder. |
-| macOS | `ReSettlered2.app` in a DMG; `tcc/` and `maps/` in `Contents/Resources/`, SDL3 (for macOS 11) in `Contents/Frameworks/`, signed ad hoc. The Intel DMG goes into the nightly only. |
+| macOS | `ReSettlered2.app` in a DMG, and in a zip for [RecompLauncher](#recomplauncher); `tcc/` and `maps/` in `Contents/Resources/`, SDL3 (for macOS 11) in `Contents/Frameworks/`, signed ad hoc. The Intel packages go into the nightly only. |
 | Linux | an AppImage (glibc 2.35 or newer, SDL3 built on the oldest runner) and a tar.gz with the same program in `ReSettlered2/` |
 | Android | APKs for arm64 and x86_64, and a universal one for older updaters ([android.md](android.md)) |
 
