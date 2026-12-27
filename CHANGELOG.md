@@ -4,6 +4,33 @@ What changed for players in each release, built from the commits between
 the release tags. The packages are on the
 [releases page](https://github.com/fthomys/ReSettlered2/releases).
 
+## v1.5.0 (2026-12-27)
+
+- ReSettlered II works with
+  [RecompLauncher](https://recomplauncher.com/game/resettlered2). Choose
+  your game folder in its **Easy Setup**, and **Play** starts the game
+  without our launcher window. The settings, all patches and the backups of
+  your saved games are on the game's page there, and RecompLauncher installs
+  the updates. This is new and has not been tried inside RecompLauncher
+  itself yet, so please report what goes wrong (#28).
+- If you have played through RecompLauncher before, copy the `s2_v151…`
+  folders from your
+  [data folder](https://github.com/fthomys/ReSettlered2#where-your-saves-logs-and-settings-are)
+  into `recompdata/` once. The game keeps its saves there now.
+- A game folder with files missing is no longer taken without a word. On
+  Android the app then closed at the start of a match. The launcher checks
+  the folder when you choose it and the copy before **Play**, and names the
+  missing files. If you see that message, copy the whole game folder onto
+  your device again and choose it under **Tools**, **Change game folder…**
+  (#29).
+- If the game gives up with an error on Android, the app shows the error
+  before it closes.
+- Android copies only the game's own files and leaves out the 279 MB CD
+  image in GOG's folder.
+- On Linux both driver folders of the Polish edition, `DRIVERS` and
+  `Drivers`, are copied.
+- Maps you added yourself stay when you choose the game folder again.
+
 ## v1.4.2 (2026-12-16)
 
 - A tablet held upright shows "Turn your tablet" instead of the launcher or
