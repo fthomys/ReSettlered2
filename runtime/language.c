@@ -48,8 +48,9 @@ void language_load(void)
         if (lang < 0 && set[0] >= '0' && set[0] <= '2' && !set[1])
             lang = numbered[set[0] - '0'];
     }
-    /* a headless run shows the same language on every machine */
-    if (lang < 0 && !opt_headless)
+    /* a headless run shows the same language on every machine, but the
+     * player reads what the setup step says */
+    if (lang < 0 && (!opt_headless || opt_prepare))
         lang = from_system();
     SDL_SetAtomicInt(&chosen, lang);
 }

@@ -95,7 +95,7 @@ typedef enum {
     OT_KEY_FULLSCREEN,
     OT_KEY_OPTIONS,
     OT_KEY_SCREENSHOT,
-    OT_KEY_SCREENSHOT_PORTABLE,
+    OT_KEY_SCREENSHOT_DATA,
     OT_COUNT
 } OverlayText;
 
@@ -172,7 +172,7 @@ static const char *const ov_en[OT_COUNT] = {
     [OT_KEY_FULLSCREEN] = "Alt+Enter: fullscreen on and off",
     [OT_KEY_OPTIONS] = "Alt+O: ReSettlered II options",
     [OT_KEY_SCREENSHOT] = "Print Screen: screenshot to Pictures/ReSettlered2",
-    [OT_KEY_SCREENSHOT_PORTABLE] = "Print Screen: screenshot to portable/screenshots",
+    [OT_KEY_SCREENSHOT_DATA] = "Print Screen: screenshot to the data folder",
 };
 
 static const char *const ov_de[OT_COUNT] = {
@@ -247,7 +247,7 @@ static const char *const ov_de[OT_COUNT] = {
     [OT_KEY_FULLSCREEN] = "Alt+Enter: Vollbild an und aus",
     [OT_KEY_OPTIONS] = "Alt+O: ReSettlered II Einstellungen",
     [OT_KEY_SCREENSHOT] = "Druck: Bildschirmfoto in Bilder/ReSettlered2",
-    [OT_KEY_SCREENSHOT_PORTABLE] = "Druck: Bildschirmfoto in portable/screenshots",
+    [OT_KEY_SCREENSHOT_DATA] = "Druck: Bildschirmfoto in den Datenordner",
 };
 
 static const char *const ov_it[OT_COUNT] = {
@@ -323,7 +323,7 @@ static const char *const ov_it[OT_COUNT] = {
     [OT_KEY_FULLSCREEN] = "Alt+Enter: schermo intero",
     [OT_KEY_OPTIONS] = "Alt+O: opzioni di ReSettlered II",
     [OT_KEY_SCREENSHOT] = "Stamp: screenshot in Immagini/ReSettlered2",
-    [OT_KEY_SCREENSHOT_PORTABLE] = "Stamp: screenshot in portable/screenshots",
+    [OT_KEY_SCREENSHOT_DATA] = "Stamp: screenshot nella cartella dati",
 };
 
 static SDL_Window *ov_window;
@@ -738,8 +738,8 @@ static void draw_keys_tab(float x, float y, float w, float h)
     float cy = y + 4.f - keys_scroll.offset;
     for (int i = 0; i < n; i++) {
         OverlayText t = lines[i];
-        if (t == OT_KEY_SCREENSHOT && user_portable())
-            t = OT_KEY_SCREENSHOT_PORTABLE;
+        if (t == OT_KEY_SCREENSHOT && user_contained())
+            t = OT_KEY_SCREENSHOT_DATA;
         cy += ui_paragraph(FONT_BODY, x, cy, tw, UI_TEXT, tr_ov(t)) + 10.f;
     }
     ui_scroll_end();

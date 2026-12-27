@@ -225,15 +225,25 @@ const char *launcher_gen_dir(void);
 /* started by the launcher window to play (--launched): the window shows
  * fatal errors itself, and the log goes on in the window's file */
 extern bool opt_launched;
+/* --play: the game at once, the window only to show progress or an error */
+extern bool opt_play;
+
+/* runtime/recomplauncher.c: RecompLauncher's setup step (--prepare), which
+ * does the launcher's first start without a window. game, ds and soundfont
+ * are the player's files or NULL; get_soundfont downloads GeneralUser GS.
+ * Returns the program's exit code. */
+extern bool opt_prepare;
+int launcher_prepare(const char *game, const char *ds, const char *soundfont, bool get_soundfont);
 
 /* The name of ReSettlered II's folders on disk (data folder, screenshots):
  * no space, and apart from a ReSettlered for another game */
 #define RT_DIR_NAME "ReSettlered2"
 
 /* runtime/userdata.c: the player's data folder for ReSettlered II, ending in
- * a slash (--user-dir, portable/ beside the program, SDL's pref path, or on
- * Android the folder the player chose and the app's storage until then);
- * NULL when headless without --user-dir, so tests do not touch it */
+ * a slash (--user-dir, RecompLauncher's RECOMPLAUNCHER_DATA, portable/
+ * beside the program, SDL's pref path, or on Android the folder the player
+ * chose and the app's storage until then); NULL when headless without the
+ * first two, so tests do not touch it */
 extern const char *opt_user_dir;
 const char *user_dir(void);
 /* Where the copy of the game and its translation go, ending in a slash:
@@ -249,6 +259,9 @@ bool android_data_folder(char *dir, size_t n);
 #endif
 /* the data folder is portable/ beside the program */
 bool user_portable(void);
+/* nothing goes outside the data folder, screenshots neither: portable/, or
+ * the folder RecompLauncher names */
+bool user_contained(void);
 /* Mounts what the game writes (config "user_data") into the data folder,
  * filling a new save directory from the game's own */
 void user_data_init(void);

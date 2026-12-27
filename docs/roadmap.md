@@ -86,6 +86,11 @@ is in [CHANGELOG.md](../CHANGELOG.md).
 - [x] The DMG on a Mac with Apple Silicon
 - [ ] The Intel DMG on an Intel Mac, then into releases (remove the `rm`
       in the release job)
+- [x] RecompLauncher: setup, settings, saved games and direct start
+      ([launcher.md](launcher.md#recomplauncher)) (#28)
+- [ ] RecompLauncher with a real release on Windows, Linux and the Steam
+      Deck; saved games shared with a phone
+- [ ] GOG's offline installer as a source, as in ReSettlered IV
 - [ ] A compiler for the game module on macOS
 - [ ] The first start in a small window: the last line under "Turn on the
       game patches" runs under the buttons

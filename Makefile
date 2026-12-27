@@ -66,7 +66,7 @@ GAME_EXE_DEP := $(subst $(space),\$(space),$(GAME_EXE))
 # the launcher window (launcher.c and the files after it) copies the game
 # into the data folder for it (install.c)
 LAUNCHER_SRCS := runtime/module_tcc.c runtime/install.c runtime/launcher.c $(wildcard runtime/launcher_??.c) \
-    runtime/lbm.c runtime/net.c runtime/soundfont.c runtime/update.c
+    runtime/lbm.c runtime/net.c runtime/recomplauncher.c runtime/soundfont.c runtime/update.c
 RT_SRCS := $(filter-out $(LAUNCHER_SRCS),$(RT_SRCS))
 RT_OBJS := $(RT_SRCS:runtime/%.c=$(BUILD)/rt/%.o)
 
@@ -262,6 +262,13 @@ $(TEXTS_OK): tools/check_texts.py $(wildcard runtime/launcher_??.c patches/s2/la
 	python3 tools/check_texts.py
 	@touch $@
 $(BUILD)/rt/overlay.o: $(TEXTS_OK)
+
+# so does a patch or a save folder that recomplauncher.json does not have
+MANIFEST_OK := $(BUILD)/manifest.ok
+$(MANIFEST_OK): tools/check_manifest.py recomplauncher.json runtime/patchlist.h $(wildcard config/*.json) | $(BUILD)/rt
+	python3 tools/check_manifest.py
+	@touch $@
+$(BUILD)/rt/recomplauncher.o: $(MANIFEST_OK)
 
 $(BUILD)/gen/%.o: $(GEN)/%.c | $(BUILD)/gen
 	$(CC) $(CFLAGS) $(GEN_WARN) -c -o $@ $<

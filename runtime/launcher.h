@@ -224,6 +224,7 @@ typedef enum {
     T_UPDATE_CHECK_FAILED,
     T_UPDATE_SELF_BUILT,
     T_UPDATE_BROWSER,       /* Android: the APK is downloading in the browser */
+    T_PREPARED,             /* RecompLauncher's setup is done (recomplauncher.c) */
     T_LANGUAGE_TITLE,
     T_HUD_SPEED,
     T_HUD_PAUSE,
@@ -264,6 +265,8 @@ typedef enum {
 extern const char *const launcher_de[T_COUNT], *const launcher_en[T_COUNT],
     *const launcher_it[T_COUNT];
 const char *tr(Text t);
+/* launcher.c: what to tell the player for a LAUNCH_ reason (rt.h) */
+Text launcher_reason(int r);
 
 /* A file's own name, the last part of its path. Android's file picker
  * answers with a content:// URI whose last part holds it escaped

@@ -13,7 +13,8 @@ your computer. What it copies from your game and makes from it holds the
 game's code and content, which stays under its rights holders' copyright.
 Keep it on your computer and never share it: `game/`, `gen/`, `dsmaps/`
 and `dsmusic/` in the
-[data folder](README.md#where-your-saves-logs-and-settings-are), and
+[data folder](README.md#where-your-saves-logs-and-settings-are) (under
+RecompLauncher in `recompdata/`), and
 `gen/`, `build/` or a program built with `GAME=` from the source. The
 project's license, GPL-3.0-or-later, covers only its own code.
 

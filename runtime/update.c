@@ -71,8 +71,16 @@ static void fail(const char *fmt, const char *arg)
     SDL_SetAtomicInt(&state, UPD_FAILED);
 }
 
+bool update_managed(void)
+{
+    const char *managed = SDL_getenv("RECOMPLAUNCHER");
+    return managed && !strcmp(managed, "1");
+}
+
 bool update_possible(void)
 {
+    if (update_managed())
+        return false;
     if (SDL_getenv("S2R_UPDATE_URL"))
         return true;            /* tests/update-standin */
 #if defined(_WIN32)

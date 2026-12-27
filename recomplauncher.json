@@ -1,0 +1,430 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "ReSettlered II",
+  "repo": "fthomys/ReSettlered2",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your installed copy of The Settlers II Gold Edition from GOG",
+      "help": "The folder with S2.EXE. GOG's German, French, Polish and English (US) editions of version 1.51 work.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "S2.EXE" }
+    },
+    {
+      "id": "ds",
+      "role": "other",
+      "optional": true,
+      "label": "Maps and music of Die Siedler DS (.nds)",
+      "help": "An image of your own European cartridge adds its 106 maps and two music pieces.",
+      "formats": [{ "type": "file", "extensions": ["nds"] }]
+    },
+    {
+      "id": "soundfont",
+      "role": "other",
+      "optional": true,
+      "label": "A SoundFont of your own (.sf2)",
+      "help": "For the music setting General MIDI.",
+      "formats": [{ "type": "file", "extensions": ["sf2"] }]
+    }
+  ],
+  "start": {
+    "program": ["ReSettlered2.exe", "ReSettlered2.AppImage", "resettlered2", "ReSettlered2.app"],
+    "args": ["--play"],
+    "opens": "game"
+  },
+  "prepare": {
+    "program": ["ReSettlered2.exe", "ReSettlered2.AppImage", "resettlered2", "ReSettlered2.app"],
+    "args": ["--prepare", "--game={input:game}", "--ds-maps={input:ds}", "--soundfont={input:soundfont}"],
+    "label": "Copies the game and translates S2.EXE on your computer",
+    "done": ["{data}/game/S2.EXE", "{data}/gen/source.txt"],
+    "keeps_copy": true,
+    "options": [
+      {
+        "id": "generaluser_gs",
+        "label": "SoundFont GeneralUser GS for General MIDI",
+        "note": "Downloads 31 MB from this project's GitHub releases, once.",
+        "args": ["--get-soundfont"],
+        "license": {
+          "name": "GeneralUser GS license",
+          "url": "https://github.com/mrbumpy409/GeneralUser-GS/blob/main/documentation/LICENSE.txt"
+        }
+      }
+    ]
+  },
+  "config": [{ "id": "main", "format": "ini", "file": [{ "path": "{data}/settings.ini" }] }],
+  "settings": [
+    {
+      "id": "fullscreen",
+      "label": "Fullscreen",
+      "group": "Display",
+      "help": "Alt+Enter switches in the game.",
+      "choices": [{ "label": "On", "set": { "fullscreen": "1" } }, { "label": "Off", "set": { "fullscreen": "0" } }],
+      "defaults": { "fullscreen": "0" }
+    },
+    {
+      "id": "smooth",
+      "label": "Scaling",
+      "group": "Display",
+      "choices": [{ "label": "Sharp pixels", "set": { "smooth": "0" } }, { "label": "Smooth", "set": { "smooth": "1" } }],
+      "defaults": { "smooth": "0" }
+    },
+    {
+      "id": "dynamic_res",
+      "label": "Dynamic resolution",
+      "group": "Display",
+      "help": "The game's size follows the window or the screen.",
+      "choices": [{ "label": "On", "set": { "dynamic_res": "1" } }, { "label": "Off", "set": { "dynamic_res": "0" } }],
+      "defaults": { "dynamic_res": "1" }
+    },
+    {
+      "id": "ui_scale",
+      "label": "UI scale",
+      "group": "Display",
+      "help": "The size of menus and windows.",
+      "choices": [
+        { "label": "Automatic", "set": { "ui_scale": "0" } },
+        { "label": "100%", "set": { "ui_scale": "100" } },
+        { "label": "125%", "set": { "ui_scale": "125" } },
+        { "label": "150%", "set": { "ui_scale": "150" } },
+        { "label": "175%", "set": { "ui_scale": "175" } },
+        { "label": "200%", "set": { "ui_scale": "200" } },
+        { "label": "250%", "set": { "ui_scale": "250" } },
+        { "label": "300%", "set": { "ui_scale": "300" } }
+      ],
+      "defaults": { "ui_scale": "0" }
+    },
+    {
+      "id": "map_scale",
+      "label": "Map scale",
+      "group": "Display",
+      "help": "The size of the map, apart from menus and windows.",
+      "choices": [
+        { "label": "Match UI", "set": { "map_scale": "0" } },
+        { "label": "75%", "set": { "map_scale": "75" } },
+        { "label": "100%", "set": { "map_scale": "100" } },
+        { "label": "125%", "set": { "map_scale": "125" } },
+        { "label": "150%", "set": { "map_scale": "150" } },
+        { "label": "175%", "set": { "map_scale": "175" } },
+        { "label": "200%", "set": { "map_scale": "200" } },
+        { "label": "250%", "set": { "map_scale": "250" } },
+        { "label": "300%", "set": { "map_scale": "300" } }
+      ],
+      "defaults": { "map_scale": "0" }
+    },
+    {
+      "id": "show_fps",
+      "label": "Show frame rate",
+      "group": "Display",
+      "choices": [{ "label": "On", "set": { "show_fps": "1" } }, { "label": "Off", "set": { "show_fps": "0" } }],
+      "defaults": { "show_fps": "0" }
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "group": "Sound and language",
+      "help": "Automatic follows the game's own sound setup. General MIDI needs a SoundFont, Settlers DS your cartridge image; Set Up Again adds either.",
+      "choices": [
+        { "label": "Automatic", "set": { "music": "0" } },
+        { "label": "FM", "set": { "music": "1" } },
+        { "label": "General MIDI", "set": { "music": "2" } },
+        { "label": "Settlers DS", "set": { "music": "4" } },
+        { "label": "Off", "set": { "music": "3" } }
+      ],
+      "defaults": { "music": "0" }
+    },
+    {
+      "id": "launcher_language",
+      "label": "Language",
+      "group": "Sound and language",
+      "help": "For ReSettlered II's own pages. The game's texts stay in the language of your copy.",
+      "choices": [
+        { "label": "The system's", "set": { "launcher_language": "" } },
+        { "label": "English", "set": { "launcher_language": "en" } },
+        { "label": "Deutsch", "set": { "launcher_language": "de" } },
+        { "label": "Italiano", "set": { "launcher_language": "it" } }
+      ],
+      "defaults": { "launcher_language": "" }
+    },
+    {
+      "id": "discord",
+      "label": "Discord status",
+      "group": "Sound and language",
+      "help": "Shows on Discord which map you play.",
+      "choices": [{ "label": "On", "set": { "discord": "1" } }, { "label": "Off", "set": { "discord": "0" } }],
+      "defaults": { "discord": "1" }
+    },
+    {
+      "id": "camera_keys",
+      "label": "Move the map with keys",
+      "group": "Comfort patches",
+      "help": "The arrow keys and W, A, S, D.",
+      "choices": [{ "label": "On", "set": { "camera_keys": "1" } }, { "label": "Off", "set": { "camera_keys": "0" } }],
+      "defaults": { "camera_keys": "1" }
+    },
+    {
+      "id": "camera_speed",
+      "label": "Key scrolling speed",
+      "group": "Comfort patches",
+      "when": { "camera_keys": "1" },
+      "choices": [
+        { "label": "Slow", "set": { "camera_speed": "1" } },
+        { "label": "Normal", "set": { "camera_speed": "2" } },
+        { "label": "Fast", "set": { "camera_speed": "3" } }
+      ],
+      "defaults": { "camera_speed": "2" }
+    },
+    {
+      "id": "middle_drag",
+      "label": "Middle button drags the map",
+      "group": "Comfort patches",
+      "choices": [{ "label": "On", "set": { "middle_drag": "1" } }, { "label": "Off", "set": { "middle_drag": "0" } }],
+      "defaults": { "middle_drag": "1" }
+    },
+    {
+      "id": "drag_board",
+      "label": "Right button grabs the map",
+      "group": "Comfort patches",
+      "help": "Off, a right-drag moves the camera the way the pointer goes, as in 1996.",
+      "choices": [{ "label": "On", "set": { "drag_board": "1" } }, { "label": "Off", "set": { "drag_board": "0" } }],
+      "defaults": { "drag_board": "1" }
+    },
+    {
+      "id": "wheel_zoom",
+      "label": "Wheel zoom",
+      "group": "Comfort patches",
+      "choices": [{ "label": "On", "set": { "wheel_zoom": "1" } }, { "label": "Off", "set": { "wheel_zoom": "0" } }],
+      "defaults": { "wheel_zoom": "1" }
+    },
+    {
+      "id": "pointer_stays",
+      "label": "Activity window: pointer stays put",
+      "group": "Comfort patches",
+      "help": "Off, the game moves the pointer onto the window's first button, as in 1996.",
+      "choices": [
+        { "label": "On", "set": { "pointer_stays": "1" } },
+        { "label": "Off", "set": { "pointer_stays": "0" } }
+      ],
+      "defaults": { "pointer_stays": "1" }
+    },
+    {
+      "id": "activity_focus",
+      "label": "Activity window: autofocus",
+      "group": "Comfort patches",
+      "help": "The window names the building under the pointer at once.",
+      "choices": [
+        { "label": "On", "set": { "activity_focus": "1" } },
+        { "label": "Off", "set": { "activity_focus": "0" } }
+      ],
+      "defaults": { "activity_focus": "1" }
+    },
+    {
+      "id": "smooth_scroll",
+      "label": "Smooth scrolling",
+      "group": "Comfort patches",
+      "choices": [
+        { "label": "On", "set": { "smooth_scroll": "1" } },
+        { "label": "Off", "set": { "smooth_scroll": "0" } }
+      ],
+      "defaults": { "smooth_scroll": "1" }
+    },
+    {
+      "id": "smooth_figures",
+      "label": "Figures walk smoothly",
+      "group": "Comfort patches",
+      "help": "Settlers, animals and ships move evenly, one step behind the simulation.",
+      "choices": [
+        { "label": "On", "set": { "smooth_figures": "1" } },
+        { "label": "Off", "set": { "smooth_figures": "0" } }
+      ],
+      "defaults": { "smooth_figures": "0" }
+    },
+    {
+      "id": "display_pace",
+      "label": "Frame rate of the display",
+      "group": "Comfort patches",
+      "help": "Off, a steady 60 as in 1996.",
+      "choices": [{ "label": "On", "set": { "display_pace": "1" } }, { "label": "Off", "set": { "display_pace": "0" } }],
+      "defaults": { "display_pace": "1" }
+    },
+    {
+      "id": "max_fps",
+      "label": "At most",
+      "group": "Comfort patches",
+      "when": { "display_pace": "1" },
+      "choices": [
+        { "label": "As the display", "set": { "max_fps": "0" } },
+        { "label": "60 frames a second", "set": { "max_fps": "60" } },
+        { "label": "120 frames a second", "set": { "max_fps": "120" } },
+        { "label": "144 frames a second", "set": { "max_fps": "144" } },
+        { "label": "240 frames a second", "set": { "max_fps": "240" } }
+      ],
+      "defaults": { "max_fps": "0" }
+    },
+    {
+      "id": "speed_4x",
+      "label": "Game speed up to 4x (V)",
+      "group": "Comfort patches",
+      "help": "Off, V switches between 1x and 2x.",
+      "choices": [{ "label": "On", "set": { "speed_4x": "1" } }, { "label": "Off", "set": { "speed_4x": "0" } }],
+      "defaults": { "speed_4x": "1" }
+    },
+    {
+      "id": "speed",
+      "label": "Speed at start",
+      "group": "Comfort patches",
+      "when": { "speed_4x": "1" },
+      "choices": [
+        { "label": "1x", "set": { "speed": "1" } },
+        { "label": "2x", "set": { "speed": "2" } },
+        { "label": "4x", "set": { "speed": "4" } }
+      ],
+      "defaults": { "speed": "1" }
+    },
+    {
+      "id": "music_shuffle",
+      "label": "Shuffle the music",
+      "group": "Comfort patches",
+      "help": "Off, a song repeats until you pick another in the music window.",
+      "choices": [
+        { "label": "On", "set": { "music_shuffle": "1" } },
+        { "label": "Off", "set": { "music_shuffle": "0" } }
+      ],
+      "defaults": { "music_shuffle": "0" }
+    },
+    {
+      "id": "music_shuffle_rounds",
+      "label": "Plays per song",
+      "group": "Comfort patches",
+      "when": { "music_shuffle": "1" },
+      "choices": [
+        { "label": "1", "set": { "music_shuffle_rounds": "1" } },
+        { "label": "2", "set": { "music_shuffle_rounds": "2" } },
+        { "label": "3", "set": { "music_shuffle_rounds": "3" } }
+      ],
+      "defaults": { "music_shuffle_rounds": "2" }
+    },
+    {
+      "id": "seafaring",
+      "label": "Seafaring in free games",
+      "group": "Game patches",
+      "help": "The shipyard builds ships on maps with harbour sites. Changes how the game plays, in saved games too. Games started without it may run into errors, so save first.",
+      "choices": [{ "label": "On", "set": { "seafaring": "1" } }, { "label": "Off", "set": { "seafaring": "0" } }],
+      "defaults": { "seafaring": "0" }
+    },
+    {
+      "id": "harbour_sites",
+      "label": "Generate harbour sites",
+      "group": "Game patches",
+      "help": "For free games on maps without any.",
+      "when": { "seafaring": "1" },
+      "choices": [
+        { "label": "On", "set": { "harbour_sites": "1" } },
+        { "label": "Off", "set": { "harbour_sites": "0" } }
+      ],
+      "defaults": { "harbour_sites": "1" }
+    },
+    {
+      "id": "ship_fixes",
+      "label": "Fix the ship transport",
+      "group": "Fixes",
+      "help": "Changes how the game plays, in saved games too. Games started without it may run into errors, so save first.",
+      "choices": [{ "label": "On", "set": { "ship_fixes": "1" } }, { "label": "Off", "set": { "ship_fixes": "0" } }],
+      "defaults": { "ship_fixes": "0" }
+    },
+    {
+      "id": "fix_ship_share",
+      "label": "No empty ship trips",
+      "group": "Fixes",
+      "when": { "ship_fixes": "1" },
+      "choices": [
+        { "label": "On", "set": { "fix_ship_share": "1" } },
+        { "label": "Off", "set": { "fix_ship_share": "0" } }
+      ],
+      "defaults": { "fix_ship_share": "1" }
+    },
+    {
+      "id": "fix_harbour_want",
+      "label": "No harbour wants left standing",
+      "group": "Fixes",
+      "when": { "ship_fixes": "1" },
+      "choices": [
+        { "label": "On", "set": { "fix_harbour_want": "1" } },
+        { "label": "Off", "set": { "fix_harbour_want": "0" } }
+      ],
+      "defaults": { "fix_harbour_want": "1" }
+    },
+    {
+      "id": "fix_anchorage",
+      "label": "No crash when a harbour falls",
+      "group": "Fixes",
+      "when": { "ship_fixes": "1" },
+      "choices": [
+        { "label": "On", "set": { "fix_anchorage": "1" } },
+        { "label": "Off", "set": { "fix_anchorage": "0" } }
+      ],
+      "defaults": { "fix_anchorage": "1" }
+    },
+    {
+      "id": "all_chapters",
+      "label": "Roman campaign: all chapters open",
+      "group": "Cheats",
+      "help": "Your progress stays as it is.",
+      "choices": [{ "label": "On", "set": { "all_chapters": "1" } }, { "label": "Off", "set": { "all_chapters": "0" } }],
+      "defaults": { "all_chapters": "0" }
+    },
+    {
+      "id": "all_lands",
+      "label": "World campaign: all lands open",
+      "group": "Cheats",
+      "help": "Your progress stays as it is.",
+      "choices": [{ "label": "On", "set": { "all_lands": "1" } }, { "label": "Off", "set": { "all_lands": "0" } }],
+      "defaults": { "all_lands": "0" }
+    },
+    {
+      "id": "log",
+      "label": "Log",
+      "group": "Advanced",
+      "help": "How much the log for a bug report holds.",
+      "choices": [
+        { "label": "Normal", "set": { "log": "0" } },
+        { "label": "Detailed", "set": { "log": "1" } },
+        { "label": "Everything", "set": { "log": "2" } }
+      ],
+      "defaults": { "log": "0" }
+    }
+  ],
+  "groups": [{ "id": "Advanced", "advanced": true }],
+  "saves": ["{data}/s2_v151/SAVE", "{data}/s2_v151_en/SAVE", "{data}/s2_v151_gog/SAVE"],
+  "android_saves": [
+    "{storage}/Documents/ReSettlered2/s2_v151/SAVE",
+    "{storage}/Documents/ReSettlered2/s2_v151_en/SAVE",
+    "{storage}/Documents/ReSettlered2/s2_v151_gog/SAVE"
+  ],
+  "android_saves_shared": true,
+  "folders": {
+    "game": [{ "path": "{data}/game" }],
+    "logs": [{ "path": "{data}" }],
+    "maps": [{ "path": "{data}/game/WORLDS" }],
+    "screenshots": [{ "path": "{data}/screenshots" }],
+    "data": [{ "path": "{data}" }]
+  },
+  "actions": [
+    {
+      "id": "maps",
+      "label": "Open Maps Folder",
+      "help": "For your own maps: .SWD files with a name of up to 8 letters. They show up under Own in the map chooser.",
+      "open": "maps"
+    },
+    { "id": "screenshots", "label": "Open Screenshots Folder", "open": "screenshots" },
+    {
+      "id": "data",
+      "label": "Open Data Folder",
+      "help": "Saved games, settings and the log.",
+      "open": "data"
+    }
+  ],
+  "system": { "windows": { "version": "10" }, "linux": { "glibc": "2.35" }, "macos": { "version": "11" } },
+  "handles_discord_presence": true
+}

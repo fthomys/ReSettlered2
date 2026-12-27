@@ -57,10 +57,11 @@ unpack them; take them from the run page or with
 | `patches/s2/` | Fixes and features for `S2.EXE`; `<version>/addr.h` has each version's addresses |
 | `mods/`, `examples/mods/` | Mods ([mods/README.md](../mods/README.md)) |
 | `maps/` | Maps that come with ReSettlered II ([maps/README.md](../maps/README.md)) |
-| `tools/` | Developer tools: `addrmap.py` (with `le.py`), `peek.py`, `logo.py`; `pngtoc.c` and `bin2c.c`, which the build runs; `package.sh`, `gcc-bundle.sh`, `android.sh` |
+| `tools/` | Developer tools: `addrmap.py` (with `le.py`), `peek.py`, `logo.py`; `check_texts.py` and `check_manifest.py`, which the build runs; `pngtoc.c` and `bin2c.c`, which the build runs; `package.sh`, `gcc-bundle.sh`, `android.sh` |
 | `packaging/` | What the packages need besides the program, and the release notes |
 | `android/` | The Android app ([android.md](android.md)) |
 | `tests/` | Input scripts and the Discord stand-in |
+| `recomplauncher.json` | What RecompLauncher reads from the packages ([launcher.md](launcher.md#recomplauncher)) |
 | `.recomp.json` | The project's row on [recomp.fyi](https://recomp.fyi/spec), read from `main` once a day: status, platforms, the supported GOG editions with the SHA-1 of their `S2.EXE` |
 | `third_party/` | SDL3 headers, TinySoundFont, Nuked OPL3, TinyCC, Capstone, stb, fonts |
 | `gen/`, `build/`, `orig*/` | Generated or local, ignored by git |
@@ -92,7 +93,7 @@ build/resettlered-tcc                  # without -g: the launcher window
 
 | Option | Use |
 |---|---|
-| `-g DIR` | game folder (default: the current one) |
+| `-g DIR`, `--game DIR`, `--game=DIR` | game folder (default: the current one) |
 | `--res WxH` | start in this size, up to 6144x3840, without saving it |
 | `--fullscreen`, `--window` | borderless fullscreen or a window |
 | `--ui-scale P`, `--map-scale P` | UI scale 100 to 300%, map scale 50 to 300% |
@@ -102,6 +103,8 @@ build/resettlered-tcc                  # without -g: the launcher window
 | `--ds-maps FILE` | take the maps and music of a Die Siedler DS cartridge image into the data folder, then exit |
 | `--user-dir DIR` | another data folder |
 | `--install DIR` | `resettlered-tcc`: copy a game folder into the data folder without the window |
+| `--play` | `resettlered-tcc`: play that copy at once, without the window |
+| `--prepare` | `resettlered-tcc`: RecompLauncher's setup step ([launcher.md](launcher.md#recomplauncher)) |
 | `--fps` | frame times in the corner of the window |
 | `--nosound` | no sound and no music |
 | `-- ARGS` | passed on to the game (`-- DT`, `-- ENG` for its language) |

@@ -24,6 +24,16 @@ int module_install(const char *from_dir, struct Progress *progress, char *err, s
     return LAUNCH_COPY_FAILED;
 }
 
+int launcher_prepare(const char *game, const char *ds, const char *soundfont, bool get_soundfont)
+{
+    (void)game;
+    (void)ds;
+    (void)soundfont;
+    (void)get_soundfont;
+    fprintf(stderr, "--prepare is for the launcher build (make tcc)\n");
+    return 1;
+}
+
 /* the build with make has no launcher window and plays a game directory */
 int launcher_run(int argc, char **argv)
 {

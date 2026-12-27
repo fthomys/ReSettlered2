@@ -764,8 +764,8 @@ static void save_shot(const char *name)
     write_shot(path);
 }
 
-/* PrintScreen: into --shots if given, else screenshots/ in a portable data
- * folder, else Pictures/ReSettlered2 (or the preferences folder), named
+/* PrintScreen: into --shots if given, else screenshots/ in a data folder
+ * that keeps everything (user_contained), else Pictures/ReSettlered2 (or the preferences folder), named
  * after the time */
 static void player_shot(void)
 {
@@ -780,7 +780,7 @@ static void player_shot(void)
     /* both folders end with a path separator */
     char *pref = NULL;
     const char *base, *folder = RT_DIR_NAME;
-    if (user_portable()) {
+    if (user_contained()) {
         base = user_dir();
         folder = "screenshots";
     } else {

@@ -8,10 +8,13 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.provider.Settings;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
 import android.view.Display;
 import android.view.Surface;
@@ -39,6 +42,21 @@ public class ResettleredActivity extends SDLActivity {
     private static final String TAG = "ReSettlered";
     private static final int PICK_GAME = 0x5232, PICK_DATA = 0x5233, ACCESS = 0x5234;
     private static final String STORAGE = "com.android.externalstorage.documents";
+
+    /* RecompLauncher opens the app with this extra and brings its updates
+     * itself. runtime/update.c looks for it in the environment, as on a
+     * computer, which the native code reads after this. */
+    @Override
+    protected void onCreate(Bundle state) {
+        if ("1".equals(getIntent().getStringExtra("RECOMPLAUNCHER"))) {
+            try {
+                Os.setenv("RECOMPLAUNCHER", "1", true);
+            } catch (ErrnoException e) {
+                Log.w(TAG, "cannot pass on RECOMPLAUNCHER", e);
+            }
+        }
+        super.onCreate(state);
+    }
 
     /* The activity is exported, so any app can start it with extras;
      * options such as --user-dir, --script or --gen would let it write

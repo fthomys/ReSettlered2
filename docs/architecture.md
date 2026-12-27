@@ -178,6 +178,7 @@ so the game starts without it.
 | `host.h`, `host_posix.c`, `host_win32.c` | Address space, threads, faults, time |
 | `cpu.h`, `fpu.h`, `rt.h`, `image.h` | CPU state, helpers for the generated code, shared declarations, the memory map |
 | `module.h`, `module_static.c`, `module_tcc.c`, `tcclibc/` | The game module: linked in by make, or translated and compiled at start ([launcher.md](launcher.md#compiling-the-game)) |
+| `recomplauncher.c` | The setup step for RecompLauncher ([launcher.md](launcher.md#recomplauncher)) |
 | `launcher.c`, `launcher_<code>.c`, `lbm.c` | The launcher window, its texts and the game's menu pictures ([launcher.md](launcher.md)) |
 | `language.c` | The language of the launcher, the overlay and the patches' pages ([launcher.md](launcher.md#languages)) |
 | `ui.c`, `truetype.c` | The drawing kit of the launcher, the overlay and the phone's buttons, in the look of the game's menus |

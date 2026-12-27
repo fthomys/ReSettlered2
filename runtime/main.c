@@ -8,6 +8,7 @@
 #include <unistd.h>
 
 #include <SDL3/SDL_messagebox.h>
+#include <SDL3/SDL_stdinc.h>
 #ifdef __ANDROID__
 #include <sys/stat.h>
 #include <android/log.h>
@@ -37,6 +38,8 @@ const GameModule *game;
 bool opt_sound = true;
 bool opt_headless;
 bool opt_launched;
+bool opt_play;
+bool opt_prepare;
 const char *opt_shot_dir;
 const char *opt_script;
 int opt_shot_ms;
@@ -318,7 +321,12 @@ static void usage(const char *prog)
             "  --ds-maps F copy the maps of a Die Siedler DS cartridge image F into\n"
             "              the data folder and exit\n"
             "  --install D (resettlered-tcc) copy the game in folder D into the data\n"
-            "              folder and exit; without -g that copy is played\n", prog);
+            "              folder and exit; without -g that copy is played\n"
+            "  --play      (resettlered-tcc) play that copy at once, without the window\n"
+            "  --prepare   (resettlered-tcc) RecompLauncher's setup step: copy, translate and\n"
+            "              build without a window, printing the progress. Takes --game=D,\n"
+            "              --ds-maps=F, --soundfont=F and --get-soundfont (GeneralUser GS)\n"
+            "  --game D, --game=D  the same as -g\n", prog);
     exit(2);
 }
 
@@ -359,11 +367,19 @@ static void check_game_exe(void)
 int main(int argc, char **argv)
 {
     module_init(argc, argv);
-    bool music_given = false;
+    bool music_given = false, get_soundfont = false;
     int i;
     for (i = 1; i < argc; i++) {
         if (!strcmp(argv[i], "--")) { i++; break; }
-        if (!strcmp(argv[i], "-g") && i + 1 < argc) game_dir = argv[++i];
+        if ((!strcmp(argv[i], "-g") || !strcmp(argv[i], "--game")) && i + 1 < argc) game_dir = argv[++i];
+        /* RecompLauncher leaves out an argument whose file is missing, so
+         * these come in one piece */
+        else if (!strncmp(argv[i], "--game=", 7) && argv[i][7]) game_dir = argv[i] + 7;
+        else if (!strncmp(argv[i], "--ds-maps=", 10) && argv[i][10]) opt_ds_maps = argv[i] + 10;
+        else if (!strncmp(argv[i], "--soundfont=", 12) && argv[i][12]) opt_soundfont = argv[i] + 12;
+        else if (!strcmp(argv[i], "--get-soundfont")) get_soundfont = true;
+        else if (!strcmp(argv[i], "--prepare")) opt_prepare = opt_headless = true;
+        else if (!strcmp(argv[i], "--play")) opt_play = true;
         else if (!strcmp(argv[i], "-v")) log_level++;
         else if (!strcmp(argv[i], "-q")) log_level = LOG_ERR;
         else if (!strcmp(argv[i], "--nosound")) opt_sound = false;
@@ -440,7 +456,13 @@ int main(int argc, char **argv)
     guest_argv = args;
     if (getenv("S2R_LOG"))
         log_level = atoi(getenv("S2R_LOG"));
+    /* its view for a sofa or a Steam Deck, where a window would be lost */
+    const char *mode = SDL_getenv("RECOMPLAUNCHER_MODE");
+    if (opt_fullscreen < 0 && mode && !strcmp(mode, "bigpicture"))
+        opt_fullscreen = 1;
     log_open();
+    if (opt_prepare)
+        exit(launcher_prepare(game_dir, opt_ds_maps, opt_soundfont, get_soundfont));
     if (opt_ds_maps) {
         const char *dir = user_dir();
         if (!dir)

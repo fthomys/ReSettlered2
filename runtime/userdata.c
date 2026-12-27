@@ -10,7 +10,8 @@
  * version, since saved games of one build may not suit another. The config
  * says what that is (game->save_dir, game->user_files); the game
  * directory is then only read. A folder "portable" beside the program
- * takes the data folder's place. On Android it is a folder in shared
+ * takes the data folder's place, and so does the one RecompLauncher names
+ * (docs/launcher.md, RecompLauncher). On Android it is a folder in shared
  * storage the player chooses (docs/android.md, Data folder), and the copy
  * of the game with its translation stays in the app's own storage.
  *
@@ -35,10 +36,18 @@ const char *opt_user_dir;
  * "portable.txt" easily ends up as portable.txt.txt. */
 #define PORTABLE_DIR "portable"
 
+/* The folder RecompLauncher keeps, backs up and removes with the game. It
+ * goes before portable/, which an update of the program could reach. */
+static const char *launcher_dir(void)
+{
+    const char *dir = SDL_getenv("RECOMPLAUNCHER_DATA");
+    return dir && dir[0] ? dir : NULL;
+}
+
 bool user_portable(void)
 {
     static int found = -1;
-    if (opt_user_dir)
+    if (opt_user_dir || launcher_dir())
         return false;
     if (found < 0) {
         char path[1024];
@@ -47,6 +56,11 @@ bool user_portable(void)
         found = SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_DIRECTORY;
     }
     return found;
+}
+
+bool user_contained(void)
+{
+    return !opt_user_dir && (launcher_dir() || user_portable());
 }
 
 /* Before the project took the II, the data folder was "ReSettlered" next
@@ -98,6 +112,8 @@ const char *user_dir(void)
         return user_base;
     if (opt_user_dir) {
         snprintf(user_base, sizeof user_base, "%s/", opt_user_dir);
+    } else if (launcher_dir()) {
+        snprintf(user_base, sizeof user_base, "%s/", launcher_dir());
     } else if (opt_headless) {
         return NULL;
     } else if (user_portable()) {

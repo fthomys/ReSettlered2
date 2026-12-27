@@ -20,6 +20,9 @@ typedef enum {
     UPD_FAILED,
 } UpdateState;
 
+/* RecompLauncher started this program and brings its releases: an update of
+ * our own would replace files under it. */
+bool update_managed(void);
 /* This program can replace itself: the Windows installer put it there, it
  * runs as an AppImage, or it is a macOS app. A program built from the
  * source is updated with git instead. */

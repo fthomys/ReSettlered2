@@ -124,6 +124,11 @@ void host_fault_handler(void (*report)(uint64_t host_addr, int sig))
     SetUnhandledExceptionFilter(on_unhandled);
 }
 
+void host_pass_focus(unsigned pid)
+{
+    AllowSetForegroundWindow(pid);
+}
+
 uint64_t host_time_us(void)
 {
     static LARGE_INTEGER freq;

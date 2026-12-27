@@ -33,10 +33,47 @@ without game files, so nothing can get in.
 5. `S2.EXE` is translated into `gen/` and the game module is built (see
    [Compiling](#compiling-the-game)).
 
-`--install DIR` does steps 1 and 3 without the window.
+`--install DIR` does steps 1 and 3 without the window, `--prepare` 1 and 3
+to 5 ([RecompLauncher](#recomplauncher)).
 
 A map the player added to the old copy's `WORLDS` moves into the new one,
 unless that brings a map of the same name.
+
+## RecompLauncher
+
+[RecompLauncher](https://recomplauncher.com) reads
+[`recomplauncher.json`](../recomplauncher.json) from the top of a package
+and then sets the game up, shows the settings and backs up the saved games
+itself. Its [guide](https://github.com/elripalda/RecompLauncher/blob/main/docs/DEVELOPERS.md)
+describes the file. Every package but the DMG and the APKs carries it; the
+macOS zip exists for it, since RecompLauncher takes the app from a zip.
+
+| Part | What it does here |
+|---|---|
+| Setup | `--prepare --game=DIR [--ds-maps=FILE] [--soundfont=FILE] [--get-soundfont]` (`runtime/recomplauncher.c`): copies, translates and builds the module without a window, and prints `progress` and `wrong-input` lines. It runs again after every release, without `--game` when the player's folder is gone, and does only what is due. |
+| Play | `--play` starts the copy without the launcher window |
+| Settings | written into `settings.ini` before a start: all patches and the settings of the game's own page |
+| Saved games | the `SAVE` folder of each version; on Android the same folders in `Documents/ReSettlered2`, so phone and computer share them |
+| Buttons | open the folders for own maps, screenshots and the data |
+
+Three variables come from RecompLauncher:
+
+| Variable | Effect |
+|---|---|
+| `RECOMPLAUNCHER_DATA` | the data folder (`recompdata/` in the game's folder). It goes before `portable/` but after `--user-dir`; screenshots go into its `screenshots/`. |
+| `RECOMPLAUNCHER=1` | no update check, and the launcher window has no buttons for updates (`update_managed`). On Android it comes as an extra of the intent. |
+| `RECOMPLAUNCHER_MODE=bigpicture` | the game starts fullscreen |
+
+- `--play` keeps the launcher's process around the game, since `S2.EXE` ends
+  with code 1 after a plain quit too: it exits with 0 then and with 1 after
+  an error, starts the game again after "Intro", and opens the window only
+  for an error or a translation that is due.
+- RecompLauncher cannot ask before a game patch goes on, so the help texts
+  of those patches carry the warning. The file's texts are English only, as
+  the format has no translations.
+- `tools/check_manifest.py` runs with `make tcc` and stops the build when a
+  patch of `runtime/patchlist.h` or a version's save folder differs from
+  the file.
 
 ## Pages
 
@@ -214,7 +251,8 @@ git, gave the program a `+` revision and made it translate at every start.
 `runtime/update.c`. The channel is a setting: stable (the default),
 nightly or off. The installed program (the Windows installer's, the
 AppImage, the macOS app, the APK) asks the GitHub API for the channel's
-release at every start, and Tools has "Check for updates". A release whose
+release at every start, and Tools has "Check for updates". Started by
+[RecompLauncher](#recomplauncher) it does neither. A release whose
 hidden line names another commit made later than this build's is newer;
 the main page then offers it.
 

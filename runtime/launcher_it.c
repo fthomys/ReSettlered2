@@ -185,6 +185,7 @@ const char *const launcher_it[T_COUNT] = {
         "da sola. Usi git pull per ottenere la nuova versione.",
     [T_UPDATE_BROWSER] = "Il browser sta scaricando la nuova versione. Tocchi il file "
         "scaricato e Android la installerà sopra questa.",
+    [T_PREPARED] = "Pronto per giocare",
     [T_LANGUAGE_TITLE] = "Lingua",
     [T_HUD_SPEED] = "Velocità",
     [T_HUD_PAUSE] = "Pausa",

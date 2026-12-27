@@ -64,7 +64,7 @@ APKs only.
 The update check goes through Java's HTTPS (`fetch` in
 `ResettleredActivity`), since an app has no curl. The update button opens
 the APK in the browser; tapping the download installs it over the app. The
-check needs only the INTERNET permission; the one other permission the app
+check does not run when RecompLauncher opened the app, and needs only the INTERNET permission; the one other permission the app
 asks for is the access to all files of the [data folder](#data-folder).
 
 ## Data folder

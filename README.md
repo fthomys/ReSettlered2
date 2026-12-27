@@ -127,6 +127,12 @@ editor. Everything open is in the [roadmap](docs/roadmap.md).
 
 ## Quick start
 
+### RecompLauncher
+In [RecompLauncher](https://recomplauncher.com/game/resettlered2), install
+ReSettlered II, choose your game folder in **Easy Setup** and press
+**Play**. The settings, the patches and the backups of your saved games are
+on the game's page there, and RecompLauncher installs the updates.
+
 ### Windows
 1. Download `ReSettlered2-<version>-windows-x86_64-setup.exe` from the
    [latest release](https://github.com/fthomys/ReSettlered2/releases/latest)
@@ -202,6 +208,7 @@ folder is only read.
 | macOS | `~/Library/Application Support/ReSettlered2/` |
 | Linux | `~/.local/share/ReSettlered2/` |
 | Android | the folder chosen at the first start, `Documents/ReSettlered2` by default ([Android](docs/android.md#data-folder)) |
+| RecompLauncher | `recompdata/` in the folder it installed ReSettlered II in |
 
 | What | Where in it |
 |---|---|
@@ -215,6 +222,10 @@ folder is only read.
 On the first start the saved games and the campaign progress are copied
 from your game folder's `SAVE`. A data folder called `ReSettlered`, from
 before the project's rename, moves here by itself.
+
+RecompLauncher starts with a data folder of its own. To bring your saved
+games along, copy the `s2_v151…` folders from your data folder into
+`recompdata/` (**Open Data Folder** on the game's page).
 
 ### Portable mode
 

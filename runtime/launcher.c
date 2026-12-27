@@ -19,7 +19,12 @@
  * lines go on in the same resettlered.log. Like SIEDLER2.EXE, the DOS
  * starter, it starts the game again when it ends with code 2 (the main
  * menu's "Intro") or 3 (after the credits), where SIEDLER2.EXE played a
- * video in between. */
+ * video in between.
+ *
+ * --play starts the copy at once and ends with it. This process still
+ * stands around the game: S2.EXE ends with code 1 after a plain quit as
+ * after an error, which whoever started it could not tell apart. The window
+ * opens only to show a translation or an error. */
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -70,6 +75,7 @@ static int ds_count, own_count;
 static int saved_argc;
 static char **saved_argv;
 static bool play_here;          /* Android: the game runs on in this process */
+static bool straight;           /* --play, with a copy to play */
 
 /* what the last action did, under the buttons */
 static char status[512];
@@ -152,7 +158,7 @@ static void check_downgrade(void)
     modal.detail[0] = 0;
 }
 
-static Text reason(int r)
+Text launcher_reason(int r)
 {
     switch (r) {
     case LAUNCH_NOT_DS: return T_NOT_DS;
@@ -161,6 +167,8 @@ static Text reason(int r)
     case LAUNCH_NO_EXE: return T_NO_EXE;
     case LAUNCH_UNKNOWN_EXE: return T_UNKNOWN_EXE;
     case LAUNCH_INCOMPLETE: return T_INCOMPLETE;
+    case LAUNCH_NOT_SOUNDFONT: return T_NOT_SOUNDFONT;
+    case LAUNCH_DOWNLOAD_FAILED: return T_DOWNLOAD_FAILED;
     default: return T_COPY_FAILED;
     }
 }
@@ -583,7 +591,7 @@ static void job_done(void)
     case JOB_INSTALL:
         if (work.result) {
             WARN("install: %s", work.err);
-            show_error(tr(reason(work.result)), work.err);
+            show_error(tr(launcher_reason(work.result)), work.err);
             page = first_start ? PAGE_WELCOME : PAGE_TOOLS;
             break;
         }
@@ -605,7 +613,7 @@ static void job_done(void)
     case JOB_MAP:
         if (work.result < 0) {
             WARN("maps: %s", work.err);
-            show_error(tr(reason(work.result)), work.err);
+            show_error(tr(launcher_reason(work.result)), work.err);
             break;
         }
         count_maps();
@@ -635,10 +643,7 @@ static void job_done(void)
     case JOB_SOUNDFONT_GET:
         if (work.result < 0) {
             WARN("soundfont: %s", work.err);
-            show_error(tr(work.result == LAUNCH_NOT_SOUNDFONT    ? T_NOT_SOUNDFONT
-                          : work.result == LAUNCH_DOWNLOAD_FAILED ? T_DOWNLOAD_FAILED
-                                                                  : T_COPY_FAILED),
-                       work.err);
+            show_error(tr(launcher_reason(work.result)), work.err);
             break;
         }
         look_for_soundfont();
@@ -1001,6 +1006,20 @@ static void poll_data(void)
 
 /* ---- the game ---- */
 
+/* opened late after --play */
+static void show_window(void)
+{
+    if (!ui_window()) {
+        if (!ui_open("ReSettlered II"))
+            fatal("cannot open the launcher window: %s", SDL_GetError());
+        if (straight)
+            load_pictures();
+        return;
+    }
+    SDL_ShowWindow(ui_window());
+    SDL_RaiseWindow(ui_window());
+}
+
 static struct {
     SDL_Process *proc;
     SDL_IOStream *out;
@@ -1063,14 +1082,16 @@ static void start_game(void)
         log_level = LOG_INFO + setting;
     return;
 #endif
-    /* the window's own options go along but its test script; the game's
-     * arguments stay last */
+    /* the window's own options go along but its test script, which after
+     * --play is the game's; the game's arguments stay last */
     const char *args[96];
     int n = 0, i;
     for (i = 0; i < saved_argc && n < 76; i++) {
         if (!strcmp(saved_argv[i], "--"))
             break;
-        if (!strcmp(saved_argv[i], "--script")) {
+        if (!strcmp(saved_argv[i], "--play"))
+            continue;
+        if (!strcmp(saved_argv[i], "--script") && !straight) {
             i++;
             continue;
         }
@@ -1106,6 +1127,10 @@ static void start_game(void)
         return;
     }
     INFO("started the game");
+#ifdef _WIN32
+    host_pass_focus((unsigned)SDL_GetNumberProperty(SDL_GetProcessProperties(child.proc),
+                                                    SDL_PROP_PROCESS_PID_NUMBER, 0));
+#endif
     child.out = SDL_GetProcessOutput(child.proc);
     child.started = host_time_us();
     /* a second early, since file times can be coarse */
@@ -1117,7 +1142,8 @@ static void start_game(void)
     child.fatal_msg[0] = child.game_msg[0] = 0;
     child.outer_error = false;
     status[0] = 0;
-    SDL_HideWindow(ui_window());
+    if (ui_window())
+        SDL_HideWindow(ui_window());
 }
 
 static void game_ended(int code)
@@ -1134,8 +1160,8 @@ static void game_ended(int code)
         if (child.proc)
             return;
     }
-    SDL_ShowWindow(ui_window());
-    SDL_RaiseWindow(ui_window());
+    if (!straight)
+        show_window();
     char text[256];
     if (child.fatal_msg[0]) {
         show_error(tr(T_GAME_FAILED), child.fatal_msg);
@@ -1914,7 +1940,7 @@ static void page_settings(void)
     if (ch < UPDATE_OFF || ch > UPDATE_NIGHTLY)
         ch = UPDATE_DEFAULT;
     snprintf(label, sizeof label, tr(T_SET_UPDATES), tr(channels[ch]));
-    if (sub_button(label)) {
+    if (!update_managed() && sub_button(label)) {
         /* stable, nightly, off; another channel may offer another version */
         ch = ch == UPDATE_STABLE ? UPDATE_NIGHTLY : ch == UPDATE_NIGHTLY ? UPDATE_OFF : UPDATE_STABLE;
         settings_set(SET_UPDATES, ch);
@@ -2053,7 +2079,7 @@ static void page_tools(void)
     if (sub_button(tr(T_OPEN_LOG)))
         open_path(rt_log_path());
 #endif
-    if (sub_button(tr(T_CHECK_UPDATES))) {
+    if (!update_managed() && sub_button(tr(T_CHECK_UPDATES))) {
         if (update_possible()) {
             int ch = settings_get(SET_UPDATES, UPDATE_DEFAULT);
             update_check(ch == UPDATE_OFF ? UPDATE_STABLE : ch, app_dir);
@@ -2120,6 +2146,58 @@ static void launcher_ready(void)
         update_check(settings_get(SET_UPDATES, UPDATE_DEFAULT), app_dir);
 }
 
+#ifndef __ANDROID__
+/* --play: from the start of the game to its end, 1 after an error. The
+ * window opens for a translation that is due, which goes on into the game,
+ * and for an error, which ends here with its OK. */
+static int play_straight(void)
+{
+    straight = true;
+    page = PAGE_MAIN;
+    play();
+    bool failed = false, shown = false, closed = false, again = false;
+    while (!closed && (child.proc || work.thread || modal.open)) {
+        SDL_Event e;
+        if (child.proc) {
+            shown = false;
+            SDL_Delay(50);
+            while (ui_window() && SDL_PollEvent(&e)) {
+            }
+            poll_game();
+            continue;
+        }
+        if (!shown) {
+            show_window();
+            shown = true;
+        }
+        if (SDL_WaitEventTimeout(&e, again ? 0 : 16)) {
+            do {
+                if (e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
+                    closed = true;
+                ui_event(&e);
+            } while (SDL_PollEvent(&e));
+        }
+        poll_work();
+        failed = failed || modal.open;
+        if (child.proc)
+            continue;
+        ui_begin();
+        layout();
+        ui_block(modal.open);
+        if (page == PAGE_TRANSLATE)
+            page_translate();
+        else
+            page_main(&closed);
+        if (modal.open)
+            draw_modal();
+        again = ui_end();
+    }
+    if (ui_window())
+        ui_close();
+    return failed;
+}
+#endif
+
 int launcher_run(int argc, char **argv)
 {
     saved_argc = argc;
@@ -2135,8 +2213,13 @@ int launcher_run(int argc, char **argv)
     settings_load();
     language_load();
     dialog.lock = SDL_CreateMutex();
-    if (!ui_open("ReSettlered II"))
-        fatal("cannot open the launcher window: %s", SDL_GetError());
+#ifndef __ANDROID__
+    if (opt_play && module_installed(config, sizeof config)) {
+        INFO("launcher: data folder %s, %s, playing at once", data_dir, config);
+        return play_straight();
+    }
+#endif
+    show_window();
     if (opt_script)
         load_script(opt_script);
 #ifdef __ANDROID__

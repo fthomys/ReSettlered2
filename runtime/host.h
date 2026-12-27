@@ -18,6 +18,12 @@ bool host_thread(void *(*fn)(void *), uint64_t stack_size);
 /* Report faults inside the guest range with the guest address. */
 void host_fault_handler(void (*report)(uint64_t host_addr, int sig));
 uint64_t host_time_us(void);
+#ifdef _WIN32
+/* Lets the process with this id bring its window to the front. Windows
+ * allows that only to what the program in front started, and the game is
+ * started by a program without a window (--play). */
+void host_pass_focus(unsigned pid);
+#endif
 void host_sleep_us(uint64_t us);
 /* Sleep until an absolute host_time_us() deadline. */
 void host_sleep_until_us(uint64_t deadline);

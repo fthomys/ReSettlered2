@@ -180,6 +180,7 @@ const char *const launcher_en[T_COUNT] = {
         "itself. Use git pull to get the new version.",
     [T_UPDATE_BROWSER] = "The browser is downloading the new version. Tap the "
         "downloaded file and Android installs it over this one.",
+    [T_PREPARED] = "Ready to play",
     [T_LANGUAGE_TITLE] = "Language",
     /* the phone's buttons over the game (hud.c), 84 design pixels wide */
     [T_HUD_SPEED] = "Speed",
