@@ -167,6 +167,10 @@ void dos_int21(Regs *r);
 /* Host path of a DOS path in the game directory, matched case-insensitively.
  * With must_exist false only the directories have to exist. */
 bool dos_to_host(const char *dos, char *host, size_t hostsz, bool must_exist);
+#ifdef __ANDROID__
+/* the game's own error lines once it gave up, NULL otherwise */
+const char *dos_game_error(void);
+#endif
 /* Let the DOS path `path` below the game directory (a directory or a
  * file, such as "SAVE" or "DATA\REMAP.DAT") stand for the host path `host` */
 void dos_mount(const char *path, const char *host);
@@ -204,7 +208,7 @@ enum {
     LAUNCH_NOT_SAVED = -3,      /* the maps could not be written */
     LAUNCH_NO_EXE = -4,         /* the folder has no S2.EXE */
     LAUNCH_UNKNOWN_EXE = -5,    /* an S2.EXE of a version no config knows */
-    LAUNCH_INCOMPLETE = -6,     /* DATA, GFX or DRIVERS missing */
+    LAUNCH_INCOMPLETE = -6,     /* folders or files of the game missing */
     LAUNCH_COPY_FAILED = -7,    /* copying into the data folder failed */
     LAUNCH_NOT_MAP = -8,        /* not a map of the game */
     LAUNCH_NOT_SOUNDFONT = -9,  /* not a SoundFont 2 file */

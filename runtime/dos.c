@@ -94,6 +94,31 @@ void dos_text_utf8(const uint8_t *p, size_t n, char *out, size_t outsz)
         out[k] = 0;
 }
 
+#ifdef __ANDROID__
+/* What the game prints when it gives up. The launcher window reads it from
+ * the game's output elsewhere; an app's output goes nowhere. */
+static char errors[1024];
+static bool gave_up;
+
+static void keep_error(const uint8_t *p, size_t n)
+{
+    char line[600];
+    dos_text_utf8(p, n, line, sizeof line);
+    line[strcspn(line, "\r\n")] = 0;
+    if (!strstr(line, "CRITICAL ERROR") && !strstr(line, "OUTER MAIN LOOP ERROR"))
+        return;
+    WARN("game: %s", line);
+    size_t k = strlen(errors);
+    snprintf(errors + k, sizeof errors - k, "%s%s", k ? "\n" : "", line);
+    gave_up |= strstr(line, "OUTER MAIN LOOP ERROR") != NULL;
+}
+
+const char *dos_game_error(void)
+{
+    return gave_up ? errors : NULL;
+}
+#endif
+
 /* Path translation */
 
 static bool find_ci(const char *dir, const char *name, char *out, size_t outsz)
@@ -758,6 +783,9 @@ void dos_int21(Regs *r)
         }
         if (R_BX(r) == 1 || R_BX(r) == 2) {
             console_write(R_BX(r) == 1 ? stdout : stderr, MEM + buf, n);
+#ifdef __ANDROID__
+            keep_error(MEM + buf, n);
+#endif
             r->eax = n;
             break;
         }

@@ -17,6 +17,9 @@
 #endif
 
 #include "host.h"
+#ifdef __ANDROID__
+#include "launcher.h"
+#endif
 #include "module.h"
 #include "rt.h"
 
@@ -213,6 +216,14 @@ void rt_exit(int code)
 {
     INFO("game exited with code %d", code);
     sound_shutdown();
+#ifdef __ANDROID__
+    /* there is no launcher window behind the game to show it */
+    if (dos_game_error() && !opt_headless) {
+        char text[1400];
+        snprintf(text, sizeof text, "%s\n\n%s", tr(T_GAME_FAILED), dos_game_error());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "ReSettlered II", text, NULL);
+    }
+#endif
     if (log_level >= LOG_DEBUG)
         backtrace_guest(stderr);
     fflush(stdout);

@@ -8,10 +8,12 @@
  * DRIVERS, SAVE, WORLDS (the map chooser's own maps) and GOG's
  * __support/save, where its installer keeps the SAVE folder. GOG's folder
  * also holds DOSBox, installer files, the intro with its own DOS player
- * and a 279 MB CD image, none of which S2.EXE opens. */
+ * and a 279 MB CD image, none of which S2.EXE opens. The Android picker
+ * takes the same names (ResettleredActivity.GAME_PARTS). */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include <SDL3/SDL.h>
 
@@ -27,6 +29,39 @@ static const struct {
 } wanted[] = {
     {"S2.EXE", true}, {"SETUP.INI", false}, {"DATA", true}, {"GFX", true},
     {"DRIVERS", true}, {"SAVE", false}, {"WORLDS", false}, {"__support/save", false},
+};
+
+/* What S2.EXE opens in every edition. Without one of them the game gives
+ * up, sometimes only when a match starts. Files only some editions have
+ * are left out, and so is DRIVERS, without which the game runs silently. */
+static const struct {
+    const char *dir, *files;
+} game_files[] = {
+    {"DATA", "BOOT_Y.LST BOOT_Z.LST CREDITS.LST MAP_0_Y.LST MAP_0_Z.LST MAP_1_Y.LST MAP_1_Z.LST "
+             "MAP_2_Y.LST MAP_2_Z.LST MIS0BOBS.LST MIS1BOBS.LST MIS2BOBS.LST MIS3BOBS.LST "
+             "MIS4BOBS.LST MIS5BOBS.LST RESOURCE.DAT RESOURCE.IDX"},
+    {"DATA/ANIMDAT", "ROM_ANIM.DAT"},
+    {"DATA/BOBS", "BOAT.LST CARRIER.BOB JOBS.BOB"},
+    {"DATA/CBOB", "ROM_BOBS.LST"},
+    {"DATA/IO", "FONT14.FNT IO.DAT IO.IDX"},
+    {"DATA/MAPS", "MISS200.WLD MISS201.WLD MISS202.WLD MISS203.WLD MISS204.WLD MISS205.WLD "
+                  "MISS206.WLD MISS207.WLD MISS208.WLD MISS209.WLD"},
+    {"DATA/MAPS2", "AFRICA.WLD AUSTRA.WLD EUROPE.WLD GREEN.WLD JAPAN.WLD NAMERICA.WLD "
+                   "NASIA.WLD SAMERICA.WLD SASIA.WLD"},
+    {"DATA/MBOB", "AFR_ICON.LST AFR_Y.LST AFR_Z.LST JAP_ICON.LST JAP_Y.LST JAP_Z.LST "
+                  "ROM_ICON.LST ROM_Y.LST ROM_Z.LST VIK_ICON.LST VIK_Y.LST VIK_Z.LST "
+                  "WAFR_Y.LST WAFR_Z.LST WJAP_Y.LST WJAP_Z.LST WROM_Y.LST WROM_Z.LST "
+                  "WVIK_Y.LST WVIK_Z.LST"},
+    {"DATA/MISSIONS", "MIS_0000.RTX MIS_0001.RTX MIS_0002.RTX MIS_0003.RTX MIS_0004.RTX "
+                      "MIS_0005.RTX MIS_0006.RTX MIS_0007.RTX MIS_0008.RTX MIS_0009.RTX"},
+    {"DATA/SOUNDDAT", "SOUND.LST"},
+    {"DATA/TEXTURES", "GOU5.DAT GOU6.DAT GOU7.DAT"},
+    {"GFX/PALETTE", "PAL5.BBM PAL6.BBM PAL7.BBM"},
+    {"GFX/PICS", "SETUP010.LBM SETUP013.LBM SETUP015.LBM SETUP801.LBM SETUP802.LBM SETUP803.LBM "
+                 "SETUP804.LBM SETUP805.LBM SETUP806.LBM WORLD.LBM WORLDMSK.LBM"},
+    {"GFX/PICS/MISSION", "AFRICA.LBM AUSTRA.LBM EUROPE.LBM GREEN.LBM JAPAN.LBM NAMERICA.LBM "
+                         "NASIA.LBM SAMERICA.LBM SASIA.LBM"},
+    {"GFX/TEXTURES", "TEX5.LBM TEX6.LBM TEX7.LBM"},
 };
 
 typedef struct {
@@ -65,10 +100,38 @@ static char *find_path(const char *base, const char *path)
     return cur;
 }
 
+bool module_complete(const char *dir, char *missing, size_t missingsz)
+{
+    int absent = 0;
+    size_t len = 0;
+    missing[0] = 0;
+    for (size_t i = 0; i < sizeof game_files / sizeof game_files[0]; i++) {
+        char *sub = find_path(dir, game_files[i].dir);
+        for (const char *s = game_files[i].files; *s; s += strspn(s, " ")) {
+            char name[32];
+            size_t n = strcspn(s, " ");
+            snprintf(name, sizeof name, "%.*s", (int)n, s);
+            s += n;
+            char *file = sub ? find_file(sub, name) : NULL;
+            SDL_PathInfo info;
+            /* a copy that broke off can leave an empty file behind */
+            if ((!file || !SDL_GetPathInfo(file, &info) || !info.size) && ++absent <= 3 && len < missingsz)
+                len += (size_t)snprintf(missing + len, missingsz - len, "%s%s/%s", absent > 1 ? ", " : "",
+                                        game_files[i].dir, name);
+            free(file);
+        }
+        free(sub);
+    }
+    if (absent > 3 && len < missingsz)
+        snprintf(missing + len, missingsz - len, " (+%d)", absent - 3);
+    return !absent;
+}
+
 /* one directory being copied: SDL hands the callback a single pointer */
 typedef struct {
     Copy *c;
     const char *to;
+    const char *only;       /* the entry to copy, in any case; NULL for all */
 } Level;
 
 static void copy_tree(Copy *c, const char *from, const char *to);
@@ -117,9 +180,18 @@ static SDL_EnumerationResult copy_entry(void *data, const char *dir, const char 
 {
     Level *lv = data;
     Copy *c = lv->c;
+    if (lv->only && strcasecmp(name, lv->only))
+        return SDL_ENUM_CONTINUE;
     char from[2048], to[2048];
     snprintf(from, sizeof from, "%s%s", dir, name);
-    snprintf(to, sizeof to, "%s/%s", lv->to, name);
+    /* GOG's Polish edition has both DRIVERS and Drivers, two folders where
+     * case counts. The game finds only one, so the copy has only one. */
+    char *there = find_file(lv->to, name);
+    if (there)
+        snprintf(to, sizeof to, "%s", there);
+    else
+        snprintf(to, sizeof to, "%s/%s", lv->to, lv->only ? lv->only : name);
+    free(there);
     SDL_PathInfo info;
     if (!SDL_GetPathInfo(from, &info)) {
         snprintf(c->err, sizeof c->err, "cannot read %s: %s", from, SDL_GetError());
@@ -141,7 +213,7 @@ static void copy_tree(Copy *c, const char *from, const char *to)
         c->failed = true;
         return;
     }
-    Level lv = {c, to};
+    Level lv = {c, to, NULL};
     /* An unreadable folder would otherwise leave an incomplete copy that
      * counts as done, and the old game folder gets deleted after it. */
     if (!SDL_EnumerateDirectory(from, copy_entry, &lv) && !c->failed) {
@@ -162,7 +234,8 @@ static SDL_EnumerationResult remove_entry(void *data, const char *dir, const cha
     return SDL_ENUM_CONTINUE;
 }
 
-/* only ever game/, game.new/ and game.old/ in the data folder */
+/* only ever game/, game.new/ and game.old/ in the data folder, and on
+ * Android what the picker copied into import/ */
 static void remove_tree(const char *dir)
 {
     SDL_PathInfo info;
@@ -290,22 +363,18 @@ int module_install(const char *from, Progress *progress, char *err, size_t errsz
         char *src = srcs[i];
         if (!src)
             continue;
-        char dst[1400];
-        snprintf(dst, sizeof dst, "%s/%s", staging, wanted[i].path);
-        if (strchr(wanted[i].path, '/')) {
-            /* the levels above it, as named here */
-            char parent[1400];
-            snprintf(parent, sizeof parent, "%s", dst);
-            *strrchr(parent, '/') = 0;
-            SDL_CreateDirectory(parent);
+        /* the levels above it, as named here */
+        char parent[1400];
+        snprintf(parent, sizeof parent, "%s/%s", staging, wanted[i].path);
+        char *leaf = strrchr(parent, '/');
+        *leaf++ = 0;
+        SDL_CreateDirectory(parent);
+        *strrchr(src, '/') = 0;
+        Level lv = {&c, parent, leaf};
+        if (!SDL_EnumerateDirectory(src, copy_entry, &lv) && !c.failed) {
+            snprintf(c.err, sizeof c.err, "cannot read %s: %s", src, SDL_GetError());
+            c.failed = true;
         }
-        SDL_PathInfo info;
-        if (!SDL_GetPathInfo(src, &info))
-            info.size = 0;
-        if (info.type == SDL_PATHTYPE_DIRECTORY)
-            copy_tree(&c, src, dst);
-        else
-            copy_file(&c, src, dst, info.size);
     }
     for (size_t i = 0; i < NWANTED; i++)
         free(srcs[i]);
@@ -313,6 +382,13 @@ int module_install(const char *from, Progress *progress, char *err, size_t errsz
         remove_tree(staging);
         snprintf(err, errsz, "%s", c.err);
         return LAUNCH_COPY_FAILED;
+    }
+    /* the copy and not the source, so a file lost on the way shows too */
+    char lacks[400];
+    if (!module_complete(staging, lacks, sizeof lacks)) {
+        remove_tree(staging);
+        snprintf(err, errsz, "missing: %s", lacks);
+        return LAUNCH_INCOMPLETE;
     }
     /* The old copy steps aside until the new one is in its place, so a
      * failed rename leaves the old one playable. */
@@ -336,3 +412,10 @@ int module_install(const char *from, Progress *progress, char *err, size_t errsz
          (unsigned long long)((host_time_us() - t0) / 1000));
     return 0;
 }
+
+#ifdef __ANDROID__
+void module_import_remove(const char *dir)
+{
+    remove_tree(dir);
+}
+#endif

@@ -520,7 +520,9 @@ static int SDLCALL worker(void *data)
         break;
     }
 #ifdef __ANDROID__
-    if (arg != work.arg)
+    if (work.job == JOB_INSTALL)
+        module_import_remove(arg);
+    else if (arg != work.arg)
         SDL_RemovePath(arg);
 #endif
     SDL_SetAtomicInt(&work.finished, 1);
@@ -1168,6 +1170,13 @@ static void poll_game(void)
 
 static void play(void)
 {
+    /* an older build took a folder with files missing without a word */
+    char missing[400];
+    if (!module_complete(game_path, missing, sizeof missing)) {
+        WARN("the copy of the game lacks %s", missing);
+        show_error(tr(T_CHECK_BAD), missing);
+        return;
+    }
     if (!module_translated(game_path, gen_path))
         translate(true, PAGE_MAIN);
     else if (module_gcc_wanted(gen_path))
@@ -2003,18 +2012,11 @@ static void page_patches(void)
 
 static void check_copy(void)
 {
-    static const char *const needed[] = {"S2.EXE", "DATA", "GFX", "DRIVERS"};
-    char name[256];
-    bool ok = module_installed(name, sizeof name);
-    for (size_t i = 0; ok && i < sizeof needed / sizeof needed[0]; i++) {
-        char *p = find_file(game_path, needed[i]);
-        ok = p != NULL;
-        free(p);
-    }
-    if (ok)
+    char name[256], missing[400] = "S2.EXE";
+    if (module_installed(name, sizeof name) && module_complete(game_path, missing, sizeof missing))
         say(tr(T_CHECK_OK), edition());
     else
-        show_error(tr(T_CHECK_BAD), game_path);
+        show_error(tr(T_CHECK_BAD), missing);
 }
 
 static void page_tools(void)

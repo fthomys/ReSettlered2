@@ -70,7 +70,7 @@ is in [CHANGELOG.md](../CHANGELOG.md).
 - [x] The `.nds` import through the picker on a phone
 - [ ] Tapping with two fingers (adb cannot)
 - [ ] Sharing the log from the launcher (today a file manager opens it in the data folder)
-- [ ] The copy in the cache removed after the import
+- [x] The picker's copy of the game folder removed after the import
 - [ ] Roads built by dragging a finger
 - [ ] A magnifier under a held finger, a ring menu on building sites
 - [ ] Larger touch buttons in place of the game's bottom bar, larger game

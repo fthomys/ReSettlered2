@@ -181,6 +181,9 @@ Only the European cartridge (AUZP) has been tried.
 - If the launcher refuses the game folder, it is not one of GOG's German,
   French, Polish or English (US) editions, or its `S2.EXE` was changed.
   Copies from other sources are not supported.
+- If the launcher says that files are missing, the folder was not copied
+  completely, for example onto the phone. Copy it again and choose it
+  under **Tools**, **Change game folder…**.
 - "Intro" in the main menu ends the game, since there is no video player
   yet. The launcher starts the game again.
 - Android's folder picker does not take the top of the storage or

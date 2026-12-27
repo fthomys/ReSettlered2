@@ -749,6 +749,10 @@ GOG's Polish edition has the English (UK) 1.51 `S2.EXE` (sha256
   adds up the glyph widths of a string and counts only the codes 0x20 to
   0xbf. Without the `jg` the codes above 0xbf count too, which the Polish
   letters need.
+- Its file names are in mixed case (`Gfx/Textures/Tex5.lbm`), and the
+  drivers come in two folders, `DRIVERS` with `DIG.INI` and `MDI.INI` and
+  `Drivers` with the rest. Where case counts (Linux) both exist side by
+  side, and the installer puts them into one.
 - The other builds keep the check. Whether the width of a text with a
   code above 0xbf (ß is 0xe1) is wrong in them has not been looked at.
 

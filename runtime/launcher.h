@@ -20,6 +20,13 @@ typedef struct Progress {
 bool module_installed(char *config, size_t configsz);
 /* the copy itself, game/ in user_app_dir() */
 const char *module_installed_dir(void);
+/* whether the game's folder dir holds the files every edition needs to
+ * play; if not, missing names the first of them */
+bool module_complete(const char *dir, char *missing, size_t missingsz);
+#ifdef __ANDROID__
+/* deletes the folder the picker copied for module_install */
+void module_import_remove(const char *dir);
+#endif
 
 #ifdef __ANDROID__
 /* android.c, the data folder in shared storage (docs/android.md, Data

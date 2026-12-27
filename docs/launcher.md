@@ -26,7 +26,9 @@ without game files, so nothing can get in.
    on Android in the app's own storage, [android.md](android.md#data-folder)):
    `S2.EXE`, `SETUP.INI`, `DATA`, `GFX`, `DRIVERS`, `SAVE`, `WORLDS` and
    GOG's `__support/save`, about 40 MB. The copy goes into `game.new/` and
-   replaces `game/` only when it is complete.
+   replaces `game/` only when it holds every file the game opens in all
+   editions (`game_files`); otherwise the window names what is missing.
+   **Play** and **Check the game copy** look for the same files.
 4. Optionally the maps and music of a Die Siedler DS cartridge image.
 5. `S2.EXE` is translated into `gen/` and the game module is built (see
    [Compiling](#compiling-the-game)).

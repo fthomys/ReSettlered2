@@ -22,6 +22,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 import org.libsdl.app.SDLActivity;
 
@@ -179,14 +182,16 @@ public class ResettleredActivity extends SDLActivity {
             folderChosen(null);
             return;
         }
-        // The copy into the cache takes a few seconds for the game's
-        // 40 MB; the launcher shows itself busy meanwhile. The installer
-        // copies from there into the data folder, so the cache may go.
+        // The copy takes a few seconds for the game's 40 MB; the launcher
+        // shows itself busy meanwhile and deletes the folder once the
+        // installer has read it. Not in the cache: Android empties that
+        // when storage runs low, also in the middle of an import.
         new Thread(() -> {
-            File dest = new File(getCacheDir(), "import");
+            File dest = new File(getFilesDir(), "import/game");
             deleteTree(dest);
+            deleteTree(new File(getCacheDir(), "import"));  // left by builds up to v1.4.2
             try {
-                copyTree(getContentResolver(), tree, DocumentsContract.getTreeDocumentId(tree), dest);
+                copyTree(getContentResolver(), tree, DocumentsContract.getTreeDocumentId(tree), dest, true);
                 folderChosen(dest.getPath());
             } catch (Exception e) {
                 Log.w(TAG, "cannot copy the chosen folder", e);
@@ -196,7 +201,12 @@ public class ResettleredActivity extends SDLActivity {
         }).start();
     }
 
-    private static void copyTree(ContentResolver cr, Uri tree, String id, File dest) throws Exception {
+    /* What the installer takes from the chosen folder (runtime/install.c,
+     * wanted). GOG's folder also holds a 279 MB CD image. */
+    private static final List<String> GAME_PARTS = Arrays.asList(
+        "S2.EXE", "SETUP.INI", "DATA", "GFX", "DRIVERS", "SAVE", "WORLDS", "__SUPPORT");
+
+    private static void copyTree(ContentResolver cr, Uri tree, String id, File dest, boolean top) throws Exception {
         if (!dest.isDirectory() && !dest.mkdirs())
             throw new Exception("cannot create " + dest);
         Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
@@ -208,9 +218,11 @@ public class ResettleredActivity extends SDLActivity {
                 String child = c.getString(0), name = c.getString(1), mime = c.getString(2);
                 if (name == null || name.contains("/") || name.equals("..") || name.equals("."))
                     continue;
+                if (top && !GAME_PARTS.contains(name.toUpperCase(Locale.ROOT)))
+                    continue;
                 File to = new File(dest, name);
                 if (Document.MIME_TYPE_DIR.equals(mime)) {
-                    copyTree(cr, tree, child, to);
+                    copyTree(cr, tree, child, to, false);
                     continue;
                 }
                 Uri doc = DocumentsContract.buildDocumentUriUsingTree(tree, child);
