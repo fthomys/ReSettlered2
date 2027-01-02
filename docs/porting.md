@@ -30,7 +30,7 @@ to a platform.
 | `gen/funcs.h` | `GAME_FN` makes `f_X` a weak alias of `f_X_orig` on ELF and COFF. Mach-O has no aliases, so on macOS `f_X` is a hidden weak function that jumps to `f_X_orig`. |
 | `gen/imagedata.S` | Section and symbol names for ELF, COFF and Mach-O, picked by the preprocessor, so `gen/` does not depend on the system that wrote it |
 | `gen/files.mk` | Written with `/` and LF on every host; `GEN_FILES` lists the sources by name for the TinyCC build, whose path may hold a space |
-| `runtime/platform_sdl.c` | On macOS the window asks for `SDL_WINDOW_HIGH_PIXEL_DENSITY`, and the desktop size is the display mode times its pixel density, so a Retina window draws at full resolution |
+| `runtime/platform_sdl.c` | The window asks for `SDL_WINDOW_HIGH_PIXEL_DENSITY`, and the desktop size is the display mode times its pixel density, so it draws at full resolution on a Retina screen and on a scaled Wayland desktop. On Windows and X11 both change nothing |
 | `runtime/dos.c` | MinGW's `mkdir` takes no mode; `localtime_r` needs `-D_POSIX_THREAD_SAFE_FUNCTIONS` |
 | `packaging/windows/resettlered.manifest` | Sets the process code page to UTF-8 (Windows 10 1903 and later). SDL hands out UTF-8 paths, while `fopen`, `open`, `opendir` and `argv` use the ANSI code page; a user name such as `Jürgen` broke the data folder without it. |
 | `runtime/discord.c` | A Unix domain socket `discord-ipc-N` in `$XDG_RUNTIME_DIR`, `$TMPDIR` or `/tmp`, or on Windows the named pipe `\\.\pipe\discord-ipc-N` |

@@ -85,6 +85,16 @@ static SDL_AtomicInt live_out_w, live_out_h;
 static SDL_AtomicInt live_disp_w, live_disp_h;
 static SDL_AtomicInt live_scale_pct;
 
+/* A display mode's size in pixels. SDL gives it in the system's units,
+ * which on macOS and Wayland are larger than a pixel on a scaled desktop:
+ * 1920x1080 at 115% is a mode of 1670x939. */
+static void mode_pixels(const SDL_DisplayMode *dm, int *w, int *h)
+{
+    float d = dm->pixel_density > 0 ? dm->pixel_density : 1.0f;
+    *w = (int)SDL_lroundf(dm->w * d);
+    *h = (int)SDL_lroundf(dm->h * d);
+}
+
 static void refresh_window_metrics(void)
 {
     if (!window || !renderer)
@@ -109,11 +119,8 @@ static void refresh_window_metrics(void)
         did = SDL_GetPrimaryDisplay();
     const SDL_DisplayMode *dm = did ? SDL_GetDesktopDisplayMode(did) : NULL;
     if (dm && dm->w > 0 && dm->h > 0) {
-        int dw = dm->w, dh = dm->h;
-#ifdef __APPLE__
-        dw = (int)SDL_lroundf(dm->w * dm->pixel_density);
-        dh = (int)SDL_lroundf(dm->h * dm->pixel_density);
-#endif
+        int dw, dh;
+        mode_pixels(dm, &dw, &dh);
         SDL_SetAtomicInt(&live_disp_w, dw);
         SDL_SetAtomicInt(&live_disp_h, dh);
     }
@@ -201,11 +208,10 @@ void platform_init(void)
     /* SDL's fullscreen without a display mode is borderless at the desktop
      * resolution; the frame is scaled into it. */
     SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | (fullscreen ? SDL_WINDOW_FULLSCREEN : 0);
-#ifdef __APPLE__
-    /* Without it a Retina window gets a buffer in points that macOS blurs
-     * up to the screen; the desktop size below is then in pixels too. */
+    /* Without it the window of a scaled desktop (Retina, Wayland) gets a
+     * buffer in the system's units that is blurred up to the screen. On
+     * Windows and X11 those units are pixels and it changes nothing. */
     flags |= SDL_WINDOW_HIGH_PIXEL_DENSITY;
-#endif
 #ifdef __ANDROID__
     android_window_flags(&flags);
     /* touch.c makes the mouse of the fingers; the launcher window keeps
@@ -215,12 +221,7 @@ void platform_init(void)
     const SDL_DisplayMode *dm = SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
     int win_w = 1280, win_h = 720;
     if (dm) {
-        desktop_w = dm->w;
-        desktop_h = dm->h;
-#ifdef __APPLE__
-        desktop_w = (int)SDL_lroundf(dm->w * dm->pixel_density);
-        desktop_h = (int)SDL_lroundf(dm->h * dm->pixel_density);
-#endif
+        mode_pixels(dm, &desktop_w, &desktop_h);
         /* Start windowed mode in the display's widescreen aspect ratio so
          * widescreen gameplay fills the window without letterbox bars. */
         if (dm->w > 0 && dm->h > 0) {
